@@ -27,7 +27,7 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>PDSplitter has new SizesReset and DefaultSizes parameters: with a SizesReset handler, double-clicking a gutter puts the panels back to their default sizes. PDStudio has new MainSplitSizes and MainSplitSizesChanged parameters, so a host can remember the split between the editor and the tabs, and double-clicking it restores the usual split. The new PDStudioOptions.ShowOutputPanel, when off, lets the editor take the whole height. Inside a studio tab, the Results content no longer has a border or rounded corners, matching Messages, and the new --pd-studio-split-panel-bg, -border and -radius variables can style the editor and tabs panels (nothing changes unless they are set).</PackageReleaseNotes>
+    <PackageReleaseNotes>PDStudio now follows MainSplitSizes given after it has first rendered, such as sizes a host reads from browser storage once the page is live, so a remembered split is restored; before, only sizes given at the first render were used. PDSplitter's SetSizesAsync, called while split.js is still starting, is now applied once it has started, rather than lost.</PackageReleaseNotes>
   </PropertyGroup>
   <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="/" />

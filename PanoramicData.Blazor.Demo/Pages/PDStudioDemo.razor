@@ -190,6 +190,7 @@
 								<div class="form-check"><input id="optMessages" class="form-check-input" type="checkbox" @bind="StudioOptions.IsLoggingVisible" /><label class="form-check-label" for="optMessages">Messages tab (IsLoggingVisible)</label></div>
 								<div class="form-check"><input id="optOutputPanel" class="form-check-input" type="checkbox" @bind="StudioOptions.ShowOutputPanel" /><label class="form-check-label" for="optOutputPanel">Tabs below the editor (ShowOutputPanel)</label></div>
 								<div class="text-muted ms-4 mb-1">Split: @(MainSplitSizes is { } sizes ? string.Join(" / ", sizes.Select(size => size.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))) + "%" : "the options' MainSplitSizes") (MainSplitSizes). Double-click it for the usual split.</div>
+								<button type="button" class="btn btn-sm btn-secondary ms-4 mb-1" title="Give MainSplitSizes after the studio has loaded, as a host reading remembered sizes does" @onclick="SetSplitToSixtyForty">Set The Split To 60 / 40</button>
 								<div class="form-check"><input id="optStatus" class="form-check-input" type="checkbox" @bind="StudioOptions.ShowStatusBar" /><label class="form-check-label" for="optStatus">Status bar (ShowStatusBar)</label></div>
 								<div class="form-check"><input id="optDark" class="form-check-input" type="checkbox" @bind="DarkEditor" /><label class="form-check-label" for="optDark">Dark editor (Theme: @StudioOptions.Theme)</label></div>
 								<div class="fw-semibold mt-2 mb-1">Editor (UpdateEditorOptionsAsync)</div>

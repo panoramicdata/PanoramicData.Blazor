@@ -231,6 +231,12 @@ public partial class PDStudioDemo : IDisposable
 			? $"Resized to {width}rem (LeftPanelWidthChanged)"
 			: "Back to its usual width (LeftPanelWidthChanged)");
 
+	private void SetSplitToSixtyForty()
+	{
+		MainSplitSizes = [60.0, 40.0];
+		AddEvent("Main split", "Set to 60 / 40 by the page (MainSplitSizes)");
+	}
+
 	private void OnMainSplitSizesChanged()
 		=> AddEvent("Main split", MainSplitSizes is { } sizes
 			? $"Dragged to {string.Join(" / ", sizes.Select(size => size.ToString("0.#", CultureInfo.InvariantCulture)))}% (MainSplitSizesChanged)"

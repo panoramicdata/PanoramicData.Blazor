@@ -158,6 +158,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		await RelayOutEditorIfBackAsync();
 		await ReportActiveTabAsync();
 		await InitializeLeftPanelHandleAsync();
+		await ApplyMainSplitSizesAsync();
 
 		// Logging integration is handled through direct method calls
 		await base.OnAfterRenderAsync(firstRender);
@@ -187,6 +188,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		}
 
 		TakeLeftPanelWidth();
+		TakeMainSplitSizes();
 		base.OnParametersSet();
 	}
 

@@ -182,6 +182,27 @@ public class PDSplitterTests : BunitContext
 	}
 
 	/// <summary>
+	/// Verifies that sizes set while split.js is still starting are kept, and applied once it has started, rather than
+	/// lost.
+	/// </summary>
+	[Fact]
+	public async Task SetSizes_BeforeSplitJsHasStarted_IsAppliedOnceItHas()
+	{
+		var module = JSInterop.SetupModule(ModulePath);
+		module.Setup<bool>("hasSplitJs").SetResult(true);
+		var initialize = module.SetupVoid("initialize", _ => true);
+		module.SetupVoid("setSizes", _ => true).SetVoidResult();
+		var splitter = RenderSplitter();
+
+		await splitter.InvokeAsync(() => splitter.Instance.SetSizesAsync([40, 60]));
+		module.VerifyNotInvoke("setSizes");
+
+		initialize.SetVoidResult();
+
+		splitter.WaitForAssertion(() => module.VerifyInvoke("setSizes").Arguments[1].Should().BeOfType<double[]>().Which.Should().Equal(40, 60));
+	}
+
+	/// <summary>
 	/// Verifies that without a DragEnd handler split.js is not asked to report drags, so no .NET reference is made.
 	/// </summary>
 	[Fact]
