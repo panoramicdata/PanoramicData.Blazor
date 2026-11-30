@@ -66,6 +66,18 @@ public partial class PDSplitter : IAsyncDisposable
 	[Parameter] public EventCallback<double[]> DragEnd { get; set; }
 
 	/// <summary>
+	/// Raised when the user double-clicks a gutter, once the panels are back at their <see cref="DefaultSizes"/>, with
+	/// those sizes as percentages. Without a handler, double-clicking a gutter does nothing.
+	/// </summary>
+	[Parameter] public EventCallback<double[]> SizesReset { get; set; }
+
+	/// <summary>
+	/// Gets or sets the sizes, as percentages, that double-clicking a gutter puts the panels back to; null for the
+	/// sizes they started at. Only used with a <see cref="SizesReset"/> handler.
+	/// </summary>
+	[Parameter] public double[]? DefaultSizes { get; set; }
+
+	/// <summary>
 	/// Gets a collection of child panels.
 	/// </summary>
 	private List<PDSplitPanel> Panels { get; } = [];
@@ -111,8 +123,9 @@ public partial class PDSplitter : IAsyncDisposable
 						throw new PDSplitterException($"To use the {nameof(PDSplitter)} component you must include the split.js library");
 					}
 
-					_dotNetRef = DragEnd.HasDelegate ? DotNetObjectReference.Create(this) : null;
-					await _module.InvokeVoidAsync("initialize", Id, ids, options, _dotNetRef).ConfigureAwait(true);
+					_dotNetRef = DragEnd.HasDelegate || SizesReset.HasDelegate ? DotNetObjectReference.Create(this) : null;
+					var resetSizes = SizesReset.HasDelegate ? DefaultSizes ?? [.. pcts.Select(pct => (double)pct)] : null;
+					await _module.InvokeVoidAsync("initialize", Id, ids, options, _dotNetRef, resetSizes).ConfigureAwait(true);
 				}
 			}
 			catch
@@ -168,6 +181,13 @@ public partial class PDSplitter : IAsyncDisposable
 	/// <param name="sizes">Each panel's new size as a percentage.</param>
 	[JSInvokable]
 	public Task OnDragEnd(double[] sizes) => DragEnd.InvokeAsync(sizes);
+
+	/// <summary>
+	/// Called by split.js when the user double-clicks a gutter and the panels are back at their default sizes.
+	/// </summary>
+	/// <param name="sizes">Each panel's size as a percentage.</param>
+	[JSInvokable]
+	public Task OnSizesReset(double[] sizes) => SizesReset.InvokeAsync(sizes);
 
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()

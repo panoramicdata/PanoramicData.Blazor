@@ -164,6 +164,8 @@ public partial class PDStudioDemo : IDisposable
 	private bool ResizableLeftPanel { get; set; } = true;
 	private double? _leftPanelWidthValue;
 	private double? LeftPanelWidth { get => _leftPanelWidthValue; set => _leftPanelWidthValue = value; }
+	private double[]? _mainSplitSizesValue;
+	private double[]? MainSplitSizes { get => _mainSplitSizesValue; set => _mainSplitSizesValue = value; }
 	private bool ShowFooter { get; set; } = true;
 	private bool ShowAboutTab { get; set; } = true;
 	private bool ShowEditorContent { get; set; }
@@ -178,6 +180,7 @@ public partial class PDStudioDemo : IDisposable
 	private bool ShowExecuteGroupButton { get; set; } = true;
 	private bool ShowMenuGroupButton { get; set; } = true;
 	private bool UseCustomColours { get; set; }
+	private bool UsePanelBorders { get; set; }
 	private string SeparatorColour { get; set; } = "#6c757d";
 	private string BorderColour { get; set; } = "#444444";
 	private string AccentColour { get; set; } = "#e83e8c";
@@ -227,6 +230,11 @@ public partial class PDStudioDemo : IDisposable
 		=> AddEvent("Left panel", LeftPanelWidth is { } width
 			? $"Resized to {width}rem (LeftPanelWidthChanged)"
 			: "Back to its usual width (LeftPanelWidthChanged)");
+
+	private void OnMainSplitSizesChanged()
+		=> AddEvent("Main split", MainSplitSizes is { } sizes
+			? $"Dragged to {string.Join(" / ", sizes.Select(size => size.ToString("0.#", CultureInfo.InvariantCulture)))}% (MainSplitSizesChanged)"
+			: "Back to the usual split (MainSplitSizesChanged)");
 
 	private void AddEvent(string eventType, string description)
 	{

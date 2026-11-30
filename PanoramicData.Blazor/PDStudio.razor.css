@@ -10,6 +10,9 @@
    --pd-studio-toolbar-bg       toolbar and status bars    (--bs-tertiary-bg)
    --pd-studio-border-color     every border               (--bs-border-color, else a grey that suits light and dark)
    --pd-studio-border-radius    panel corners
+   --pd-studio-split-panel-bg   the editor and tabs panels' own background (transparent, so no change unless set)
+   --pd-studio-split-panel-border  around the editor and tabs panels, as a border such as 1px solid grey (none)
+   --pd-studio-split-panel-radius  the editor and tabs panels' corners (0)
    --pd-studio-overlay-bg       the busy overlay over the editor
    --pd-studio-muted-color      timestamps, unselected tabs, debug messages (--bs-secondary)
    --pd-studio-accent           the selected tab           (--accent, then --bs-primary)
@@ -43,6 +46,9 @@
 	--_pds-toolbar-bg: var(--pd-studio-toolbar-bg, var(--bs-tertiary-bg, #f8f9fa));
 	--_pds-border-color: var(--pd-studio-border-color, var(--bs-border-color, rgba(128, 128, 128, 0.35)));
 	--_pds-border-radius: var(--pd-studio-border-radius, 0.25rem);
+	--_pds-split-panel-bg: var(--pd-studio-split-panel-bg, transparent);
+	--_pds-split-panel-border: var(--pd-studio-split-panel-border, none);
+	--_pds-split-panel-radius: var(--pd-studio-split-panel-radius, 0);
 	--_pds-overlay-bg: var(--pd-studio-overlay-bg, rgba(128, 128, 128, 0.35));
 	--_pds-muted-color: var(--pd-studio-muted-color, var(--bs-secondary, #6c757d));
 	--_pds-accent: var(--pd-studio-accent, var(--accent, var(--bs-primary, #0d6efd)));
@@ -226,21 +232,21 @@
 	}
 }
 
-.pd-studio .pd-splitter {
-	height: 100%;
+/* PDSplitter renders these panels, so ::deep is needed. The defaults are the browser's own, so nothing changes unless set. */
+.pd-studio ::deep .pdsplitpanel.pd-studio-editor-panel,
+.pd-studio ::deep .pdsplitpanel.pd-studio-output-panel,
+.pd-studio-editor-only {
+	background-color: var(--_pds-split-panel-bg);
+	border: var(--_pds-split-panel-border);
+	border-radius: var(--_pds-split-panel-radius);
 }
 
-.pd-studio .pd-split-panel {
-	overflow: hidden;
+/* With Options.ShowOutputPanel off there is no split, so the editor fills the main area itself */
+.pd-studio-editor-only {
+	flex: 1;
+	min-height: 0;
 	display: flex;
 	flex-direction: column;
-	min-height: 0;
-}
-
-.pd-studio .pd-split-panel.pd-studio-editor-panel {
-	background-color: var(--_pds-panel-bg);
-	border: 1px solid var(--_pds-border-color);
-	border-radius: var(--_pds-border-radius);
 }
 
 .pd-studio-editor-wrapper {
@@ -251,12 +257,6 @@
 }
 
 /* Results and Messages tabs */
-.pd-studio .pd-split-panel.pd-studio-output-panel {
-	background-color: var(--_pds-panel-bg);
-	border: 1px solid var(--_pds-border-color);
-	border-radius: var(--_pds-border-radius);
-}
-
 .pd-studio-tabs {
 	user-select: none;
 	flex: 0 0 auto;
@@ -364,7 +364,8 @@
 	display: none;
 }
 
-.pd-studio-tab-panel .pd-studio-results {
+/* PDStudioResults draws its own box for standalone use; inside a tab it sits flush, as Messages does */
+.pd-studio-tab-panel ::deep .pd-studio-results {
 	border: none;
 	border-radius: 0;
 }

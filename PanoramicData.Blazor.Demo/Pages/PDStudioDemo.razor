@@ -27,6 +27,15 @@
 						}
 					</style>
 				}
+				@if (UsePanelBorders)
+				{
+					<style>
+						.pd-studio-demo-container {
+							--pd-studio-split-panel-border: 1px solid @BorderColour;
+							--pd-studio-split-panel-radius: 0.25rem;
+						}
+					</style>
+				}
 				<div class="pd-studio-demo-container">
 					<PDStudio @ref="Studio"
 							  StudioService="@StudioService"
@@ -45,6 +54,8 @@
 							  LeftPanelResizable="@ResizableLeftPanel"
 							  @bind-LeftPanelWidth="LeftPanelWidth"
 							  @bind-LeftPanelWidth:after="OnLeftPanelWidthChanged"
+							  @bind-MainSplitSizes="MainSplitSizes"
+							  @bind-MainSplitSizes:after="OnMainSplitSizesChanged"
 							  InitializeMonacoOptions="InitializeMonacoOptions"
 							  InitializeMethodCache="InitializeMethodCache"
 							  RegisterLanguages="RegisterLanguages"
@@ -177,6 +188,8 @@
 								<div class="fw-semibold mb-1">Output</div>
 								<div class="form-check"><input id="optResults" class="form-check-input" type="checkbox" @bind="StudioOptions.ShowResultsTab" /><label class="form-check-label" for="optResults">Results tab (ShowResultsTab)</label></div>
 								<div class="form-check"><input id="optMessages" class="form-check-input" type="checkbox" @bind="StudioOptions.IsLoggingVisible" /><label class="form-check-label" for="optMessages">Messages tab (IsLoggingVisible)</label></div>
+								<div class="form-check"><input id="optOutputPanel" class="form-check-input" type="checkbox" @bind="StudioOptions.ShowOutputPanel" /><label class="form-check-label" for="optOutputPanel">Tabs below the editor (ShowOutputPanel)</label></div>
+								<div class="text-muted ms-4 mb-1">Split: @(MainSplitSizes is { } sizes ? string.Join(" / ", sizes.Select(size => size.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))) + "%" : "the options' MainSplitSizes") (MainSplitSizes). Double-click it for the usual split.</div>
 								<div class="form-check"><input id="optStatus" class="form-check-input" type="checkbox" @bind="StudioOptions.ShowStatusBar" /><label class="form-check-label" for="optStatus">Status bar (ShowStatusBar)</label></div>
 								<div class="form-check"><input id="optDark" class="form-check-input" type="checkbox" @bind="DarkEditor" /><label class="form-check-label" for="optDark">Dark editor (Theme: @StudioOptions.Theme)</label></div>
 								<div class="fw-semibold mt-2 mb-1">Editor (UpdateEditorOptionsAsync)</div>
@@ -194,7 +207,8 @@
 								<div class="form-check mb-1"><input id="optColours" class="form-check-input" type="checkbox" @bind="UseCustomColours" /><label class="form-check-label" for="optColours">Override --pd-studio-* colours</label></div>
 								<label class="d-flex align-items-center gap-2 mb-1"><input type="color" @bind="SeparatorColour" disabled="@(!UseCustomColours)" />--pd-studio-separator-color</label>
 								<label class="d-flex align-items-center gap-2 mb-1"><input type="color" @bind="BorderColour" disabled="@(!UseCustomColours)" />--pd-studio-border-color</label>
-								<label class="d-flex align-items-center gap-2"><input type="color" @bind="AccentColour" disabled="@(!UseCustomColours)" />--pd-studio-accent</label>
+								<label class="d-flex align-items-center gap-2 mb-1"><input type="color" @bind="AccentColour" disabled="@(!UseCustomColours)" />--pd-studio-accent</label>
+							<div class="form-check"><input id="optPanelBorders" class="form-check-input" type="checkbox" @bind="UsePanelBorders" /><label class="form-check-label" for="optPanelBorders">Panel Borders (--pd-studio-split-panel-*)</label></div>
 							</div>
 						</div>
 					</div>
