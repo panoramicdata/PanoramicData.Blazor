@@ -130,6 +130,23 @@ public partial class PDStudioTests
 	}
 
 	/// <summary>
+	/// Verifies that the bar between the editor and the tabs says how to use it while a double-click resets it, from
+	/// the options, and has no tooltip otherwise, as before.
+	/// </summary>
+	[Fact]
+	public void TheMainSplitsBar_HasATooltip_OnlyWhileADoubleClickResetsIt()
+	{
+		var withoutHandler = RenderStudio();
+		withoutHandler.FindComponent<PDSplitter>().Instance.GutterToolTip.Should().BeNull();
+
+		var withHandler = RenderStudio(
+			new PDStudioOptions { MainSplitResizeToolTip = "Drag me" },
+			p => p.Add(x => x.MainSplitSizesChanged, (double[]? _) => { }));
+		withHandler.FindComponent<PDSplitter>().Instance.GutterToolTip.Should().Be("Drag me");
+		new PDStudioOptions().MainSplitResizeToolTip.Should().Be("Drag to resize the editor and the tabs, or double-click to give them their usual sizes");
+	}
+
+	/// <summary>
 	/// Verifies that with Options.ShowOutputPanel off there is no split and no tabs, and the editor fills the main area.
 	/// </summary>
 	[Fact]

@@ -34,6 +34,9 @@ public partial class PDStudio
 		? EventCallback.Factory.Create<double[]>(this, OnMainSplitDraggedAsync)
 		: default;
 
+	// Only with a handler, as only then does a double-click reset the split, which the tooltip says it does
+	private string? MainSplitToolTip => MainSplitSizesChanged.HasDelegate ? Options.MainSplitResizeToolTip : null;
+
 	private EventCallback<double[]> MainSplitReset => MainSplitSizesChanged.HasDelegate
 		? EventCallback.Factory.Create<double[]>(this, OnMainSplitResetAsync)
 		: default;

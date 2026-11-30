@@ -314,6 +314,48 @@ public class PDSplitterTests : BunitContext
 	}
 
 	/// <summary>
+	/// Verifies that split.js is given the gutters' tooltip, and none when GutterToolTip is not set, as before.
+	/// </summary>
+	[Theory]
+	[InlineData("Drag to resize")]
+	[InlineData(null)]
+	public void GutterToolTip_IsGivenToSplitJs(string? toolTip)
+	{
+		var module = SetupModule();
+
+		Render<PDSplitter>(parameters => parameters
+			.Add(p => p.GutterToolTip, toolTip)
+			.AddChildContent<PDSplitPanel>(panel => panel.Add(p => p.Size, 1))
+			.AddChildContent<PDSplitPanel>(panel => panel.Add(p => p.Size, 1)));
+
+		module.VerifyInvoke("initialize").Arguments[5].Should().Be(toolTip);
+	}
+
+	/// <summary>
+	/// Verifies that a tooltip changed once split.js has started is set on the gutters, and an unchanged one is not set
+	/// again.
+	/// </summary>
+	[Fact]
+	public void GutterToolTip_ChangedLater_IsSetOnTheGutters()
+	{
+		var module = SetupModule();
+		module.SetupVoid("setGutterToolTip", _ => true).SetVoidResult();
+		var splitter = Render<PDSplitter>(parameters => parameters
+			.Add(p => p.GutterToolTip, "Drag to resize")
+			.AddChildContent<PDSplitPanel>(panel => panel.Add(p => p.Size, 1))
+			.AddChildContent<PDSplitPanel>(panel => panel.Add(p => p.Size, 1)));
+
+		splitter.Render(parameters => parameters.Add(p => p.GutterToolTip, "Drag to resize"));
+		module.VerifyNotInvoke("setGutterToolTip");
+
+		splitter.Render(parameters => parameters.Add(p => p.GutterToolTip, "Drag me"));
+
+		var invocation = module.VerifyInvoke("setGutterToolTip");
+		invocation.Arguments[0].Should().Be(splitter.Instance.Id);
+		invocation.Arguments[1].Should().Be("Drag me");
+	}
+
+	/// <summary>
 	/// Verifies that when the module could not be loaded, reading sizes returns none and setting them does nothing.
 	/// </summary>
 	[Fact]
