@@ -43,6 +43,7 @@
 .disabled {
 	opacity: 0.5;
 }
+
 .playhead {
 	stroke: var(--pd-range-playhead-color, currentColor);
 	stroke-width: 1;
