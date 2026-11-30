@@ -127,3 +127,43 @@ jobs:
 
     - name: Push to NuGet
       run: dotnet nuget push ./artifacts/*.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
+
+  codacy-gate:
+    # Fails the pull request unless Codacy Static Code Analysis finishes with success for its head commit.
+    # Require this one check in branch protection: its name is the job id, codacy-gate.
+    if: github.event_name == 'pull_request'
+    runs-on: [pdl-public]
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      checks: read
+    steps:
+    - name: Wait for Codacy Static Code Analysis
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      run: |
+        deadline=$((SECONDS + 1500))
+        url="https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/check-runs?check_name=Codacy%20Static%20Code%20Analysis&per_page=100"
+        while true; do
+          body=$(curl -sS --fail -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$url") || {
+            echo "::warning::The GitHub API call failed, retrying."
+            body=""
+          }
+          status=$(printf '%s' "$body" | grep -o '"status": *"[a-z_]*"' | head -n 1 | cut -d '"' -f 4)
+          conclusion=$(printf '%s' "$body" | grep -o '"conclusion": *"[a-z_]*"' | head -n 1 | cut -d '"' -f 4)
+          if [ "$status" = "completed" ]; then
+            if [ "$conclusion" = "success" ]; then
+              echo "Codacy Static Code Analysis succeeded for $HEAD_SHA."
+              exit 0
+            fi
+            echo "::error::Codacy Static Code Analysis finished with '$conclusion' for $HEAD_SHA. Open the Codacy check on this pull request for the new issues."
+            exit 1
+          fi
+          echo "Codacy Static Code Analysis: ${status:-not reported yet}"
+          if [ "$SECONDS" -ge "$deadline" ]; then
+            echo "::error::Codacy did not report Static Code Analysis for $HEAD_SHA within 25 minutes. Check that the repository is enabled in Codacy."
+            exit 1
+          fi
+          sleep 30
+        done
