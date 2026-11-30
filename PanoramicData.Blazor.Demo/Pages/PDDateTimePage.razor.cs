@@ -22,6 +22,8 @@ public partial class PDDateTimePage
 		EventManager?.Add(new Event("ValueChanged", new EventArgument("Value1", dateTime.ToString())));
 	}
 
+	private void OnValue1Cleared() => EventManager?.Add(new Event("Cleared", new EventArgument("Value1", "(empty)")));
+
 	private void OnValue2Changed(DateTime dateTime)
 	{
 		_value2 = dateTime;

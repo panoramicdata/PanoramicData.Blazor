@@ -5,7 +5,7 @@
 }
 <div @ref="EditorDiv" class="editor pd-form-field-editor @(GetResizeableCssCls()) @(Form?.Mode == FormModes.ReadOnly || Form?.Mode == FormModes.Cancel ? "readonly" : "")">
 
-	@if (Field.GetFieldIsNullable() && Field.DisplayOptions?.AllowNulls == true)
+	@if (IsNullAllowed)
 	{
 		<PDFormCheckBox CssClass="ms-nullable"
 						Value="_hasValue"
@@ -46,6 +46,7 @@
 	else if (fieldType?.FullName == "System.DateTime")
 	{
 		<PDDateTime Blur="() => Field.SuppressErrors = false"
+					Cleared="DateCleared"
 					CssClass="@(GetEditorClass(Field))"
 					IsEnabled="@(!IsReadOnly(Field))"
 					ShowTime="@(Field.DisplayOptions is FieldDateTimeOptions opt1 ? opt1.ShowTime : false)"

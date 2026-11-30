@@ -7,12 +7,24 @@ public partial class PDDateTime
 {
 	private string _dateCssClass = string.Empty;
 	private string _timeCssClass = string.Empty;
+	private bool _isDateEmpty;
 
 	/// <summary>
 	/// An event callback that is invoked when the component loses focus.
 	/// </summary>
 	[Parameter]
 	public EventCallback Blur { get; set; }
+
+	/// <summary>
+	/// An event callback that is invoked when the user leaves the date input empty. Without a delegate an empty
+	/// date input is shown as invalid and the value is kept.
+	/// </summary>
+	/// <remarks>
+	/// Raised on leaving the input rather than as it empties, because a native date input also reads as empty
+	/// while one of its parts is being retyped.
+	/// </remarks>
+	[Parameter]
+	public EventCallback Cleared { get; set; }
 
 	/// <summary>
 	/// Gets or sets the date format string used for display and parsing.
@@ -82,11 +94,23 @@ public partial class PDDateTime
 	[Parameter]
 	public EventCallback<DateTime> ValueChanged { get; set; }
 
-	private async Task OnBlur() => await Blur.InvokeAsync().ConfigureAwait(true);
+	private async Task OnBlur()
+	{
+		if (_isDateEmpty && Cleared.HasDelegate)
+		{
+			_isDateEmpty = false;
+			_dateCssClass = string.Empty;
+			await Cleared.InvokeAsync().ConfigureAwait(true);
+		}
+
+		await Blur.InvokeAsync().ConfigureAwait(true);
+	}
 
 	private Task OnDateInputAsync(ChangeEventArgs args)
 	{
-		if (TryParseDate(args.Value?.ToString(), out var dt))
+		var text = args.Value?.ToString();
+		_isDateEmpty = string.IsNullOrWhiteSpace(text);
+		if (TryParseDate(text, out var dt))
 		{
 			Value = dt.Date.Add(Value.TimeOfDay);
 			_dateCssClass = string.Empty;

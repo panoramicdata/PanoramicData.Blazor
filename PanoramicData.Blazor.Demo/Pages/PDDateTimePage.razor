@@ -15,8 +15,9 @@
 		</PDToolbar>
 
 		<p>
-			<div>DateTime picker - Date only</div>
-			<PDDateTime Value="_value1"
+			<div>DateTime picker - Date only, raising Cleared when the date is left empty</div>
+			<PDDateTime Cleared="OnValue1Cleared"
+						Value="_value1"
 						ValueChanged="OnValue1Changed" />
 		</p>
 
