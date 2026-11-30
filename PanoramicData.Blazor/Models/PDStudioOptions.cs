@@ -124,6 +124,13 @@ public class PDStudioOptions
 	public string LeftPanelResizeToolTip { get; set; } = "Drag to resize the panel, or double-click to give it its usual width";
 
 	/// <summary>
+	/// Gets or sets the tooltip on the bar between the editor and the tabs, wherever the bar is. It is shown when the host
+	/// handles <see cref="PDStudio.MainSplitSizesChanged"/>, as only then can the bar be double-clicked back to its usual
+	/// sizes.
+	/// </summary>
+	public string MainSplitResizeToolTip { get; set; } = "Drag to resize the editor and the tabs, or double-click to give them their usual sizes";
+
+	/// <summary>
 	/// Gets or sets an icon shown before the Results tab's title, such as "fas fa-table"; null for none.
 	/// </summary>
 	public string? ResultsTabIconCssClass { get; set; }

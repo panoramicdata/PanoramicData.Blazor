@@ -24,7 +24,7 @@
 	<div class="pd-studio-main">
 	@if (Options.ShowOutputPanel)
 	{
-		<PDSplitter @ref="MainSplitterRef" Direction="SplitDirection.Vertical" GutterSize="@Options.GutterSize" DragEnd="MainSplitDragEnd" SizesReset="MainSplitReset" DefaultSizes="Options.MainSplitSizes">
+		<PDSplitter @ref="MainSplitterRef" Direction="SplitDirection.Vertical" GutterSize="@Options.GutterSize" DragEnd="MainSplitDragEnd" SizesReset="MainSplitReset" DefaultSizes="Options.MainSplitSizes" GutterToolTip="@MainSplitToolTip">
 			<PDSplitPanel Size="@((int)ShownMainSplitSizes[0])" CssClass="pd-studio-editor-panel">@EditorArea</PDSplitPanel>
 			<PDSplitPanel Size="@((int)ShownMainSplitSizes[1])" CssClass="pd-studio-output-panel">@OutputArea</PDSplitPanel>
 		</PDSplitter>

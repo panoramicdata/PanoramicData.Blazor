@@ -27,7 +27,7 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>PDStudio now follows MainSplitSizes given after it has first rendered, such as sizes a host reads from browser storage once the page is live, so a remembered split is restored; before, only sizes given at the first render were used. PDSplitter's SetSizesAsync, called while split.js is still starting, is now applied once it has started, rather than lost.</PackageReleaseNotes>
+    <PackageReleaseNotes>PDSplitter has a new GutterToolTip parameter, the tooltip on its gutters. PDStudio uses it to say that the bar between the editor and the tabs can be dragged, or double-clicked back to its usual sizes, when the host handles MainSplitSizesChanged (the new PDStudioOptions.MainSplitResizeToolTip sets the text).</PackageReleaseNotes>
   </PropertyGroup>
   <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="/" />

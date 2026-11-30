@@ -82,6 +82,14 @@ public partial class PDSplitter : IAsyncDisposable
 	[Parameter] public double[]? DefaultSizes { get; set; }
 
 	/// <summary>
+	/// Gets or sets the tooltip on the gutters, such as how to resize the panels; null for none.
+	/// </summary>
+	[Parameter] public string? GutterToolTip { get; set; }
+
+	// The tooltip the gutters have, so that only a change is set on them
+	private string? _gutterToolTipShown;
+
+	/// <summary>
 	/// Gets a collection of child panels.
 	/// </summary>
 	private List<PDSplitPanel> Panels { get; } = [];
@@ -129,7 +137,8 @@ public partial class PDSplitter : IAsyncDisposable
 
 					_dotNetRef = DragEnd.HasDelegate || SizesReset.HasDelegate ? DotNetObjectReference.Create(this) : null;
 					var resetSizes = SizesReset.HasDelegate ? DefaultSizes ?? [.. pcts.Select(pct => (double)pct)] : null;
-					await _module.InvokeVoidAsync("initialize", Id, ids, options, _dotNetRef, resetSizes).ConfigureAwait(true);
+					_gutterToolTipShown = GutterToolTip;
+					await _module.InvokeVoidAsync("initialize", Id, ids, options, _dotNetRef, resetSizes, GutterToolTip).ConfigureAwait(true);
 					await StartedAsync().ConfigureAwait(true);
 				}
 			}
@@ -137,6 +146,28 @@ public partial class PDSplitter : IAsyncDisposable
 			{
 				// BC-40 - fast page switching in Server Side blazor can lead to OnAfterRender call after page / objects disposed
 			}
+		}
+		else
+		{
+			await FollowGutterToolTipAsync().ConfigureAwait(true);
+		}
+	}
+
+	private async Task FollowGutterToolTipAsync()
+	{
+		if (!_isStarted || _module is null || GutterToolTip == _gutterToolTipShown)
+		{
+			return;
+		}
+
+		_gutterToolTipShown = GutterToolTip;
+		try
+		{
+			await _module.InvokeVoidAsync("setGutterToolTip", Id, GutterToolTip).ConfigureAwait(true);
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, so there is nothing left to do.
 		}
 	}
 
