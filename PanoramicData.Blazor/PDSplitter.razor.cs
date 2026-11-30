@@ -8,6 +8,10 @@ public partial class PDSplitter : IAsyncDisposable
 	private static int _idSequence;
 	private IJSObjectReference? _module;
 	private DotNetObjectReference<PDSplitter>? _dotNetRef;
+	private bool _isStarted;
+
+	// Sizes set before split.js has started, applied once it has
+	private double[]? _sizesBeforeStart;
 
 	/// <summary>
 	/// Gets the unique identifier of this splitter instance.
@@ -126,6 +130,7 @@ public partial class PDSplitter : IAsyncDisposable
 					_dotNetRef = DragEnd.HasDelegate || SizesReset.HasDelegate ? DotNetObjectReference.Create(this) : null;
 					var resetSizes = SizesReset.HasDelegate ? DefaultSizes ?? [.. pcts.Select(pct => (double)pct)] : null;
 					await _module.InvokeVoidAsync("initialize", Id, ids, options, _dotNetRef, resetSizes).ConfigureAwait(true);
+					await StartedAsync().ConfigureAwait(true);
 				}
 			}
 			catch
@@ -156,12 +161,28 @@ public partial class PDSplitter : IAsyncDisposable
 		return [];
 	}
 
+	private async Task StartedAsync()
+	{
+		_isStarted = true;
+		if (_sizesBeforeStart is { } sizes)
+		{
+			_sizesBeforeStart = null;
+			await SetSizesAsync(sizes).ConfigureAwait(true);
+		}
+	}
+
 	/// <summary>
-	/// Sets the sizes of the panels as percentages.
+	/// Sets the sizes of the panels as percentages. Sizes set while split.js is still starting are applied once it has.
 	/// </summary>
 	/// <param name="sizes">An array of percentage sizes to apply, one per panel.</param>
 	public async Task SetSizesAsync(double[] sizes)
 	{
+		if (!_isStarted)
+		{
+			_sizesBeforeStart = sizes;
+			return;
+		}
+
 		if (_module != null)
 		{
 			try

@@ -13,6 +13,71 @@ public partial class PDStudioTests
 	private static List<int> PanelSizes(IRenderedComponent<PDStudio> studio)
 		=> [.. studio.FindComponents<PDSplitPanel>().Select(panel => panel.Instance.Size)];
 
+	private BunitJSModuleInterop SetupSplitterModule()
+	{
+		var module = JSInterop.SetupModule("./_content/PanoramicData.Blazor/PDSplitter.razor.js");
+		module.Setup<bool>("hasSplitJs").SetResult(true);
+		module.SetupVoid("initialize", _ => true).SetVoidResult();
+		module.SetupVoid("setSizes", _ => true).SetVoidResult();
+		return module;
+	}
+
+	private static List<double[]> SizesSet(BunitJSModuleInterop module)
+		=> [.. module.Invocations["setSizes"].Select(call => (double[])call.Arguments[1]!)];
+
+	private IRenderedComponent<PDStudio> RenderRememberingStudio(double[]? remembered = null)
+		=> RenderStudio(
+			new PDStudioOptions { MainSplitSizes = [70, 30] },
+			p => p.Add(x => x.MainSplitSizes, remembered).Add(x => x.MainSplitSizesChanged, (double[]? _) => { }));
+
+	/// <summary>
+	/// Verifies that sizes given after the first render, as a host gives sizes it reads once the page is live, move the
+	/// split to them.
+	/// </summary>
+	[Fact]
+	public void MainSplitSizes_GivenAfterTheFirstRender_MoveTheSplit()
+	{
+		var module = SetupSplitterModule();
+		var studio = RenderRememberingStudio();
+
+		studio.Render(p => p.Add(x => x.MainSplitSizes, [60.0, 40.0]));
+
+		studio.WaitForAssertion(() => SizesSet(module).Should().ContainSingle().Which.Should().Equal(60, 40));
+	}
+
+	/// <summary>
+	/// Verifies that sizes set back to null, as the host's settings are reset, move the split back to the options' sizes.
+	/// </summary>
+	[Fact]
+	public void MainSplitSizes_SetBackToNull_MoveTheSplitBackToTheOptions()
+	{
+		var module = SetupSplitterModule();
+		var studio = RenderRememberingStudio([60.0, 40.0]);
+
+		studio.Render(p => p.Add(x => x.MainSplitSizes, (double[]?)null));
+
+		studio.WaitForAssertion(() => SizesSet(module).Should().ContainSingle().Which.Should().Equal(70, 30));
+	}
+
+	/// <summary>
+	/// Verifies that the sizes a drag or a double-click left the split at, handed back by the host, do not set the split
+	/// again.
+	/// </summary>
+	[Fact]
+	public async Task SizesFromADragOrAReset_HandedBack_DoNotMoveTheSplitAgain()
+	{
+		var module = SetupSplitterModule();
+		var studio = RenderRememberingStudio();
+		var splitter = studio.FindComponent<PDSplitter>();
+
+		await splitter.InvokeAsync(() => splitter.Instance.OnDragEnd([60.5, 39.5]));
+		studio.Render(p => p.Add(x => x.MainSplitSizes, [60.5, 39.5]));
+		await splitter.InvokeAsync(() => splitter.Instance.OnSizesReset([70, 30]));
+		studio.Render(p => p.Add(x => x.MainSplitSizes, (double[]?)null));
+
+		module.VerifyNotInvoke("setSizes");
+	}
+
 	/// <summary>
 	/// Verifies that without a MainSplitSizesChanged handler the main split is laid out from the options, as before,
 	/// and neither reports drags nor resets on a double-click.

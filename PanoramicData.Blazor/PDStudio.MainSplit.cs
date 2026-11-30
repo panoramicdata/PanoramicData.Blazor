@@ -9,9 +9,17 @@ public partial class PDStudio
 {
 	/// <summary>
 	/// Gets or sets the main split's sizes as percentages, the editor's then the tabs', as the user last left them; null
-	/// for <see cref="PDStudioOptions.MainSplitSizes"/>. Read when the split is first shown.
+	/// for <see cref="PDStudioOptions.MainSplitSizes"/>. Sizes given later, such as ones a host reads once the page is
+	/// live, move the split to them.
 	/// </summary>
 	[Parameter] public double[]? MainSplitSizes { get; set; }
+
+	/// <summary>Gets or sets the main split; set by the markup's <c>@ref</c>.</summary>
+	internal PDSplitter? MainSplitterRef { get; set; }
+
+	// The sizes the main split shows, as far as the studio knows, and sizes it is still to be moved to
+	private double[]? _mainSplitShown;
+	private double[]? _mainSplitToApply;
 
 	/// <summary>
 	/// Raised with the main split's new sizes when the user drags it, or null when they double-click it back to
@@ -30,11 +38,46 @@ public partial class PDStudio
 		? EventCallback.Factory.Create<double[]>(this, OnMainSplitResetAsync)
 		: default;
 
-	private Task OnMainSplitDraggedAsync(double[] sizes) => MainSplitSizesChanged.InvokeAsync(sizes);
+	private Task OnMainSplitDraggedAsync(double[] sizes)
+	{
+		_mainSplitShown = sizes;
+		return MainSplitSizesChanged.InvokeAsync(sizes);
+	}
 
 	private Task OnMainSplitResetAsync(double[] sizes)
 	{
 		ArgumentNullException.ThrowIfNull(sizes);
+		_mainSplitShown = Options.MainSplitSizes;
 		return MainSplitSizesChanged.InvokeAsync(null);
+	}
+
+	// A split shown afresh is laid out from the sizes; one already shown is moved to sizes that differ from its own
+	private void TakeMainSplitSizes()
+	{
+		if (!Options.ShowOutputPanel)
+		{
+			_mainSplitShown = null;
+			_mainSplitToApply = null;
+			return;
+		}
+
+		var wanted = ShownMainSplitSizes;
+		if (_mainSplitShown is not null && !_mainSplitShown.SequenceEqual(wanted))
+		{
+			_mainSplitToApply = wanted;
+		}
+
+		_mainSplitShown = wanted;
+	}
+
+	private async Task ApplyMainSplitSizesAsync()
+	{
+		if (_mainSplitToApply is not { } sizes || MainSplitterRef is null)
+		{
+			return;
+		}
+
+		_mainSplitToApply = null;
+		await MainSplitterRef.SetSizesAsync(sizes).ConfigureAwait(true);
 	}
 }
