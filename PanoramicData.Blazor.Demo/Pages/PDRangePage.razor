@@ -32,10 +32,12 @@
 					<InputNumber @bind-Value="Range1.End" step="5" />
 				</div>
 
+				<div><label class="form-label">Playhead (clear to hide)</label><InputNumber @bind-Value="Playhead" /></div>
 			</EditForm>
 		</div>
 
 		<PDRange @bind-Range="Range1"
+				 Playhead="Playhead"
 				 IsEnabled="IsEnabled"
 				 Invert="Invert"
 				 Height="20"

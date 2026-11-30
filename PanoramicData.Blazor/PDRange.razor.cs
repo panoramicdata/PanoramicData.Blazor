@@ -44,6 +44,13 @@ public partial class PDRange : IAsyncDisposable
 	public double Height { get; set; } = 30;
 
 	/// <summary>
+	/// Gets or sets an optional, non-interactive playhead in the Min-to-Max coordinate system.
+	/// Null, non-finite values and values outside the bounds hide the playhead.
+	/// </summary>
+	[Parameter]
+	public double? Playhead { get; set; }
+
+	/// <summary>
 	/// Gets or sets whether to invert the range.
 	/// </summary>
 	[Parameter]
@@ -124,6 +131,10 @@ public partial class PDRange : IAsyncDisposable
 	#endregion
 
 	#region Calculated Properties
+
+	private bool ShowPlayhead => Playhead is double value && double.IsFinite(value) && value >= Min && value <= Max;
+
+	private double CalcPlayheadX => CalcTickX(Playhead.GetValueOrDefault());
 
 	private double CalcStartHandleX => 1 + Math.Round(CalcFraction(Range.Start) * CalcTrackWidth, 2);
 

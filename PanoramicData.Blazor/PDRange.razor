@@ -66,6 +66,11 @@
 				  x="@CalcEndHandleX"
 				  y="@CalcHandleY" />
 
+			@if (ShowPlayhead)
+			{
+				<line class="playhead" x1="@CalcPlayheadX" x2="@CalcPlayheadX" y1="0" y2="@Height" aria-hidden="true" />
+			}
+
 		</svg>
 	}
 	else
