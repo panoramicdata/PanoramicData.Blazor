@@ -25,12 +25,15 @@
 </DocumentationContent>
 <ChildContent>
 
+<p>Double-click either upright gutter to put Panel 1, Panel 2 and the column holding Panels 4 and 5 back to their starting sizes. @_resetText</p>
+
 <div class="full-content-size">
 
 		<PDSplitter @ref="MainSplitter"
 					Direction="SplitDirection.Horizontal"
 					GutterSize="4"
-					ExpandToMin="true">
+					ExpandToMin="true"
+					SizesReset="OnSizesReset">
 
 			<PDSplitPanel Size="1"
 						  MinSize="200">

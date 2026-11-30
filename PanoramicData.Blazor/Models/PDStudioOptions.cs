@@ -21,6 +21,13 @@ public class PDStudioOptions
 	public double[] MainSplitSizes { get; set; } = [75.0, 25.0];
 
 	/// <summary>
+	/// Gets or sets whether the Results and Messages tabs, and the host's own, show below the editor. Off, the editor,
+	/// or the host's EditorContent, takes the whole height and there is no main split, for a host that shows its output
+	/// itself.
+	/// </summary>
+	public bool ShowOutputPanel { get; set; } = true;
+
+	/// <summary>
 	/// No longer used: results are shown on a tab below the editor.
 	/// </summary>
 	public double[] TopSplitSizes { get; set; } = [50.0, 50.0];

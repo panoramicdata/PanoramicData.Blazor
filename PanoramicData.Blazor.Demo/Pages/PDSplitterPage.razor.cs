@@ -5,6 +5,13 @@ public partial class PDSplitterPage
 	protected PDSplitter MainSplitter { get; set; } = null!;
 	private double[] _lastSizes = [];
 	private bool _isCollapsed;
+	private string _resetText = string.Empty;
+
+	private void OnSizesReset(double[] sizes)
+	{
+		_isCollapsed = false;
+		_resetText = $"Reset to {string.Join(", ", sizes.Select(size => size.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)))}%.";
+	}
 
 	private async Task OnTogglePanel2()
 	{

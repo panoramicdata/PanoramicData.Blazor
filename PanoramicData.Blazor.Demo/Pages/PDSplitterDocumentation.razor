@@ -50,6 +50,8 @@
 				<tr><td><code>DragInterval</code></td><td><code>int</code></td><td><code>1</code></td><td>Number of pixels per drag step</td></tr>
 				<tr><td><code>CssClass</code></td><td><code>string</code></td><td><code>""</code></td><td>Additional CSS classes for the container element</td></tr>
 				<tr><td><code>DragEnd</code></td><td><code>EventCallback&lt;double[]&gt;</code></td><td>-</td><td>Raised when the user stops dragging a gutter, with each panel's new size as a percentage, so the page can remember them and restore them with <code>SetSizesAsync</code></td></tr>
+				<tr><td><code>SizesReset</code></td><td><code>EventCallback&lt;double[]&gt;</code></td><td>-</td><td>Raised when the user double-clicks a gutter, once the panels are back at <code>DefaultSizes</code>, with those sizes as percentages. Without a handler, double-clicking a gutter does nothing</td></tr>
+				<tr><td><code>DefaultSizes</code></td><td><code>double[]?</code></td><td><code>null</code></td><td>The sizes, as percentages, that double-clicking a gutter puts the panels back to; <code>null</code> for the sizes they started at. Lets a page start the panels at remembered sizes and still reset them to its usual ones</td></tr>
 			</tbody>
 		</table>
 

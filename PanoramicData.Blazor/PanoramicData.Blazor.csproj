@@ -27,7 +27,7 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>PDTagInput has a new TextChanged callback, raised as the typed text changes and with empty text once it is added or cleared, so a parent can check it as it is typed (for example, to disable a Save). Its rejection message can no longer be selected, like its tags.</PackageReleaseNotes>
+    <PackageReleaseNotes>PDSplitter has new SizesReset and DefaultSizes parameters: with a SizesReset handler, double-clicking a gutter puts the panels back to their default sizes. PDStudio has new MainSplitSizes and MainSplitSizesChanged parameters, so a host can remember the split between the editor and the tabs, and double-clicking it restores the usual split. The new PDStudioOptions.ShowOutputPanel, when off, lets the editor take the whole height. Inside a studio tab, the Results content no longer has a border or rounded corners, matching Messages, and the new --pd-studio-split-panel-bg, -border and -radius variables can style the editor and tabs panels (nothing changes unless they are set).</PackageReleaseNotes>
   </PropertyGroup>
   <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="/" />

@@ -217,6 +217,82 @@ public class PDSplitterTests : BunitContext
 	}
 
 	/// <summary>
+	/// Verifies that without a SizesReset handler split.js is given no sizes to reset to, so a double-click on a gutter
+	/// does nothing.
+	/// </summary>
+	[Fact]
+	public void WithoutASizesResetHandler_ADoubleClickResetsNothing()
+	{
+		var module = SetupModule();
+
+		RenderSplitter();
+
+		module.VerifyInvoke("initialize").Arguments[4].Should().BeNull();
+	}
+
+	/// <summary>
+	/// Verifies that with a SizesReset handler and no DefaultSizes, a double-click puts the panels back to the sizes
+	/// they started at, and a reported reset raises SizesReset with the panels' sizes.
+	/// </summary>
+	[Fact]
+	public async Task WithASizesResetHandler_ADoubleClickResetsToTheStartingSizes_AndRaisesSizesReset()
+	{
+		var module = SetupModule();
+		var raised = new List<double[]>();
+		var splitter = Render<PDSplitter>(parameters => parameters
+			.Add(p => p.SizesReset, raised.Add)
+			.AddChildContent<PDSplitPanel>(panel => panel.Add(p => p.Size, 1))
+			.AddChildContent<PDSplitPanel>(panel => panel.Add(p => p.Size, 3)));
+
+		var initialize = module.VerifyInvoke("initialize");
+		initialize.Arguments[3].Should().BeOfType<DotNetObjectReference<PDSplitter>>()
+			.Which.Value.Should().BeSameAs(splitter.Instance);
+		initialize.Arguments[4].Should().BeOfType<double[]>().Which.Should().Equal(25, 75);
+
+		await splitter.InvokeAsync(() => splitter.Instance.OnSizesReset([25, 75]));
+
+		raised.Should().ContainSingle().Which.Should().Equal(25, 75);
+	}
+
+	/// <summary>
+	/// Verifies that DefaultSizes, not the starting sizes, are what a double-click puts the panels back to, so a host
+	/// can start them at remembered sizes and still reset them to its usual ones.
+	/// </summary>
+	[Fact]
+	public void DefaultSizes_AreWhatADoubleClickResetsTo()
+	{
+		var module = SetupModule();
+
+		Render<PDSplitter>(parameters => parameters
+			.Add(p => p.SizesReset, (double[] _) => { })
+			.Add(p => p.DefaultSizes, [60, 40])
+			.AddChildContent<PDSplitPanel>(panel => panel.Add(p => p.Size, 1))
+			.AddChildContent<PDSplitPanel>(panel => panel.Add(p => p.Size, 3)));
+
+		var initialize = module.VerifyInvoke("initialize");
+		initialize.Arguments[2].Should().BeOfType<SplitOptions>().Which.Sizes.Should().Equal(25, 75);
+		initialize.Arguments[4].Should().BeOfType<double[]>().Which.Should().Equal(60, 40);
+	}
+
+	/// <summary>
+	/// Verifies that DefaultSizes alone, without a SizesReset handler, does not make a double-click reset anything.
+	/// </summary>
+	[Fact]
+	public void DefaultSizes_WithoutASizesResetHandler_AreNotUsed()
+	{
+		var module = SetupModule();
+
+		Render<PDSplitter>(parameters => parameters
+			.Add(p => p.DefaultSizes, [60, 40])
+			.AddChildContent<PDSplitPanel>(panel => panel.Add(p => p.Size, 1))
+			.AddChildContent<PDSplitPanel>(panel => panel.Add(p => p.Size, 1)));
+
+		var initialize = module.VerifyInvoke("initialize");
+		initialize.Arguments[3].Should().BeNull();
+		initialize.Arguments[4].Should().BeNull();
+	}
+
+	/// <summary>
 	/// Verifies that when the module could not be loaded, reading sizes returns none and setting them does nothing.
 	/// </summary>
 	[Fact]
