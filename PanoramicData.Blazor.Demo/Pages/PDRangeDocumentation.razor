@@ -40,10 +40,12 @@
 				<tr><td><code>Value</code></td><td><code>double</code></td><td>Current value</td></tr>
 				<tr><td><code>Min</code></td><td><code>double</code></td><td>Minimum value</td></tr>
 				<tr><td><code>Max</code></td><td><code>double</code></td><td>Maximum value</td></tr>
+				<tr><td><code>Playhead</code></td><td><code>double?</code></td><td>Optional read-only marker in Min/Max units. Null, non-finite or out-of-bounds values hide it. Changing it leaves the range unchanged. Style its colour with --pd-range-playhead-color.</td></tr>
 				<tr><td><code>Step</code></td><td><code>double</code></td><td>Increment step size</td></tr>
 				<tr><td><code>ShowValue</code></td><td><code>bool</code></td><td>Display current value</td></tr>
 			</tbody>
 		</table>
 	</section>
 
+	<section id="playhead"><h2 class="doc-section">Playhead marker</h2><p>The marker is independent of the selected range and never captures pointer input.</p><pre>&lt;PDRange Range="new NumericRange(20, 80)" Min="0" Max="100" Playhead="50" /&gt;</pre><PDRange Range="@(new NumericRange(20, 80))" Min="0" Max="100" Playhead="50" /></section>
 </div>
