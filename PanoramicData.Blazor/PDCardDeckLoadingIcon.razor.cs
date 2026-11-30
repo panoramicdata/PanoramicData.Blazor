@@ -8,7 +8,7 @@ public partial class PDCardDeckLoadingIcon : IDisposable
 	/// <summary>
 	/// The message shown when no other is given.
 	/// </summary>
-	public const string DefaultMessage = "Loading Data...";
+	public static string DefaultMessage { get; } = "Loading Data...";
 
 	private readonly CancellationTokenSource _cts = new();
 	private DateTime _loadStart = DateTime.UtcNow;

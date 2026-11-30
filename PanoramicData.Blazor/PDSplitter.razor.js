@@ -5,7 +5,14 @@ export function hasSplitJs() {
 	return typeof window.Split !== "undefined";
 }
 
-export function initialize(id, ids, options, dotNetRef, resetSizes, gutterToolTip) {
+export function initialize(
+	id,
+	ids,
+	options,
+	dotNetRef,
+	resetSizes,
+	gutterToolTip,
+) {
 	if (dotNetRef) {
 		options.onDragEnd = function (sizes) {
 			// The circuit may be gone by the time a drag ends, and then there is no one left to tell
@@ -25,14 +32,18 @@ export function initialize(id, ids, options, dotNetRef, resetSizes, gutterToolTi
 function findGutters(ids) {
 	const firstPanel = document.querySelector(ids[0]);
 	const container = firstPanel ? firstPanel.parentElement : null;
-	return container ? Array.from(container.querySelectorAll(":scope > .gutter")) : [];
+	return container
+		? Array.from(container.querySelectorAll(":scope > .gutter"))
+		: [];
 }
 
 function resetOnDoubleClick(splitGutters, split, dotNetRef, resetSizes) {
 	splitGutters.forEach(function (gutter) {
 		gutter.addEventListener("dblclick", function () {
 			split.setSizes(resetSizes);
-			dotNetRef.invokeMethodAsync("OnSizesReset", split.getSizes()).catch(function () {});
+			dotNetRef
+				.invokeMethodAsync("OnSizesReset", split.getSizes())
+				.catch(function () {});
 		});
 	});
 }

@@ -10,8 +10,14 @@ public partial class DumbChatService
 {
 	private static readonly MessageType[] _messageTypes = [.. Enum.GetValues<MessageType>().Except([MessageType.Typing])];
 
+	private Action<bool>? _liveStatusChanged;
+
 	/// <inheritdoc />
-	public event Action<bool>? OnLiveStatusChanged;
+	public event Action<bool>? OnLiveStatusChanged
+	{
+		add => _liveStatusChanged += value;
+		remove => _liveStatusChanged -= value;
+	}
 
 	private async Task RespondAsync(Guid conversationId, ChatMessage userMessage)
 	{
@@ -106,7 +112,7 @@ public partial class DumbChatService
 	private async Task TakeABreakAsync(Guid conversationId, Guid responseId)
 	{
 		_isOnline = false;
-		OnLiveStatusChanged?.Invoke(false);
+		_liveStatusChanged?.Invoke(false);
 		Deliver(conversationId, new ChatMessage
 		{
 			Id = responseId,
@@ -120,7 +126,7 @@ public partial class DumbChatService
 		await Task.Delay(10000);
 
 		_isOnline = true;
-		OnLiveStatusChanged?.Invoke(true);
+		_liveStatusChanged?.Invoke(true);
 		Deliver(conversationId, new ChatMessage
 		{
 			Id = Guid.NewGuid(),
