@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace PanoramicData.Blazor.Test.Components;
 
@@ -214,6 +215,57 @@ public class PDDateTimeTests : BunitContext
 
 		component.Find("input.date").GetAttribute("value").Should().Be("2026-03-14");
 		component.Find("input.time").GetAttribute("value").Should().Be("15:09:26");
+	}
+
+	/// <summary>Leaving the date input empty raises Cleared, not ValueChanged, and the empty input is not invalid.</summary>
+	[Theory]
+	[InlineData("")]
+	[InlineData(null)]
+	public async Task EmptiedDateInput_OnLeaving_RaisesCleared(string? emptied)
+	{
+		var cleared = 0;
+		var component = Render<PDDateTime>(parameters => parameters
+			.Add(p => p.Value, _value)
+			.Add(p => p.ValueChanged, (DateTime value) => _changes.Add(value))
+			.Add(p => p.Cleared, () => cleared++));
+
+		await component.Find("input.date").InputAsync(new ChangeEventArgs { Value = emptied });
+		await component.Find("input.date").BlurAsync(new FocusEventArgs());
+
+		cleared.Should().Be(1);
+		_changes.Should().BeEmpty();
+		component.Find("input.date").ClassList.Should().NotContain("invalid");
+	}
+
+	/// <summary>Cleared waits for the input to be left: a date emptied and retyped before then is not cleared.</summary>
+	[Fact]
+	public async Task EmptiedThenRetypedDate_DoesNotRaiseCleared()
+	{
+		var cleared = 0;
+		var component = Render<PDDateTime>(parameters => parameters
+			.Add(p => p.Value, _value)
+			.Add(p => p.ValueChanged, (DateTime value) => _changes.Add(value))
+			.Add(p => p.Cleared, () => cleared++));
+
+		await component.Find("input.date").InputAsync(new ChangeEventArgs { Value = "" });
+		await component.Find("input.date").InputAsync(new ChangeEventArgs { Value = "2027-01-02" });
+		await component.Find("input.date").BlurAsync(new FocusEventArgs());
+
+		cleared.Should().Be(0);
+		_changes.Should().Equal(new DateTime(2027, 1, 2, 15, 9, 26));
+	}
+
+	/// <summary>Without a Cleared delegate, leaving the date input empty keeps it invalid and raises nothing.</summary>
+	[Fact]
+	public async Task EmptiedDateInput_WithoutCleared_StaysInvalid()
+	{
+		var component = RenderDateTime();
+
+		await component.Find("input.date").InputAsync(new ChangeEventArgs { Value = "" });
+		await component.Find("input.date").BlurAsync(new FocusEventArgs());
+
+		component.Find("input.date").ClassList.Should().Contain("invalid");
+		_changes.Should().BeEmpty();
 	}
 
 	/// <summary>Leaving either input raises Blur.</summary>

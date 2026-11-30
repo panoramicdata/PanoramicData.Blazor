@@ -133,6 +133,19 @@ public partial class PDFormFieldEditor<TItem> : IDisposable where TItem : class
 	/// <returns>True if read-only.</returns>
 	public bool IsReadOnly(FormField<TItem> field) => !_hasValue || IsReadOnlyInMode(field);
 
+	/// <summary>
+	/// Whether the field may be set to null, which its has-value box offers.
+	/// </summary>
+	private bool IsNullAllowed => Field.GetFieldIsNullable() && Field.DisplayOptions?.AllowNulls == true;
+
+	/// <summary>
+	/// Leaving the date empty, on a field that may be null, clears it as unticking the has-value box does.
+	/// Otherwise no callback is given, and an empty date stays invalid with the value kept.
+	/// </summary>
+	private EventCallback DateCleared => IsNullAllowed
+		? EventCallback.Factory.Create(this, () => GuardAsync(() => OnHasNullValueChanged(false)))
+		: default;
+
 	private bool IsReadOnlyInMode(FormField<TItem> field) => Form?.Mode switch
 	{
 		FormModes.Create => field.ReadOnlyInCreate(Form.GetItemWithUpdates()),
