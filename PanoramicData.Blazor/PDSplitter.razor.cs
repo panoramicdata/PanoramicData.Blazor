@@ -109,43 +109,7 @@ public partial class PDSplitter : IAsyncDisposable
 	{
 		if (firstRender)
 		{
-			try
-			{
-				var ids = Panels.Select(x => $"#{x.Id}").ToArray();
-				var sizesSum = Convert.ToDouble(Panels.Select(x => x.Size).Sum());
-				var pcts = Panels.Select(x => (int)Math.Round((x.Size / sizesSum) * 100)).ToArray();
-				var options = new SplitOptions
-				{
-					Direction = Direction.ToString().ToLowerInvariant(),
-					MinSize = [.. Panels.Select(x => x.MinSize)],
-					ExpandToMin = ExpandToMin,
-					Sizes = pcts,
-					GutterSize = GutterSize,
-					GutterAlign = GutterAlign,
-					SnapOffset = SnapOffset,
-					DragInterval = DragInterval,
-					Cursor = Direction == SplitDirection.Horizontal ? "col-resize" : "row-resize"
-				};
-				_module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/PanoramicData.Blazor/PDSplitter.razor.js").ConfigureAwait(true);
-				if (_module != null)
-				{
-					var available = await _module.InvokeAsync<bool>("hasSplitJs").ConfigureAwait(true);
-					if (!available)
-					{
-						throw new PDSplitterException($"To use the {nameof(PDSplitter)} component you must include the split.js library");
-					}
-
-					_dotNetRef = DragEnd.HasDelegate || SizesReset.HasDelegate ? DotNetObjectReference.Create(this) : null;
-					var resetSizes = SizesReset.HasDelegate ? DefaultSizes ?? [.. pcts.Select(pct => (double)pct)] : null;
-					_gutterToolTipShown = GutterToolTip;
-					await _module.InvokeVoidAsync("initialize", Id, ids, options, _dotNetRef, resetSizes, GutterToolTip).ConfigureAwait(true);
-					await StartedAsync().ConfigureAwait(true);
-				}
-			}
-			catch
-			{
-				// BC-40 - fast page switching in Server Side blazor can lead to OnAfterRender call after page / objects disposed
-			}
+			await InitializeSplitAsync().ConfigureAwait(true);
 		}
 		else
 		{
@@ -153,6 +117,53 @@ public partial class PDSplitter : IAsyncDisposable
 		}
 	}
 
+	private async Task InitializeSplitAsync()
+	{
+		try
+		{
+			var ids = Panels.Select(x => $"#{x.Id}").ToArray();
+			var pcts = GetPercentages();
+			_module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/PanoramicData.Blazor/PDSplitter.razor.js").ConfigureAwait(true);
+			if (_module != null)
+			{
+				var available = await _module.InvokeAsync<bool>("hasSplitJs").ConfigureAwait(true);
+				if (!available)
+				{
+					throw new PDSplitterException($"To use the {nameof(PDSplitter)} component you must include the split.js library");
+				}
+
+				_dotNetRef = DragEnd.HasDelegate || SizesReset.HasDelegate ? DotNetObjectReference.Create(this) : null;
+				_gutterToolTipShown = GutterToolTip;
+				await _module.InvokeVoidAsync("initialize", Id, ids, BuildOptions(pcts), _dotNetRef, GetResetSizes(pcts), GutterToolTip).ConfigureAwait(true);
+				await StartedAsync().ConfigureAwait(true);
+			}
+		}
+		catch
+		{
+			// BC-40 - fast page switching in Server Side blazor can lead to OnAfterRender call after page / objects disposed
+		}
+	}
+
+	private int[] GetPercentages()
+	{
+		var sizesSum = Convert.ToDouble(Panels.Select(x => x.Size).Sum());
+		return [.. Panels.Select(x => (int)Math.Round((x.Size / sizesSum) * 100))];
+	}
+
+	private double[]? GetResetSizes(int[] pcts) => SizesReset.HasDelegate ? DefaultSizes ?? [.. pcts.Select(pct => (double)pct)] : null;
+
+	private SplitOptions BuildOptions(int[] pcts) => new()
+	{
+		Direction = Direction.ToString().ToLowerInvariant(),
+		MinSize = [.. Panels.Select(x => x.MinSize)],
+		ExpandToMin = ExpandToMin,
+		Sizes = pcts,
+		GutterSize = GutterSize,
+		GutterAlign = GutterAlign,
+		SnapOffset = SnapOffset,
+		DragInterval = DragInterval,
+		Cursor = Direction == SplitDirection.Horizontal ? "col-resize" : "row-resize"
+	};
 	private async Task FollowGutterToolTipAsync()
 	{
 		if (!_isStarted || _module is null || GutterToolTip == _gutterToolTipShown)

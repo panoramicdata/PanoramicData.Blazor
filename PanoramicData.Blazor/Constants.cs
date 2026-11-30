@@ -8,12 +8,12 @@ public static class Constants
 	/// <summary>
 	/// Token used to represent the "select all" option in filter and combo-box components.
 	/// </summary>
-	public const string TokenAll = "(All)";
+	public static string TokenAll { get; } = "(All)";
 
 	/// <summary>
 	/// Token used to represent the "select none" or "no value" option in filter and combo-box components.
 	/// </summary>
-	public const string TokenNone = "(None)";
+	public static string TokenNone { get; } = "(None)";
 
 	/// <summary>
 	/// Provides standard predicate and accessor helper functions for use with <see cref="PanoramicData.Blazor.PDForm{TItem}"/> field configuration.

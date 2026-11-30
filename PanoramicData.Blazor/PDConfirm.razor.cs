@@ -82,12 +82,7 @@ public partial class PDConfirm : PDModalBase
 	/// <summary>
 	/// Displays the Modal Dialog and awaits the users choice.
 	/// </summary>
-	public new async Task<Outcomes> ShowAndWaitResultAsync() => await Modal.ShowAndWaitResultAsync() switch
-	{
-		ModalResults.YES => Outcomes.Yes,
-		ModalResults.NO => Outcomes.No,
-		_ => Outcomes.Cancel
-	};
+	public new async Task<Outcomes> ShowAndWaitResultAsync() => ToOutcome(await Modal.ShowAndWaitResultAsync());
 
 	/// <summary>
 	/// Displays the Modal Dialog and awaits the users choice.
@@ -101,12 +96,7 @@ public partial class PDConfirm : PDModalBase
 	{
 		Message = message;
 		StateHasChanged();
-		return await Modal.ShowAndWaitResultAsync(cancellationToken) switch
-		{
-			ModalResults.YES => Outcomes.Yes,
-			ModalResults.NO => Outcomes.No,
-			_ => Outcomes.Cancel
-		};
+		return ToOutcome(await Modal.ShowAndWaitResultAsync(cancellationToken));
 	}
 
 	/// <summary>
@@ -119,12 +109,7 @@ public partial class PDConfirm : PDModalBase
 	/// </summary>
 	public new async Task<Outcomes> ShowAndWaitResultAsync(CancellationToken cancellationToken)
 	{
-		return await Modal.ShowAndWaitResultAsync(cancellationToken) switch
-		{
-			ModalResults.YES => Outcomes.Yes,
-			ModalResults.NO => Outcomes.No,
-			_ => Outcomes.Cancel
-		};
+		return ToOutcome(await Modal.ShowAndWaitResultAsync(cancellationToken));
 	}
 
 	/// <summary>
@@ -135,12 +120,17 @@ public partial class PDConfirm : PDModalBase
 		Message = message;
 		Title = title;
 		StateHasChanged();
-		return await Modal.ShowAndWaitResultAsync(cancellationToken) switch
+		return ToOutcome(await Modal.ShowAndWaitResultAsync(cancellationToken));
+	}
+
+	private static Outcomes ToOutcome(string? result)
+	{
+		if (result == ModalResults.YES)
 		{
-			ModalResults.YES => Outcomes.Yes,
-			ModalResults.NO => Outcomes.No,
-			_ => Outcomes.Cancel
-		};
+			return Outcomes.Yes;
+		}
+
+		return result == ModalResults.NO ? Outcomes.No : Outcomes.Cancel;
 	}
 
 	/// <summary>Specifies possible outcomes of the confirmation dialog.</summary>
