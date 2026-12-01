@@ -128,7 +128,8 @@ public partial class PDTable<TItem>
 			// it keeps the selection rather than clearing it (issue #151). Clearing it on every refresh
 			// deselected the user's row each time an auto-refreshing page re-queried.
 			var viewKey = GetViewKey(request.SearchText, sortColumn);
-			var isRefresh = RetainSelectionOnRefresh && viewKey == _lastViewKey;
+			var isSameView = viewKey == _lastViewKey;
+			var isRefresh = RetainSelectionOnRefresh && isSameView;
 
 			// Clear selection
 			if (!isRefresh && !RetainSelectionOnPage)
@@ -142,6 +143,13 @@ public partial class PDTable<TItem>
 				.ConfigureAwait(true);
 
 			await ApplyDataResponseAsync(response, viewKey, isRefresh).ConfigureAwait(true);
+
+			// Row details are kept across a refresh regardless of RetainSelectionOnRefresh: only rows that have
+			// gone are forgotten (issue #422).
+			if (isSameView)
+			{
+				PruneRowDetails();
+			}
 		}
 		catch (Exception ex)
 		{

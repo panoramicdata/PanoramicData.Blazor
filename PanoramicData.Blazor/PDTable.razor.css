@@ -53,6 +53,43 @@
 	color: var(--pd-selected-color, var(--bs-white));
 }
 
+/* Row detail (issue #422). Bootstrap bands striped rows with tr:nth-of-type(odd), which counts detail
+   rows too, so expanding a row would flip the banding of every row after it. Only in a body that holds a
+   detail row, band the data rows by their position among data rows instead, and give each detail row the
+   band of the row it belongs to, so the two read as one. Content in the detail can still set its own
+   background. A body with no detail row keeps Bootstrap's own rule untouched. Bootstrap 5.3 bands through
+   --bs-table-bg-type and --bs-table-color-type; 5.1 and 5.2 band (and hover) through --bs-table-accent-bg,
+   which 5.3 only uses as the last fallback, so both are set. */
+.table-striped > tbody:has(> tr.pdtablerow-detail) > tr > * {
+	--bs-table-accent-bg: transparent;
+	--bs-table-color-type: initial;
+	--bs-table-bg-type: initial;
+}
+
+.table-striped > tbody:has(> tr.pdtablerow-detail) > tr.pdtablerow:nth-child(odd of .pdtablerow) > *,
+.table-striped > tbody > tr.pdtablerow:nth-child(odd of .pdtablerow) + tr.pdtablerow-detail > * {
+	--bs-table-accent-bg: var(--bs-table-striped-bg);
+	--bs-table-color-type: var(--bs-table-striped-color);
+	--bs-table-bg-type: var(--bs-table-striped-bg);
+}
+
+.table-hover.table-striped > tbody:has(> tr.pdtablerow-detail) > tr.pdtablerow:hover > * {
+	--bs-table-accent-bg: var(--bs-table-hover-bg);
+}
+
+/* A detail row does not highlight on hover: the striped rule above, being more specific, keeps the band
+   of a detail row under an odd row on Bootstrap 5.1 and 5.2. */
+.table-hover > tbody > tr.pdtablerow-detail:hover > * {
+	--bs-table-accent-bg: transparent;
+	--bs-table-color-state: initial;
+	--bs-table-bg-state: initial;
+}
+
+/* No dividing line between a row and its detail, so the detail reads as part of the row. */
+.table > tbody > tr.pdtablerow:has(+ tr.pdtablerow-detail) > * {
+	border-bottom-width: 0;
+}
+
 .pdtable:focus {
 	outline: none;
 }

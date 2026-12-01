@@ -1,0 +1,70 @@
+@page "/pdtable-row-detail"
+@using PanoramicData.Blazor.Demo.Data
+
+<h1>PDTable - Row Detail</h1>
+
+<DemoSourceView SourceFiles="Pages/PDTableRowDetailPage.razor, Pages/PDTableRowDetailPage.razor.cs, Pages/PDTableRowDetailPage.razor.css, Data/PersonDataProvider.cs">
+	<ChildContent>
+
+		<p>
+			Set <code>RowDetailTemplate</code> to show content in a full-width row under an expanded row. The table has no
+			built-in expand control: the first column's template holds a button that calls <code>ToggleRowDetailAsync</code>.
+			Several rows can be expanded at once, expansion is kept across refresh, sort and paging, and clicking inside a
+			detail row does not select or edit the row above it.
+		</p>
+
+		<div class="mb-2">
+			<button class="btn btn-sm btn-secondary" @onclick="RefreshAsync">Refresh</button>
+			<span class="ms-3 text-muted">@_lastChange</span>
+		</div>
+
+		<PDTable @ref="_table"
+				 TItem="Person"
+				 DataProvider="_personDataProvider"
+				 KeyField="x => x.Id"
+				 PageCriteria="_pageCriteria"
+				 PageSizeChoices="new uint[] { 5, 10, 25 }"
+				 SelectionMode="TableSelectionMode.Multiple"
+				 ShowCheckboxes="true"
+				 TableClass="table-striped table-hover"
+				 RowDetailExpandedChanged="OnRowDetailExpandedChanged">
+
+			<RowDetailTemplate Context="person">
+				<div class="row-detail">
+					<div class="row-detail-title">Monthly sales for @person.FirstName @person.LastName (@person.Department)</div>
+					<div class="row-detail-chart">
+						@foreach (var (month, value) in MonthlySales(person))
+						{
+							<div class="row-detail-bar" title="@month: @value.ToString("N0")">
+								<div class="row-detail-bar-fill" style="height: @(value / 10)%"></div>
+								<div class="row-detail-bar-label">@month</div>
+							</div>
+						}
+					</div>
+					<input class="form-control form-control-sm mt-2" placeholder="Type here: keys and clicks stay inside the detail row" />
+				</div>
+			</RowDetailTemplate>
+
+			<ChildContent>
+				<PDColumn TItem="Person" Id="Expand" Title="" Sortable="false">
+					<Template Context="person">
+						<button class="btn btn-sm btn-link p-0"
+								title="@(_table.IsRowDetailExpanded(person) ? "Hide detail" : "Show detail")"
+								@onclick="() => _table.ToggleRowDetailAsync(person)"
+								@onclick:stopPropagation
+								@onmouseup:stopPropagation>
+							<i class="fas fa-fw @(_table.IsRowDetailExpanded(person) ? "fa-chevron-down" : "fa-chevron-right")"></i>
+						</button>
+					</Template>
+				</PDColumn>
+
+				<PDColumn TItem="Person" Field="x => x.Id" Editable="false" IsVisible="false" />
+				<PDColumn TItem="Person" Field="x => x.FirstName" />
+				<PDColumn TItem="Person" Field="x => x.LastName" />
+				<PDColumn TItem="Person" Field="x => x.Email" />
+				<PDColumn TItem="Person" Field="x => x.Department" />
+			</ChildContent>
+		</PDTable>
+
+	</ChildContent>
+</DemoSourceView>

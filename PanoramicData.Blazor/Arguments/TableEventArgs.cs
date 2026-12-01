@@ -123,6 +123,22 @@ public class TableAfterEditCommittedEventArgs<TItem>(TItem item) : TableEventArg
 }
 
 /// <summary>
+/// The TableRowDetailEventArgs class holds details of a row whose detail was expanded or collapsed.
+/// </summary>
+/// <remarks>
+/// Initializes a new instance of the TableRowDetailEventArgs class.
+/// </remarks>
+/// <param name="item">The item whose detail was expanded or collapsed.</param>
+/// <param name="isExpanded">Whether the item's detail is now expanded.</param>
+public class TableRowDetailEventArgs<TItem>(TItem item, bool isExpanded) : TableEventArgs<TItem>(item) where TItem : class
+{
+	/// <summary>
+	/// Gets whether the item's detail is now expanded.
+	/// </summary>
+	public bool IsExpanded { get; } = isExpanded;
+}
+
+/// <summary>
 /// The TableSelectionEventArgs class holds data for an action that is performed on a selection of items.
 /// </summary>
 /// <remarks>

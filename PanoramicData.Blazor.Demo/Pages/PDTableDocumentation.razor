@@ -115,6 +115,12 @@
 					<td>10</td>
 					<td>Number of rows per page</td>
 				</tr>
+				<tr>
+					<td><code>RowDetailTemplate</code></td>
+					<td><code>RenderFragment&lt;TItem&gt;?</code></td>
+					<td>null</td>
+					<td>Content shown in a full-width row under an expanded row. Requires <code>KeyField</code>. See the <a href="pdtable-row-detail">row detail</a> demo.</td>
+				</tr>
 			</tbody>
 		</table>
 
@@ -245,6 +251,11 @@
 					<td><code>EventCallback&lt;SortCriteria&gt;</code></td>
 					<td>Fired when sort order changes</td>
 				</tr>
+				<tr>
+					<td><code>RowDetailExpandedChanged</code></td>
+					<td><code>EventCallback&lt;TableRowDetailEventArgs&lt;TItem&gt;&gt;</code></td>
+					<td>Fired when <code>ToggleRowDetailAsync</code> expands or collapses a row's detail</td>
+				</tr>
 			</tbody>
 		</table>
 	</section>
@@ -274,6 +285,26 @@
 					<td><code>ClearSelectionAsync()</code></td>
 					<td><code>Task</code></td>
 					<td>Clear current selection</td>
+				</tr>
+				<tr>
+					<td><code>ToggleRowDetailAsync(TItem)</code></td>
+					<td><code>Task</code></td>
+					<td>Expand or collapse a row's detail and raise <code>RowDetailExpandedChanged</code></td>
+				</tr>
+				<tr>
+					<td><code>ExpandRowDetail(TItem)</code></td>
+					<td><code>void</code></td>
+					<td>Expand a row's detail</td>
+				</tr>
+				<tr>
+					<td><code>CollapseRowDetail(TItem)</code></td>
+					<td><code>void</code></td>
+					<td>Collapse a row's detail</td>
+				</tr>
+				<tr>
+					<td><code>IsRowDetailExpanded(TItem)</code></td>
+					<td><code>bool</code></td>
+					<td>Whether a row's detail is expanded</td>
 				</tr>
 			</tbody>
 		</table>

@@ -196,6 +196,20 @@ else
 								</td>
 							}
 						</tr>
+
+						@if (ShowRowDetail(item))
+						{
+							@* Only keydown needs stopping: the row's own mouse handlers are on its sibling, so mouse
+							   events here never reach them. The key keeps each detail's components with their own
+							   row when an earlier expanded row goes (issue #422). *@
+							<tr class="pdtablerow-detail"
+								@key="GetRowDetailKey(item)"
+								@onkeydown:stopPropagation>
+								<td colspan="@RowDetailColumnSpan">
+									@RowDetailTemplate!(item)
+								</td>
+							</tr>
+						}
 					}
 				}
 				else
