@@ -336,6 +336,28 @@ public partial class PDTable<TItem> :
 	[Parameter] public bool RetainSelectionOnRefresh { get; set; }
 
 	/// <summary>
+	/// Gets or sets optional content shown under a row when that row's detail is expanded (issue #422).
+	/// </summary>
+	/// <remarks>
+	/// An expanded item renders one extra row, with the class <c>pdtablerow-detail</c>, straight after its own
+	/// row. Its single cell spans every displayed column, including the checkbox column. The table has no
+	/// built-in expand control: put a button in a <see cref="PDColumn{TItem}"/> template that calls
+	/// <see cref="ToggleRowDetailAsync"/>, and stop its click and mouse-up events propagating so it does not
+	/// also select the row. Requires <see cref="KeyField"/>. When this is not set, the table renders exactly
+	/// as it did before row details existed.
+	/// </remarks>
+	[Parameter] public RenderFragment<TItem>? RowDetailTemplate { get; set; }
+
+	/// <summary>
+	/// Callback fired when <see cref="ToggleRowDetailAsync"/> expands or collapses an item's detail.
+	/// </summary>
+	/// <remarks>
+	/// Not raised by <see cref="ExpandRowDetail"/> or <see cref="CollapseRowDetail"/>, which set the state
+	/// directly, nor when a refresh forgets an expanded item that is no longer present.
+	/// </remarks>
+	[Parameter] public EventCallback<TableRowDetailEventArgs<TItem>> RowDetailExpandedChanged { get; set; }
+
+	/// <summary>
 	/// Gets whether right-clicking selects a row versus left-clicking.
 	/// </summary>
 	[Parameter] public bool RightClickSelectsRow { get; set; } = true;
@@ -723,6 +745,8 @@ public partial class PDTable<TItem> :
 		{
 			throw new PDTableException("KeyField attribute must be specified when enabling selection.");
 		}
+
+		ValidateRowDetailParameters();
 	}
 
 	#region State Management

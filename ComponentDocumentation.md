@@ -1848,6 +1848,8 @@ No code-behind file found for this component.
 | Ready | EventCallback | Gets or sets an event callback raised when the component has perform all it initialization. |
 | RetainSelectionOnPage | bool | Gets or sets whether the selection is maintained across pages. |
 | RetainSelectionOnRefresh | bool | Gets or sets whether a refresh keeps the selection (issue #151). A refresh is a fetch for the same search text, sort and page as the previous one, such as <see cref="RefreshAsync()"/> on an auto-refreshing page. When true, the selection is kept, keys whose rows have gone are dropped, and <see cref="SelectionChanged"/> is raised only if that changed the selection. When false (the default), every fetch clears the selection unless <see cref="RetainSelectionOnPage"/> is set, as before. |
+| RowDetailTemplate | RenderFragment<TItem>? | Gets or sets optional content shown under a row when that row's detail is expanded (issue #422). |
+| RowDetailExpandedChanged | EventCallback<TableRowDetailEventArgs<TItem>> | Callback fired when <see cref="ToggleRowDetailAsync"/> expands or collapses an item's detail. |
 | RightClickSelectsRow | bool | Gets whether right-clicking selects a row versus left-clicking. |
 | SaveChanges | bool | Gets whether the table will save changes via the DataProvider (if set). |
 | SearchText | string? | Search text to be passed to IDataProvider when querying for data. |
