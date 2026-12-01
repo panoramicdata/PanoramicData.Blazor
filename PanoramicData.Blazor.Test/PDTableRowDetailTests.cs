@@ -475,7 +475,7 @@ public class PDTableRowDetailTests : BunitContext
 	/// </summary>
 	/// <param name="declaration">A selector or declaration the stylesheet must contain.</param>
 	[Theory]
-	[InlineData(".table-striped > tbody:has(> tr.pdtablerow-detail) > tr > *")]
+	[InlineData(".table-striped > tbody:has(> tr.pdtablerow-detail) > tr:is(.pdtablerow, .pdtablerow-detail) > *")]
 	[InlineData(".table-striped > tbody:has(> tr.pdtablerow-detail) > tr.pdtablerow:nth-child(odd of .pdtablerow) > *")]
 	[InlineData("--bs-table-accent-bg: var(--bs-table-striped-bg);")]
 	[InlineData("--bs-table-bg-type: var(--bs-table-striped-bg);")]

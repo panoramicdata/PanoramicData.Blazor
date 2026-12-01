@@ -18,7 +18,7 @@
 			<span class="ms-3 text-muted">@_lastChange</span>
 		</div>
 
-		<PDTable @ref="_table"
+		<PDTable @ref="Table"
 				 TItem="Person"
 				 DataProvider="_personDataProvider"
 				 KeyField="x => x.Id"
@@ -49,11 +49,11 @@
 				<PDColumn TItem="Person" Id="Expand" Title="" Sortable="false">
 					<Template Context="person">
 						<button class="btn btn-sm btn-link p-0"
-								title="@(_table.IsRowDetailExpanded(person) ? "Hide detail" : "Show detail")"
-								@onclick="() => _table.ToggleRowDetailAsync(person)"
+								title="@(Table.IsRowDetailExpanded(person) ? "Hide detail" : "Show detail")"
+								@onclick="() => Table.ToggleRowDetailAsync(person)"
 								@onclick:stopPropagation
 								@onmouseup:stopPropagation>
-							<i class="fas fa-fw @(_table.IsRowDetailExpanded(person) ? "fa-chevron-down" : "fa-chevron-right")"></i>
+							<i class="fas fa-fw @(Table.IsRowDetailExpanded(person) ? "fa-chevron-down" : "fa-chevron-right")"></i>
 						</button>
 					</Template>
 				</PDColumn>
