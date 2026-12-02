@@ -30,6 +30,7 @@ public partial class PDColorPicker : IAsyncDisposable
 	private InputMode _inputMode = InputMode.RGB;
 	private ColorValue _currentColor = new();
 	private ColorValue _originalColor = new();
+	private int? _hueSliderPosition;
 	private DotNetObjectReference<PDColorPicker>? _objRef;
 	private IJSObjectReference? _module;
 
@@ -434,29 +435,31 @@ public partial class PDColorPicker : IAsyncDisposable
 
 	#region RGB Sliders
 
-	private async Task OnRedSliderChange(ChangeEventArgs e)
+	// The sliders are bound, so each reads back exactly the number it was dragged to: a render then never moves the thumb
+	// back while dragging. A number outside a byte is ignored, as one that is not a number is by the binding.
+	private async Task OnRedSliderChange(int value)
 	{
-		if (byte.TryParse(e.Value?.ToString(), out var value))
+		if (value is >= byte.MinValue and <= byte.MaxValue)
 		{
-			_currentColor.SetRgb(value, _currentColor.G, _currentColor.B);
+			_currentColor.SetRgb((byte)value, _currentColor.G, _currentColor.B);
 			await NotifyColorChangeAsync().ConfigureAwait(true);
 		}
 	}
 
-	private async Task OnGreenSliderChange(ChangeEventArgs e)
+	private async Task OnGreenSliderChange(int value)
 	{
-		if (byte.TryParse(e.Value?.ToString(), out var value))
+		if (value is >= byte.MinValue and <= byte.MaxValue)
 		{
-			_currentColor.SetRgb(_currentColor.R, value, _currentColor.B);
+			_currentColor.SetRgb(_currentColor.R, (byte)value, _currentColor.B);
 			await NotifyColorChangeAsync().ConfigureAwait(true);
 		}
 	}
 
-	private async Task OnBlueSliderChange(ChangeEventArgs e)
+	private async Task OnBlueSliderChange(int value)
 	{
-		if (byte.TryParse(e.Value?.ToString(), out var value))
+		if (value is >= byte.MinValue and <= byte.MaxValue)
 		{
-			_currentColor.SetRgb(_currentColor.R, _currentColor.G, value);
+			_currentColor.SetRgb(_currentColor.R, _currentColor.G, (byte)value);
 			await NotifyColorChangeAsync().ConfigureAwait(true);
 		}
 	}
@@ -465,31 +468,38 @@ public partial class PDColorPicker : IAsyncDisposable
 
 	#region HSV Sliders
 
-	private async Task OnHueSliderChange(ChangeEventArgs e)
+	// The slider's own position while it still describes the hue, so dragging to 360 is not read back as 0
+	private int HueSliderValue
 	{
-		if (double.TryParse(e.Value?.ToString(), out var value))
+		get
 		{
-			_currentColor.SetFromHsv(Math.Clamp(value, 0, 360), _currentColor.S, _currentColor.V);
-			await NotifyColorChangeAsync().ConfigureAwait(true);
+			var hue = (int)Math.Round(_currentColor.H);
+			return _hueSliderPosition is int position && position % 360 == hue % 360 ? position : hue;
 		}
 	}
 
-	private async Task OnSaturationSliderChange(ChangeEventArgs e)
+	// Rounded, not truncated: 0.57 * 100 is 56.99999999999999, which would read a slider at 57 back as 56
+	private int SaturationSliderValue => (int)Math.Round(_currentColor.S * 100);
+
+	private int ValueSliderValue => (int)Math.Round(_currentColor.V * 100);
+
+	private async Task OnHueSliderChange(int value)
 	{
-		if (double.TryParse(e.Value?.ToString(), out var value))
-		{
-			_currentColor.SetFromHsv(_currentColor.H, Math.Clamp(value / 100.0, 0, 1), _currentColor.V);
-			await NotifyColorChangeAsync().ConfigureAwait(true);
-		}
+		_hueSliderPosition = Math.Clamp(value, 0, 360);
+		_currentColor.SetFromHsv(_hueSliderPosition.Value, _currentColor.S, _currentColor.V);
+		await NotifyColorChangeAsync().ConfigureAwait(true);
 	}
 
-	private async Task OnValueSliderChange(ChangeEventArgs e)
+	private async Task OnSaturationSliderChange(int value)
 	{
-		if (double.TryParse(e.Value?.ToString(), out var value))
-		{
-			_currentColor.SetFromHsv(_currentColor.H, _currentColor.S, Math.Clamp(value / 100.0, 0, 1));
-			await NotifyColorChangeAsync().ConfigureAwait(true);
-		}
+		_currentColor.SetFromHsv(_currentColor.H, Math.Clamp(value / 100.0, 0, 1), _currentColor.V);
+		await NotifyColorChangeAsync().ConfigureAwait(true);
+	}
+
+	private async Task OnValueSliderChange(int value)
+	{
+		_currentColor.SetFromHsv(_currentColor.H, _currentColor.S, Math.Clamp(value / 100.0, 0, 1));
+		await NotifyColorChangeAsync().ConfigureAwait(true);
 	}
 
 	#endregion

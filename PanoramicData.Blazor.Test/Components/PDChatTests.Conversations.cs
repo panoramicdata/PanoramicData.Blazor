@@ -236,6 +236,19 @@ public partial class PDChatTests
 		component.WaitForAssertion(() => store.Created.Should().ContainSingle(), Patience);
 	}
 
+	/// <summary>Verifies that pressing Enter on a new canvas tab's name, without typing, keeps "New Tab".</summary>
+	[Fact]
+	public async Task A_new_canvas_tab_keeps_its_name_when_Enter_is_pressed_without_typing()
+	{
+		var component = RenderChat(new FakeChatService { DockMode = PDChatDockMode.FullScreen });
+
+		await ClickElementAsync(component, ".pdchat-canvas-flex .pdtabset-addtab");
+		component.WaitForElement(".pdchat-canvas-flex .pdtabset-tab-rename-input", Patience);
+		await component.Find(".pdchat-canvas-flex .pdtabset-tab-rename-input").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+
+		component.WaitForAssertion(() => component.Find(".pdchat-canvas-flex .pdtabset-tab-title").TextContent.Trim().Should().Be("New Tab"), Patience);
+	}
+
 	/// <summary>Verifies that renaming a tab writes the title through to the store.</summary>
 	[Fact]
 	public async Task Renaming_a_tab_writes_through_to_the_store()

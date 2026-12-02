@@ -26,7 +26,7 @@
 					{
 						@if (tab.IsRenaming)
 						{
-							<input class="pdtabset-tab-rename-input" value="@tab.Title" @onblur="(e) => OnRenameTabBlur(tab, e)" @onkeydown="(e) => OnRenameTabKeyDown(tab, e)" @oninput="(e) => OnRenameTabInput(tab, e)" autofocus />
+							<input class="pdtabset-tab-rename-input" @bind:get="tab.TempTitle" @bind:set="value => OnRenameTabInput(tab, value)" @bind:event="oninput" @onblur="(e) => OnRenameTabBlur(tab, e)" @onkeydown="(e) => OnRenameTabKeyDown(tab, e)" autofocus />
 						}
 						else
 						{

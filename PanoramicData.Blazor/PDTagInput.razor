@@ -39,10 +39,11 @@
 		{
 			<input type="text"
 				   class="pd-taginput-input"
-				   value="@_text"
 				   placeholder="@(_values.Count == 0 ? Placeholder : string.Empty)"
 				   aria-invalid="@(_isInvalid ? "true" : null)"
-				   @oninput="OnInputAsync"
+				   @bind:get="_text"
+				   @bind:set="OnInputAsync"
+				   @bind:event="oninput"
 				   @onkeydown="OnKeyDownAsync"
 				   @onfocus="OnFocus"
 				   @onblur="OnBlurAsync"

@@ -396,12 +396,13 @@ public partial class PDTagInput : ComponentBase, IDisposable, IAsyncDisposable
 		_activeIndex = _filteredSuggestions.Count > 0 ? 0 : -1;
 	}
 
-	private async Task OnInputAsync(ChangeEventArgs e)
+	// Bound, so a render never writes the box's text back while the user types; only the comma rewrite below changes it
+	private async Task OnInputAsync(string? value)
 	{
 		_isInvalid = false;
 		_rejectionText = null;
 		_highlightChosen = false;
-		_text = e.Value?.ToString() ?? string.Empty;
+		_text = value ?? string.Empty;
 
 		// Commas commit pending text as tags (also handles pasted comma-separated lists)
 		if (_text.Contains(','))
