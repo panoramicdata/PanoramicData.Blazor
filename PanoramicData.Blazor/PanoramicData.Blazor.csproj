@@ -27,7 +27,7 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>PDSplitter has a new GutterToolTip parameter, the tooltip on its gutters. PDStudio uses it to say that the bar between the editor and the tabs can be dragged, or double-clicked back to its usual sizes, when the host handles MainSplitSizesChanged (the new PDStudioOptions.MainSplitResizeToolTip sets the text).</PackageReleaseNotes>
+    <PackageReleaseNotes>PDMonacoEditor now disposes its Monaco editor in the browser when the component is disposed. BlazorMonaco left the editor alive until another editor took its id, and its events then reached a .NET reference already released, which logged unhandled errors in the browser console. Monaco's own "Canceled" rejection, raised when an editor with pending work is disposed, is no longer reported as unhandled.</PackageReleaseNotes>
   </PropertyGroup>
   <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="/" />

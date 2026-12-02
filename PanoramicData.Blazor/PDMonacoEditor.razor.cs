@@ -16,6 +16,9 @@ public partial class PDMonacoEditor : IAsyncDisposable
 	private string _theme = string.Empty;
 	private StandaloneCodeEditor? _monacoEditor;
 	private DotNetObjectReference<PDMonacoEditor>? _objRef;
+
+	// Names the browser's editor this component created, so its disposal disposes that one and no other
+	private readonly string _editorKey = Guid.NewGuid().ToString("N");
 	private static readonly MethodCache _methodCache = new();
 	private const int _monacoLoadTimeoutMs = 15000;
 
@@ -421,6 +424,7 @@ public partial class PDMonacoEditor : IAsyncDisposable
 	private async Task OnMonacoEditorInitAsync()
 	{
 		_isEditorInitialised = true;
+		await RunOnModuleAsync("trackEditor", _editorKey, Id).ConfigureAwait(true);
 
 		var pending = _pendingOptions.ToList();
 		_pendingOptions.Clear();
@@ -618,6 +622,13 @@ public partial class PDMonacoEditor : IAsyncDisposable
 		try
 		{
 			GC.SuppressFinalize(this);
+
+			// BlazorMonaco leaves the browser's editor alive when its component goes, and disposes it only when another
+			// editor takes its id, after its .NET references are released; so it is disposed now, while they still exist
+			if (_isEditorInitialised)
+			{
+				await RunOnModuleAsync("disposeEditor", _editorKey).ConfigureAwait(true);
+			}
 
 			_objRef?.Dispose();
 
