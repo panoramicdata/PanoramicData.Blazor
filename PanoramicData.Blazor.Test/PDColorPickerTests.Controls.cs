@@ -133,6 +133,25 @@ public partial class PDColorPickerTests
 	}
 
 	/// <summary>
+	/// Verifies that the HSV sliders read back where they were dragged, so a render never moves a thumb being dragged:
+	/// 57% is not read back as 56%, nor a hue of 360 as 0.
+	/// </summary>
+	[Fact]
+	public async Task HsvSliders_ReadBackWhereTheyWereDragged()
+	{
+		var (component, _) = RenderPicker("#FF0000", new ColorPickerOptions { EnabledSelectors = ColorSpaceSelector.HSVSliders });
+		await OpenAsync(component);
+
+		await component.Find(".pd-color-slider-saturation").InputAsync(new ChangeEventArgs { Value = "57" });
+		await component.Find(".pd-color-slider-brightness").InputAsync(new ChangeEventArgs { Value = "58" });
+		await component.Find(".pd-color-slider-hue").InputAsync(new ChangeEventArgs { Value = "360" });
+
+		component.Find(".pd-color-slider-saturation").GetAttribute("value").Should().Be("57");
+		component.Find(".pd-color-slider-brightness").GetAttribute("value").Should().Be("58");
+		component.Find(".pd-color-slider-hue").GetAttribute("value").Should().Be("360");
+	}
+
+	/// <summary>
 	/// Verifies that the RGB inputs set the green, blue and alpha channels, and ignore invalid entries.
 	/// </summary>
 	[Fact]

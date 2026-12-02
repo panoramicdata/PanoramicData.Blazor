@@ -1,5 +1,5 @@
-using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using System.Text.RegularExpressions;
 
 namespace PanoramicData.Blazor.Test;
 
@@ -36,14 +36,9 @@ public partial class TextBoxWiringTests
 			.ToDictionary(group => group.Key, group => group.Count())
 			.Should().BeEquivalentTo(new Dictionary<string, int>
 			{
-				["PDColorPicker.razor"] = 6,
-				["PDDashboard.razor"] = 2,
 				["PDDateTime.razor"] = 2,
 				["PDDateTimeOffset.razor"] = 2,
-				["PDMediaPlayer.razor"] = 2,
-				["PDTable.razor"] = 1,
-				["PDTabSet.razor"] = 1,
-				["PDTagInput.razor"] = 1
+				["PDMediaPlayer.razor"] = 2
 			});
 	}
 

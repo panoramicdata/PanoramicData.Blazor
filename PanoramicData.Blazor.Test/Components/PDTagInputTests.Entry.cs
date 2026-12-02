@@ -50,6 +50,17 @@ public partial class PDTagInputTests
 		component.Find(".pd-taginput-input").GetAttribute("value").Should().Be("thr");
 	}
 
+	/// <summary>Verifies that the box reads back exactly what was typed, spaces included, so a render never rewrites it mid-word.</summary>
+	[Fact]
+	public async Task The_box_reads_back_exactly_what_was_typed()
+	{
+		var component = RenderInput(p => p.Add(x => x.Suggestions, ["gamma"]));
+
+		await TypeAsync(component, " gam ");
+
+		component.Find(".pd-taginput-input").GetAttribute("value").Should().Be(" gam ");
+	}
+
 	/// <summary>Verifies that a duplicate is rejected regardless of case, marking the input invalid until typing resumes.</summary>
 	[Fact]
 	public async Task A_duplicate_is_rejected_until_typing_resumes()

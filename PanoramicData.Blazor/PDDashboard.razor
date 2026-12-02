@@ -244,8 +244,9 @@
 							<div class="pd-dashboard-config-property-row">
 								<input type="text" class="form-control form-control-sm" value="@propKey" readonly title="@propKey" />
 								<input type="text" class="form-control form-control-sm"
-									   value="@kvp.Value"
-									   @oninput="(e) => UpdateConfigProperty(propKey, e.Value?.ToString() ?? string.Empty)" />
+									   @bind:get="kvp.Value"
+									   @bind:set="value => UpdateConfigProperty(propKey, value ?? string.Empty)"
+									   @bind:event="oninput" />
 								<button class="pd-dashboard-tile-btn pd-dashboard-tile-btn-danger"
 										@onclick="() => RemoveConfigProperty(propKey)" type="button" title="Remove property">
 									<span class="fas fa-times"></span>
@@ -292,8 +293,9 @@
 								<div class="pd-dashboard-config-field">
 									<label>@key</label>
 									<input type="text" class="form-control form-control-sm"
-										   value="@overrideValue"
-										   @oninput="(e) => SetViewModePropertyOverride(key, e.Value?.ToString() ?? string.Empty)" />
+										   @bind:get="overrideValue"
+										   @bind:set="value => SetViewModePropertyOverride(key, value ?? string.Empty)"
+										   @bind:event="oninput" />
 								</div>
 							}
 						}

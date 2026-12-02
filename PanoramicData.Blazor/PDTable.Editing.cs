@@ -53,6 +53,10 @@ public partial class PDTable<TItem>
 	/// <param name="value">Edited value.</param>
 	public void OnEditInput(string columnId, object? value) => _editValues[columnId] = value;
 
+	// The edit box shows what was typed, so a render never writes the item's saved value over the typing
+	private string EditText(PDColumn<TItem> column, TItem item)
+		=> _editValues.TryGetValue(column.Id, out var edited) ? $"{edited}" : $"{column.GetValue(item)}";
+
 	/// <summary>
 	/// Commits the current edit.
 	/// </summary>

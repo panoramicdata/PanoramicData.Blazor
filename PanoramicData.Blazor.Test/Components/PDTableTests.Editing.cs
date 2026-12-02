@@ -78,6 +78,20 @@ public partial class PDTableTests
 		table.FindAll("input.pdtable_edit").Should().BeEmpty();
 	}
 
+	/// <summary>The edit box reads back what was typed, not the item's saved value, so a render never writes over it.</summary>
+	[Fact]
+	public void The_edit_box_reads_back_what_was_typed()
+	{
+		var table = RenderEditable();
+		MouseUp(table, 0);
+		Key(table, "F2");
+
+		table.Find("input.pdtable_edit").Input("Alph");
+
+		table.Find("input.pdtable_edit").GetAttribute("value").Should().Be("Alph");
+		_provider.Items[0].Name.Should().Be("Alpha");
+	}
+
 	/// <summary>Cancelling in BeforeEdit prevents editing, and CancelEdit when not editing does nothing.</summary>
 	[Fact]
 	public async Task BeforeEdit_can_cancel_the_edit()

@@ -27,7 +27,7 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>PDMonacoEditor now disposes its Monaco editor in the browser when the component is disposed. BlazorMonaco left the editor alive until another editor took its id, and its events then reached a .NET reference already released, which logged unhandled errors in the browser console. Monaco's own "Canceled" rejection, raised when an editor with pending work is disposed, is no longer reported as unhandled.</PackageReleaseNotes>
+    <PackageReleaseNotes>Text boxes and sliders keep every character typed, and every position dragged to, on a slow connection. PDTagInput, the PDDashboard property boxes, the PDTabSet rename box, the PDTable cell editor and the PDColorPicker sliders were wired as a one-way value with an input handler, so each render could write an earlier keystroke's text back over newer typing. They are now bound, and each reads back exactly what was typed. The PDColorPicker saturation and brightness sliders no longer read 57 back as 56, its hue slider stays at 360 rather than jumping to 0, and a tab built in code no longer loses its name when its rename is confirmed without typing.</PackageReleaseNotes>
   </PropertyGroup>
   <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="/" />

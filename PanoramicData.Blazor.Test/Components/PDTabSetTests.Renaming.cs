@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Bunit;
-using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace PanoramicData.Blazor.Test.Components;
@@ -68,6 +67,21 @@ public partial class PDTabSetTests
 		component.FindAll("input.pdtabset-tab-rename-input").Should().BeEmpty();
 	}
 
+	/// <summary>The rename box reads back what was typed, not the saved title, so a render never writes over it.</summary>
+	[Fact]
+	public void Rename_box_reads_back_what_was_typed()
+	{
+		var component = Render<PDTabSet>(parameters => parameters
+			.Add(p => p.IsTabRenamingEnabled, true)
+			.Add(p => p.ChildContent, Tabs(new Spec("One"))));
+
+		component.Find("button.pdtabset-tab").DoubleClick();
+		component.Find("input.pdtabset-tab-rename-input").GetAttribute("value").Should().Be("One");
+		component.Find("input.pdtabset-tab-rename-input").Input("Ot");
+
+		component.Find("input.pdtabset-tab-rename-input").GetAttribute("value").Should().Be("Ot");
+	}
+
 	/// <summary>Escape abandons the rename, and committing an unchanged title raises nothing.</summary>
 	[Fact]
 	public void Rename_escape_and_unchanged_commit_raise_nothing()
@@ -98,7 +112,7 @@ public partial class PDTabSetTests
 		var component = Render<PDTabSet>(parameters => parameters.Add(p => p.ChildContent, Tabs(new Spec("One"))));
 		var tab = component.FindComponent<PDTab>().Instance;
 
-		PDTabSet.OnRenameTabInput(tab, new ChangeEventArgs { Value = null });
+		PDTabSet.OnRenameTabInput(tab, null);
 
 		tab.TempTitle.Should().BeEmpty();
 	}

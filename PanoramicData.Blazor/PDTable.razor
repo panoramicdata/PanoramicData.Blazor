@@ -165,9 +165,10 @@ else
 										{
 											<input id="@($"{_idEditPrefix}-{row}-{column.Id}")"
 												   type="@(column.IsPassword || column.IsSensitive(item, null) ? "password" : "text")"
-												   value="@($"{column.GetValue(item)}")"
 												   class="pdtable_edit"
-												   @oninput="(a) => OnEditInput(column, a.Value == null ? string.Empty : a.Value.ToString())"
+												   @bind:get="EditText(column, item)"
+												   @bind:set="value => OnEditInput(column, value ?? string.Empty)"
+												   @bind:event="oninput"
 												   @onblur="async () => await OnEditBlurAsync().ConfigureAwait(true)"
 													@onmousedown:stopPropagation
 													@onclick:stopPropagation

@@ -387,14 +387,17 @@ public partial class PDTabSet : ComponentBase
 	{
 		if (GetTabCanBeRenamed(tab))
 		{
+			// A tab built in code has not been initialised, so its TempTitle may still be empty
+			tab.TempTitle = tab.Title;
 			tab.IsRenaming = true;
 			StateHasChanged();
 		}
 	}
 
-	internal static void OnRenameTabInput(PDTab tab, ChangeEventArgs e)
+	// The box shows TempTitle, which typing alone changes, so a render never writes over the new name
+	internal static void OnRenameTabInput(PDTab tab, string? value)
 	{
-		tab.TempTitle = e.Value?.ToString() ?? string.Empty;
+		tab.TempTitle = value ?? string.Empty;
 	}
 
 	internal void OnRenameTabBlur(PDTab tab, FocusEventArgs e)
