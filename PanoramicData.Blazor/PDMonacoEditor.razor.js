@@ -69,6 +69,50 @@ export function initialize(objRef) {
 	}
 }
 
+// BlazorMonaco's record of each editor a component created, by that component's key
+var _ownedEditors = new Map();
+
+// Monaco cancels an editor's pending work when the editor is disposed, which its own error handler treats as
+// expected, but the promise it rejects reaches the page as an unhandled "Canceled"; only that error is quietened
+window.addEventListener("unhandledrejection", (event) => {
+	const reason = event.reason;
+	if (reason instanceof Error && reason.name === "Canceled" && reason.message === "Canceled") {
+		event.preventDefault();
+	}
+});
+
+// Called once BlazorMonaco has created the editor, when the record with its id is the component's own
+export function trackEditor(key, id) {
+	const holder = window.blazorMonaco?.editors?.find((h) => h.id === id);
+	if (holder) {
+		_ownedEditors.set(key, holder);
+	}
+}
+
+// BlazorMonaco leaves an editor alive when its component goes, and disposes it only when another editor takes its id,
+// when the events it raises as it goes call a .NET reference already released. So the component's own editor is
+// disposed as the component goes: taken off BlazorMonaco's list, its calls into .NET made to do nothing, as
+// BlazorMonaco may have released their reference first, then disposed.
+export function disposeEditor(key) {
+	const holder = _ownedEditors.get(key);
+	_ownedEditors.delete(key);
+	if (!holder) {
+		return;
+	}
+
+	const editors = window.blazorMonaco?.editors;
+	const index = editors ? editors.indexOf(holder) : -1;
+	if (index >= 0) {
+		editors.splice(index, 1);
+	}
+
+	if (holder.dotnetRef) {
+		holder.dotnetRef.invokeMethodAsync = () => Promise.resolve();
+	}
+
+	holder.editor?.dispose();
+}
+
 function toKeyId(binding) {
 	return `${binding.keyCode}-${binding.ctrlKey}-${binding.altKey}-${binding.shiftKey}`;
 }

@@ -432,6 +432,36 @@ public class PDMonacoEditorTests : BunitContext
 		UpdateOptionsCalls().Should().Be(1);
 	}
 
+	/// <summary>BlazorMonaco leaves the browser's editor alive when its component goes, and disposes it only when another
+	/// editor takes its id, by when its .NET reference is released; so the component disposes the editor it created, by
+	/// the key it recorded once the browser had created it.</summary>
+	[Fact]
+	public async Task Disposing_the_component_disposes_the_editor_the_browser_created_for_it()
+	{
+		var component = Render<PDMonacoEditor>(parameters => parameters.Add(p => p.Id, "Notes"));
+		IReadOnlyList<object?> tracked = [];
+		component.WaitForAssertion(() => tracked = _module.Invocations.Where(i => i.Identifier == "trackEditor").Should().ContainSingle().Subject.Arguments);
+		tracked[1].Should().Be("Notes");
+
+		await component.InvokeAsync(() => component.Instance.DisposeAsync().AsTask());
+
+		_module.Invocations.Where(i => i.Identifier == "disposeEditor").Should().ContainSingle()
+			.Which.Arguments.Should().Equal(tracked[0]);
+	}
+
+	/// <summary>A component gone before the browser created its editor asks for nothing to be disposed: it owns none.</summary>
+	[Fact]
+	public async Task A_component_gone_before_its_editor_was_created_disposes_nothing_in_the_browser()
+	{
+		// The browser is still creating the editor when the component goes
+		JSInterop.SetupVoid("blazorMonaco.editor.create", _ => true);
+		var component = Render<PDMonacoEditor>();
+
+		await component.InvokeAsync(() => component.Instance.DisposeAsync().AsTask());
+
+		_module.Invocations.Should().NotContain(i => i.Identifier == "disposeEditor");
+	}
+
 	/// <summary>After disposal the commands and reads do nothing.</summary>
 	[Fact]
 	public async Task After_disposal_commands_do_nothing()
