@@ -76,7 +76,11 @@ var _ownedEditors = new Map();
 // expected, but the promise it rejects reaches the page as an unhandled "Canceled"; only that error is quietened
 window.addEventListener("unhandledrejection", (event) => {
 	const reason = event.reason;
-	if (reason instanceof Error && reason.name === "Canceled" && reason.message === "Canceled") {
+	if (
+		reason instanceof Error &&
+		reason.name === "Canceled" &&
+		reason.message === "Canceled"
+	) {
 		event.preventDefault();
 	}
 });
