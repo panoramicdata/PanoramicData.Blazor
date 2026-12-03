@@ -1,7 +1,6 @@
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components;
 using PanoramicData.Blazor.Extensions;
 
 namespace PanoramicData.Blazor.Test.Components;
@@ -139,6 +138,24 @@ public class PDConfirmTests : BunitContext
 		await confirm.InvokeAsync(() => { second = confirm.Instance.ShowAndWaitResultAsync("Sure?", CancellationToken.None); });
 		await Button(confirm, "No").ClickAsync(new MouseEventArgs());
 		(await second!).Should().Be(PDConfirm.Outcomes.No);
+	}
+
+	/// <summary>
+	/// Verifies that a confirmation given the close button returns Cancel when closed with it, or with Escape.
+	/// </summary>
+	[Fact]
+	public async Task ShowAndWaitResult_WhenClosedWithoutAButton_IsCancel()
+	{
+		var confirm = Render<PDConfirm>(parameters => parameters
+			.Add(p => p.ShowClose, true)
+			.Add(p => p.CloseOnEscape, true));
+		Task<PDConfirm.Outcomes>? pending = null;
+
+		await confirm.InvokeAsync(() => { pending = confirm.Instance.ShowAndWaitResultAsync(); });
+		await confirm.Find(".btn-close").ClickAsync(new MouseEventArgs());
+		await confirm.InvokeAsync(confirm.FindComponent<PDModal>().Instance.OnModalHidden);
+
+		(await pending!.WaitAsync(TimeSpan.FromSeconds(10), Xunit.TestContext.Current.CancellationToken)).Should().Be(PDConfirm.Outcomes.Cancel);
 	}
 
 	/// <summary>

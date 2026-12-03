@@ -78,6 +78,35 @@ public partial class PDModalTests
 		modal.VerifyInvoke("hide");
 	}
 
+	/// <summary>Verifies that a dialog closed without a button (X, Escape, backdrop) ends a waiting caller with an empty choice.</summary>
+	[Fact]
+	public async Task A_dialog_closed_without_a_button_resolves_empty()
+	{
+		var modal = SetupModalObject();
+		var component = Render<PDModal>(parameters => parameters.Add(p => p.ShowClose, true));
+
+		var choice = component.InvokeAsync(component.Instance.ShowAndWaitResultAsync);
+		component.WaitForAssertion(() => modal.VerifyInvoke("show"), Patience);
+		await component.Find(".btn-close").ClickAsync(new MouseEventArgs());
+		await component.InvokeAsync(component.Instance.OnModalHidden);
+
+		(await choice.WaitAsync(Patience, Xunit.TestContext.Current.CancellationToken)).Should().BeEmpty();
+	}
+
+	/// <summary>Verifies that the hidden notification after a button is chosen leaves that choice unchanged.</summary>
+	[Fact]
+	public async Task A_hidden_notification_after_a_choice_keeps_the_choice()
+	{
+		SetupModalObject();
+		var component = Render<PDModal>();
+
+		var choice = component.InvokeAsync(component.Instance.ShowAndWaitResultAsync);
+		await FooterButton(component, "No").ClickAsync(new());
+		await component.InvokeAsync(component.Instance.OnModalHidden);
+
+		(await choice.WaitAsync(Patience, Xunit.TestContext.Current.CancellationToken)).Should().Be(ModalResults.NO);
+	}
+
 	/// <summary>Verifies that no button is focused when none is a keyed primary button.</summary>
 	[Fact]
 	public async Task No_button_is_focused_without_a_primary_button()
