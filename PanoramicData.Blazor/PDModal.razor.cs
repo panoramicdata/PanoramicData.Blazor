@@ -1,4 +1,4 @@
-﻿namespace PanoramicData.Blazor;
+namespace PanoramicData.Blazor;
 
 /// <summary>
 /// A modal dialog component with configurable size, buttons, and lifecycle callbacks.
@@ -261,6 +261,8 @@ public partial class PDModal : IAsyncDisposable
 	[JSInvokable]
 	public async Task OnModalHidden()
 	{
+		// #429 Closed without a button (X, Escape, backdrop, HideAsync): end a pending wait with no choice.
+		_userChoice?.TrySetResult(string.Empty);
 		_globalEvents?.ModalClosed(this);
 		await Hidden.InvokeAsync(null).ConfigureAwait(true);
 	}
@@ -305,6 +307,7 @@ public partial class PDModal : IAsyncDisposable
 	/// Displays the Modal Dialog and awaits the users choice.
 	/// </summary>
 	/// <param name="cancellationToken">Token used to cancel the async operation.</param>
+	/// <returns>The chosen button's key, or an empty string if the wait is cancelled or the dialog is closed without a button.</returns>
 	public async Task<string> ShowAndWaitResultAsync(CancellationToken cancellationToken)
 	{
 		// show dialog and await user choice.
