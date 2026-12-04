@@ -112,13 +112,14 @@ public partial class PDConfirm : PDModalBase
 	/// <inheritdoc />
 	public override Task SetParametersAsync(ParameterView parameters)
 	{
-		// App-wide options first, so ShowClose or CloseOnEscape set on this dialog still wins.
+		// App-wide options first, so ShowClose, CloseOnEscape or Size set on this dialog still wins.
 		if (!_isOptionsApplied)
 		{
 			_isOptionsApplied = true;
 			_options = ServiceProvider.GetService(typeof(PDConfirmOptions)) as PDConfirmOptions ?? new PDConfirmOptions();
 			ShowClose = _options.ShowClose;
 			CloseOnEscape = _options.CloseOnEscape;
+			Size = _options.Size;
 		}
 
 		return base.SetParametersAsync(parameters);

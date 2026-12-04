@@ -555,7 +555,7 @@ This component has no public parameters.
 | YesIconCssClass | string? | Gets or sets the icon CSS class of the Yes button. Unset uses PDConfirmOptions.YesIconCssClass. |
 | YesText | string | Gets the text displayed on the Yes button. |
 
-**App-wide defaults:** `services.AddPanoramicDataBlazor(options => { ... })` sets `options.Confirm` (a `PDConfirmOptions`: the Yes, No and Cancel button classes and icons, `ShowClose` and `CloseOnEscape`) for every PDConfirm. Its defaults are PDConfirm's own look, and a parameter set on a single PDConfirm takes precedence. Closing with the X or Escape answers `Cancel`.
+**App-wide defaults:** `services.AddPanoramicDataBlazor(options => { ... })` sets `options.Confirm` (a `PDConfirmOptions`: the Yes, No and Cancel button classes and icons, `ShowClose`, `CloseOnEscape` and `Size`) for every PDConfirm. Its defaults are PDConfirm's own look, and a parameter set on a single PDConfirm takes precedence. Closing with the X or Escape answers `Cancel`.
 
 ---
 

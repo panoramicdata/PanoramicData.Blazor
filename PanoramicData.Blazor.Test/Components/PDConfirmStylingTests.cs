@@ -40,6 +40,9 @@ public class PDConfirmStylingTests : BunitContext
 		confirm.FindComponent<PDModal>().Instance.CloseOnEscape.Should().Be(onEscape);
 	}
 
+	private static ModalSizes SizeOf(IRenderedComponent<PDConfirm> confirm)
+		=> confirm.FindComponent<PDModal>().Instance.Size;
+
 	private static void SetHouseStyle(PDConfirmOptions options)
 	{
 		options.YesCssClass = "btn-success";
@@ -50,6 +53,7 @@ public class PDConfirmStylingTests : BunitContext
 		options.CancelIconCssClass = "fa-ban";
 		options.ShowClose = true;
 		options.CloseOnEscape = true;
+		options.Size = ModalSizes.Medium;
 	}
 
 	/// <summary>Verifies that with no options and no parameters the buttons, close button and Escape are as before.</summary>
@@ -62,6 +66,7 @@ public class PDConfirmStylingTests : BunitContext
 		ShouldBeStyled(ButtonFor(confirm, "No"), "btn-light", null);
 		ShouldBeStyled(ButtonFor(confirm, "Cancel"), "btn-light", null);
 		ShouldClose(confirm, withTheX: false, onEscape: false);
+		SizeOf(confirm).Should().Be(ModalSizes.Large);
 	}
 
 	/// <summary>
@@ -94,9 +99,10 @@ public class PDConfirmStylingTests : BunitContext
 		ShouldBeStyled(ButtonFor(confirm, "Cancel"), "btn-dark", "fa-ban");
 		ButtonFor(confirm, "No").ClassList.Should().NotContain("btn-light");
 		ShouldClose(confirm, withTheX: true, onEscape: true);
+		SizeOf(confirm).Should().Be(ModalSizes.Medium);
 	}
 
-	/// <summary>Verifies that styles, the close button and Escape set on a dialog beat the app-wide options.</summary>
+	/// <summary>Verifies that styles, the close button, Escape and the size set on a dialog beat the app-wide options.</summary>
 	[Fact]
 	public void ADialogsParameters_BeatTheAppWideOptions()
 	{
@@ -111,12 +117,14 @@ public class PDConfirmStylingTests : BunitContext
 			.Add(p => p.CancelIconCssClass, "fa-circle")
 			.Add(p => p.ShowCancel, true)
 			.Add(p => p.ShowClose, false)
-			.Add(p => p.CloseOnEscape, false));
+			.Add(p => p.CloseOnEscape, false)
+			.Add(p => p.Size, ModalSizes.Small));
 
 		ShouldBeStyled(ButtonFor(confirm, "Yes"), "btn-danger", "fa-trash");
 		ShouldBeStyled(ButtonFor(confirm, "No"), "btn-info", "fa-arrow-left");
 		ShouldBeStyled(ButtonFor(confirm, "Cancel"), "btn-warning", "fa-circle");
 		ShouldClose(confirm, withTheX: false, onEscape: false);
+		SizeOf(confirm).Should().Be(ModalSizes.Small);
 	}
 
 	/// <summary>Verifies that a dialog's parameters work with no app-wide options registered.</summary>
