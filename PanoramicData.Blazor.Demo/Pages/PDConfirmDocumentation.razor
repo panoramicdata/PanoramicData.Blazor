@@ -25,8 +25,43 @@
 			</DemoContent>
 			<Description>
 				<p>
-					Call <code>ShowAsync()</code> to display. Returns a <code>ConfirmResult</code> with the button clicked.
+					Call <code>ShowAndWaitResultAsync()</code> to display the dialog and wait for the answer: it returns
+					<code>PDConfirm.Outcomes.Yes</code>, <code>No</code> or <code>Cancel</code>, and closes the dialog.
 				</p>
+			</Description>
+		</DocExample>
+	</section>
+
+	<section id="button-styles">
+		<h2 class="doc-section">Button Styles, Close Button and Escape</h2>
+
+		<DocExample Title="Styled Confirmation"
+					AnchorId="styled-confirm"
+					Code="@_example2Code"
+					Language="razor"
+					DemoStyle="min-height: 100px;">
+			<DemoContent>
+				<button class="btn btn-primary" @onclick="ShowStyledConfirm">Remove Favourite</button>
+				<p class="mt-2 text-muted">Result: @_styledResult</p>
+				<PDConfirm @ref="StyledConfirm"
+						   CloseOnEscape="true"
+						   NoCssClass="btn-secondary"
+						   NoIconCssClass="fas fa-times"
+						   NoText="Cancel"
+						   ShowClose="true"
+						   Title="Remove Favourite"
+						   Message="Remove this favourite?"
+						   YesIconCssClass="fas fa-check"
+						   YesText="Remove" />
+			</DemoContent>
+			<Description>
+				<p>
+					Each button's class and icon can be set on the dialog, and <code>ShowClose</code> and
+					<code>CloseOnEscape</code> add the X and Escape, both of which answer <code>Cancel</code>.
+					To give every confirmation in an app the same look, set the defaults once instead:
+				</p>
+				<pre><code>@_appWideCode</code></pre>
+				<p>A parameter set on a single dialog takes precedence over the app-wide default.</p>
 			</Description>
 		</DocExample>
 	</section>

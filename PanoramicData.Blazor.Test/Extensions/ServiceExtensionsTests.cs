@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using PanoramicData.Blazor.Extensions;
 using PanoramicData.Blazor.Interfaces;
+using PanoramicData.Blazor.Models;
 using PanoramicData.Blazor.Services;
 
 namespace PanoramicData.Blazor.Test.Extensions;
@@ -43,6 +44,37 @@ public class ServiceExtensionsTests
 		services.Should().HaveCount(4);
 		ShouldRegisterScoped<IBlockOverlayService, BlockOverlayService>(services);
 		ShouldRegisterScoped<IListenerService, ListenerService>(services);
+	}
+
+	/// <summary>
+	/// The registration with options adds the same four services plus the PDConfirm options, holding what was set and the
+	/// defaults for the rest.
+	/// </summary>
+	[Fact]
+	public void AddPanoramicDataBlazor_WithOptions_RegistersTheConfirmOptions()
+	{
+		var services = new ServiceCollection();
+
+		services.AddPanoramicDataBlazor(options => options.Confirm.NoCssClass = "btn-secondary").Should().BeSameAs(services);
+
+		services.Should().HaveCount(5);
+		ShouldRegisterScoped<IBlockOverlayService, BlockOverlayService>(services);
+		services.Should().ContainSingle(d => d.ServiceType == typeof(PDConfirmOptions))
+			.Which.Lifetime.Should().Be(ServiceLifetime.Singleton);
+		using var provider = services.BuildServiceProvider();
+		var confirm = provider.GetRequiredService<PDConfirmOptions>();
+		confirm.NoCssClass.Should().Be("btn-secondary");
+		confirm.YesCssClass.Should().Be("btn-primary");
+		confirm.ShowClose.Should().BeFalse();
+	}
+
+	/// <summary>The registration with options refuses a missing configure action.</summary>
+	[Fact]
+	public void AddPanoramicDataBlazor_WithNoConfigureAction_Throws()
+	{
+		var act = () => new ServiceCollection().AddPanoramicDataBlazor(null!);
+
+		act.Should().Throw<ArgumentNullException>();
 	}
 
 	/// <summary>The services that need nothing from the host can be resolved.</summary>
