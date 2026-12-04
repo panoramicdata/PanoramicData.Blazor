@@ -542,12 +542,20 @@ This component has no public parameters.
 | Name | Type | Description |
 |------|------|-------------|
 | ButtonSize | ButtonSizes | Sets the button size in the modal footer. |
+| CancelCssClass | string? | Gets or sets the CSS class of the Cancel button. Unset uses PDConfirmOptions.CancelCssClass. |
+| CancelIconCssClass | string? | Gets or sets the icon CSS class of the Cancel button. Unset uses PDConfirmOptions.CancelIconCssClass. |
 | CancelText | string | Gets the text displayed on the Cancel button. |
 | ChildContent | RenderFragment? | Sets the content displayed in the modal dialog body. |
 | Message | string | Gets the message to be displayed if the ChildContent not supplied. |
+| NoCssClass | string? | Gets or sets the CSS class of the No button. Unset uses PDConfirmOptions.NoCssClass. |
+| NoIconCssClass | string? | Gets or sets the icon CSS class of the No button. Unset uses PDConfirmOptions.NoIconCssClass. |
 | NoText | string | Gets the text displayed on the No button. |
 | ShowCancel | bool | Gets whether to show the Cancel button? |
+| YesCssClass | string? | Gets or sets the CSS class of the Yes button. Unset uses PDConfirmOptions.YesCssClass. |
+| YesIconCssClass | string? | Gets or sets the icon CSS class of the Yes button. Unset uses PDConfirmOptions.YesIconCssClass. |
 | YesText | string | Gets the text displayed on the Yes button. |
+
+**App-wide defaults:** `services.AddPanoramicDataBlazor(options => { ... })` sets `options.Confirm` (a `PDConfirmOptions`: the Yes, No and Cancel button classes and icons, `ShowClose` and `CloseOnEscape`) for every PDConfirm. Its defaults are PDConfirm's own look, and a parameter set on a single PDConfirm takes precedence. Closing with the X or Escape answers `Cancel`.
 
 ---
 

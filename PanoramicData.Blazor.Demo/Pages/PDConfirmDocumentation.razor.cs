@@ -3,19 +3,62 @@ namespace PanoramicData.Blazor.Demo.Pages;
 public partial class PDConfirmDocumentation
 {
 	protected PDConfirm? Confirm { get; set; }
+	protected PDConfirm? StyledConfirm { get; set; }
 	private string _result = "(none)";
+	private string _styledResult = "(none)";
+
+	private async Task ShowStyledConfirm()
+	{
+		if (StyledConfirm != null)
+		{
+			_styledResult = (await StyledConfirm.ShowAndWaitResultAsync().ConfigureAwait(true)).ToString();
+		}
+	}
+
+	private const string _example2Code = """
+		<PDConfirm @ref="_confirm"
+		           Title="Remove Favourite"
+		           Message="Remove this favourite?"
+		           YesText="Remove"
+		           YesIconCssClass="fas fa-check"
+		           NoText="Cancel"
+		           NoCssClass="btn-secondary"
+		           NoIconCssClass="fas fa-times"
+		           ShowClose="true"
+		           CloseOnEscape="true" />
+
+		@code {
+		    private PDConfirm? _confirm;
+
+		    private async Task RemoveAsync()
+		    {
+		        // Yes, No, or Cancel (also the X and Escape)
+		        var outcome = await _confirm!.ShowAndWaitResultAsync();
+		    }
+		}
+		""";
+
+	private const string _appWideCode = """
+		builder.Services.AddPanoramicDataBlazor(options =>
+		{
+		    options.Confirm.NoCssClass = "btn-secondary";
+		    options.Confirm.NoIconCssClass = "fas fa-times";
+		    options.Confirm.YesIconCssClass = "fas fa-check";
+		    options.Confirm.ShowClose = true;
+		    options.Confirm.CloseOnEscape = true;
+		});
+		""";
 
 	private async Task ShowConfirm()
 	{
 		if (Confirm != null)
 		{
-			await Confirm.ShowAsync().ConfigureAwait(true);
-			_result = "Dialog shown";
+			_result = (await Confirm.ShowAndWaitResultAsync().ConfigureAwait(true)).ToString();
 		}
 	}
 
 	private const string _example1Code = """
-		<button class="btn btn-danger" 
+		<button class="btn btn-danger"
 		        @onclick="ShowConfirm">
 		    Delete Item
 		</button>
@@ -29,8 +72,10 @@ public partial class PDConfirmDocumentation
 
 		    private async Task ShowConfirm()
 		    {
-		        await _confirm!.ShowAsync();
-		        // Handle confirmation via events
+		        if (await _confirm!.ShowAndWaitResultAsync() == PDConfirm.Outcomes.Yes)
+		        {
+		            // Delete the item
+		        }
 		    }
 		}
 		""";

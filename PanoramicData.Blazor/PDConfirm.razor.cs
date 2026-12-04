@@ -1,4 +1,4 @@
-﻿namespace PanoramicData.Blazor;
+namespace PanoramicData.Blazor;
 
 /// <summary>
 /// A Blazor component that displays a modal confirmation dialog with Yes, No, and optional Cancel buttons.
@@ -8,6 +8,10 @@ public partial class PDConfirm : PDModalBase
 	private readonly ToolbarButton _cancelButton = new() { Key = ModalResults.CANCEL, Text = "Cancel", IsVisible = false };
 	private readonly ToolbarButton _noButton = new() { Key = ModalResults.NO, Text = "No" };
 	private readonly ToolbarButton _yesButton = new() { Key = ModalResults.YES, Text = "Yes", CssClass = "btn-primary", ShiftRight = true };
+	private PDConfirmOptions _options = new();
+	private bool _isOptionsApplied;
+
+	[Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
 
 	/// <summary>
 	/// Initializes a new instance of <see cref="PDConfirm"/> with default button configuration.
@@ -34,6 +38,18 @@ public partial class PDConfirm : PDModalBase
 	public ButtonSizes ButtonSize { get; set; } = ButtonSizes.Medium;
 
 	/// <summary>
+	/// Gets or sets the CSS class of the Cancel button. Unset uses <see cref="PDConfirmOptions.CancelCssClass"/>.
+	/// </summary>
+	[Parameter]
+	public string? CancelCssClass { get; set; }
+
+	/// <summary>
+	/// Gets or sets the icon CSS class of the Cancel button. Unset uses <see cref="PDConfirmOptions.CancelIconCssClass"/>.
+	/// </summary>
+	[Parameter]
+	public string? CancelIconCssClass { get; set; }
+
+	/// <summary>
 	/// Gets the text displayed on the Cancel button.
 	/// </summary>
 	[Parameter]
@@ -52,6 +68,18 @@ public partial class PDConfirm : PDModalBase
 	public string Message { get; set; } = "Are you sure?";
 
 	/// <summary>
+	/// Gets or sets the CSS class of the No button. Unset uses <see cref="PDConfirmOptions.NoCssClass"/>.
+	/// </summary>
+	[Parameter]
+	public string? NoCssClass { get; set; }
+
+	/// <summary>
+	/// Gets or sets the icon CSS class of the No button. Unset uses <see cref="PDConfirmOptions.NoIconCssClass"/>.
+	/// </summary>
+	[Parameter]
+	public string? NoIconCssClass { get; set; }
+
+	/// <summary>
 	/// Gets the text displayed on the No button.
 	/// </summary>
 	[Parameter]
@@ -64,10 +92,37 @@ public partial class PDConfirm : PDModalBase
 	public bool ShowCancel { get; set; }
 
 	/// <summary>
+	/// Gets or sets the CSS class of the Yes button. Unset uses <see cref="PDConfirmOptions.YesCssClass"/>.
+	/// </summary>
+	[Parameter]
+	public string? YesCssClass { get; set; }
+
+	/// <summary>
+	/// Gets or sets the icon CSS class of the Yes button. Unset uses <see cref="PDConfirmOptions.YesIconCssClass"/>.
+	/// </summary>
+	[Parameter]
+	public string? YesIconCssClass { get; set; }
+
+	/// <summary>
 	/// Gets the text displayed on the Yes button.
 	/// </summary>
 	[Parameter]
 	public string YesText { get; set; } = "Yes";
+
+	/// <inheritdoc />
+	public override Task SetParametersAsync(ParameterView parameters)
+	{
+		// App-wide options first, so ShowClose or CloseOnEscape set on this dialog still wins.
+		if (!_isOptionsApplied)
+		{
+			_isOptionsApplied = true;
+			_options = ServiceProvider.GetService(typeof(PDConfirmOptions)) as PDConfirmOptions ?? new PDConfirmOptions();
+			ShowClose = _options.ShowClose;
+			CloseOnEscape = _options.CloseOnEscape;
+		}
+
+		return base.SetParametersAsync(parameters);
+	}
 
 	/// <inheritdoc />
 	protected override void OnParametersSet()
@@ -77,6 +132,16 @@ public partial class PDConfirm : PDModalBase
 		_cancelButton.IsVisible = ShowCancel;
 		_noButton.Text = NoText;
 		_yesButton.Text = YesText;
+
+		Style(_yesButton, YesCssClass ?? _options.YesCssClass, YesIconCssClass ?? _options.YesIconCssClass);
+		Style(_noButton, NoCssClass ?? _options.NoCssClass, NoIconCssClass ?? _options.NoIconCssClass);
+		Style(_cancelButton, CancelCssClass ?? _options.CancelCssClass, CancelIconCssClass ?? _options.CancelIconCssClass);
+	}
+
+	private static void Style(ToolbarButton button, string cssClass, string iconCssClass)
+	{
+		button.CssClass = cssClass;
+		button.IconCssClass = iconCssClass;
 	}
 
 	/// <summary>

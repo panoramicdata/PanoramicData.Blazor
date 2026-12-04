@@ -50,4 +50,21 @@ public static class ServiceExtensions
 		services.AddScoped<IListenerService, ListenerService>();
 		return services;
 	}
+
+	/// <summary>
+	/// Adds all the required services from the PanoramicData.Blazor library, with app-wide component options such as
+	/// the look of every <see cref="PDConfirm"/>.
+	/// </summary>
+	/// <param name="services">Service collection to add service to.</param>
+	/// <param name="configure">Sets the options. Anything it leaves alone keeps the component's own default.</param>
+	/// <returns>The IServiceCollection for further adds</returns>
+	public static IServiceCollection AddPanoramicDataBlazor(this IServiceCollection services, Action<PanoramicDataBlazorOptions> configure)
+	{
+		ArgumentNullException.ThrowIfNull(configure);
+
+		var options = new PanoramicDataBlazorOptions();
+		configure(options);
+		services.AddSingleton(options.Confirm);
+		return services.AddPanoramicDataBlazor();
+	}
 }
