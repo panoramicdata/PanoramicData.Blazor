@@ -46,6 +46,7 @@ public partial class PDConfirmDocumentation
 		    options.Confirm.YesIconCssClass = "fas fa-check";
 		    options.Confirm.ShowClose = true;
 		    options.Confirm.CloseOnEscape = true;
+		    options.Confirm.Size = ModalSizes.Medium;
 		});
 		""";
 

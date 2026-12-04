@@ -66,6 +66,7 @@ public class ServiceExtensionsTests
 		confirm.NoCssClass.Should().Be("btn-secondary");
 		confirm.YesCssClass.Should().Be("btn-primary");
 		confirm.ShowClose.Should().BeFalse();
+		confirm.Size.Should().Be(ModalSizes.Large);
 	}
 
 	/// <summary>The registration with options refuses a missing configure action.</summary>

@@ -29,4 +29,7 @@ public class PDConfirmOptions
 
 	/// <summary>Gets or sets whether pressing Escape closes the dialog. Closing with it answers Cancel.</summary>
 	public bool CloseOnEscape { get; set; }
+
+	/// <summary>Gets or sets the dialog's size.</summary>
+	public ModalSizes Size { get; set; } = ModalSizes.Large;
 }
