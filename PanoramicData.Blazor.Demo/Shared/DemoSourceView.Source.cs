@@ -1,5 +1,4 @@
 ﻿using BlazorMonaco.Editor;
-using System.IO;
 
 namespace PanoramicData.Blazor.Demo.Shared;
 
@@ -13,6 +12,7 @@ public partial class DemoSourceView
 	private readonly HttpClient _httpClient = new();
 	private readonly Dictionary<string, SourceFile> _sourceFiles = [];
 	private string _activeSourceFile = string.Empty;
+	private bool _sourceReady;
 	protected StandaloneCodeEditor? Editor { get; set; }
 
 	private async Task LoadSourceFilesAsync()
@@ -42,6 +42,18 @@ public partial class DemoSourceView
 			{
 				// Nothing to do...
 			}
+		}
+	}
+
+	private async Task WaitForMonacoAsync()
+	{
+		try
+		{
+			await JSRuntime.InvokeVoidAsync("panoramicDataDemo.whenMonacoReady").ConfigureAwait(true);
+		}
+		catch (JSException)
+		{
+			// Without Monaco the editor cannot show the source, but the file list still can.
 		}
 	}
 
