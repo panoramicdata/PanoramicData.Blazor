@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using PanoramicData.Blazor.Models;
 
 namespace PanoramicData.Blazor.Test.Components;
@@ -193,5 +194,110 @@ public partial class PDTableTests
 		criteria.Page = 2;
 
 		_provider.Requests.Should().HaveCount(requests);
+	}
+
+	/// <summary>A table given a different DataProvider instance shows that provider's rows (#147).</summary>
+	[Fact]
+	public void A_different_DataProvider_reloads_the_table()
+	{
+		var table = RenderTable();
+		var other = OtherProvider();
+
+		table.Render(p => p.Add(x => x.DataProvider, other));
+
+		table.WaitForAssertion(() => Names(table).Should().Equal("Delta", "Epsilon", "Zeta", "Eta"));
+		other.Requests.Should().ContainSingle();
+	}
+
+	/// <summary>Passing the same DataProvider instance again does not refetch.</summary>
+	[Fact]
+	public void The_same_DataProvider_again_does_not_refetch()
+	{
+		var table = RenderTable();
+		var requests = _provider.Requests.Count;
+
+		table.Render(p => p.Add(x => x.DataProvider, _provider));
+
+		_provider.Requests.Should().HaveCount(requests);
+	}
+
+	/// <summary>
+	/// A different DataProvider goes back to the first page with a single fetch, and raises PageChanged once (#147).
+	/// </summary>
+	[Fact]
+	public async Task A_different_DataProvider_goes_back_to_the_first_page_with_one_fetch()
+	{
+		var criteria = new PageCriteria(1, 2);
+		var pages = new List<uint>();
+		var table = RenderTable(p => p
+			.Add(x => x.PageCriteria, criteria)
+			.Add(x => x.PageChanged, c => pages.Add(c.Page)));
+		await table.InvokeAsync(() => criteria.Page = 2);
+		table.WaitForAssertion(() => Names(table).Should().Equal("Gamma"));
+		var other = OtherProvider();
+
+		table.Render(p => p.Add(x => x.DataProvider, other));
+
+		table.WaitForAssertion(() => Names(table).Should().Equal("Delta", "Epsilon"));
+		criteria.Page.Should().Be(1u);
+		other.Requests.Should().ContainSingle().Which.Skip.Should().Be(0);
+		pages.Should().Equal(2u, 1u);
+	}
+
+	/// <summary>
+	/// A different DataProvider clears the selection and the expanded row details, even when the table retains its
+	/// selection, because their keys belong to the other provider's rows (#147).
+	/// </summary>
+	[Fact]
+	public async Task A_different_DataProvider_clears_the_selection_and_row_details()
+	{
+		RenderFragment<Item> detail = item => builder => builder.AddContent(0, item.Name);
+		var selectionChanges = 0;
+		var table = RenderTable(p => p
+			.Add(x => x.SelectionMode, TableSelectionMode.Single)
+			.Add(x => x.RetainSelectionOnPage, true)
+			.Add(x => x.RetainSelectionOnRefresh, true)
+			.Add(x => x.RowDetailTemplate, detail)
+			.Add(x => x.SelectionChanged, () => selectionChanges++));
+		await table.InvokeAsync(() => table.Instance.SelectItemAsync("1"));
+		await table.InvokeAsync(() => table.Instance.ExpandRowDetail(table.Instance.ItemsToDisplay[0]));
+		selectionChanges = 0;
+
+		table.Render(p => p.Add(x => x.DataProvider, OtherProvider()));
+
+		table.WaitForAssertion(() => Names(table).Should().Equal("Delta", "Epsilon", "Zeta", "Eta"));
+		table.Instance.Selection.Should().BeEmpty();
+		selectionChanges.Should().Be(1);
+		table.Instance.ItemsToDisplay.Should().OnlyContain(i => !table.Instance.IsRowDetailExpanded(i));
+	}
+
+	/// <summary>A table that has not loaded yet does not load for a new DataProvider; a refresh then uses it.</summary>
+	[Fact]
+	public async Task A_table_that_has_not_loaded_does_not_load_for_a_new_DataProvider()
+	{
+		var table = RenderTable(p => p.Add(x => x.AutoLoad, false), waitForRows: false);
+		var other = OtherProvider();
+
+		table.Render(p => p.Add(x => x.DataProvider, other));
+
+		other.Requests.Should().BeEmpty();
+		await table.InvokeAsync(table.Instance.RefreshAsync);
+		Names(table).Should().Equal("Delta", "Epsilon", "Zeta", "Eta");
+		_provider.Requests.Should().BeEmpty();
+	}
+
+	/// <summary>A second provider whose rows reuse the default provider's keys.</summary>
+	private static ItemProvider OtherProvider()
+	{
+		var provider = new ItemProvider();
+		provider.Items.Clear();
+		provider.Items.AddRange(
+		[
+			new() { Id = 1, Name = "Delta", Score = 40 },
+			new() { Id = 2, Name = "Epsilon", Score = 50 },
+			new() { Id = 3, Name = "Zeta", Score = 60 },
+			new() { Id = 4, Name = "Eta", Score = 70 }
+		]);
+		return provider;
 	}
 }
