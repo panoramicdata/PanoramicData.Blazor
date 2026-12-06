@@ -7,6 +7,19 @@ window.scrollToElement = function (elementId) {
 };
 
 window.panoramicDataDemo = {
+	// Monaco's loader can still be fetching the editor when Blazor first renders, so wait for it (up to 10 seconds).
+	whenMonacoReady: function () {
+		return new Promise(function (resolve) {
+			var giveUpAt = Date.now() + 10000;
+			(function check() {
+				if (window.monaco || Date.now() > giveUpAt) {
+					resolve();
+				} else {
+					setTimeout(check, 50);
+				}
+			})();
+		});
+	},
 	downloadFiles: function (args) {
 		for (var i = 0; i < args.items.length; i++) {
 			var url = "/files/download?path=" + args.items[i].path;

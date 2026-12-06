@@ -49,6 +49,11 @@ public partial class DemoSourceView : IDisposable
 		if (firstRender)
 		{
 			await LoadSourceFilesAsync().ConfigureAwait(true);
+			await WaitForMonacoAsync().ConfigureAwait(true);
+
+			// #29 The editor is only built now, so a page opened on the Source tab shows its own source
+			_sourceReady = true;
+			StateHasChanged();
 
 			// Scroll to anchor if present
 			await ScrollToAnchorAsync().ConfigureAwait(true);
