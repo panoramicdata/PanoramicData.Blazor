@@ -18,13 +18,13 @@
 					DemoStyle="min-height: 80px;">
 			<DemoContent>
 				<div class="w-50">
-					<PDRange @bind-Value="Value" Min="0" Max="100" />
-					<p class="mt-2 text-muted">Value: @Value</p>
+					<PDRange @bind-Range="QuickRange" Min="0" Max="100" />
+					<p class="mt-2 text-muted">Range: @QuickRange.Start to @QuickRange.End</p>
 				</div>
 			</DemoContent>
 			<Description>
 				<p>
-					Set <code>Min</code> and <code>Max</code> for the range bounds. Bind the value with <code>@@bind-Value</code>.
+					Set <code>Min</code> and <code>Max</code> for the range bounds. Bind the selected range with <code>@@bind-Range</code>.
 				</p>
 			</Description>
 		</DocExample>
@@ -37,14 +37,64 @@
 				<tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
 			</thead>
 			<tbody>
-				<tr><td><code>Value</code></td><td><code>double</code></td><td>Current value</td></tr>
-				<tr><td><code>Min</code></td><td><code>double</code></td><td>Minimum value</td></tr>
-				<tr><td><code>Max</code></td><td><code>double</code></td><td>Maximum value</td></tr>
+				<tr><td><code>Range</code></td><td><code>NumericRange</code></td><td>The selected range, with <code>Start</code> and <code>End</code>. Bind it with <code>@@bind-Range</code>.</td></tr>
+				<tr><td><code>RangeChanged</code></td><td><code>EventCallback&lt;NumericRange&gt;</code></td><td>Raised as the user drags a handle, for each pointer move</td></tr>
+				<tr><td><code>Min</code></td><td><code>double</code></td><td>The lowest value a handle can take. Defaults to 0.</td></tr>
+				<tr><td><code>Max</code></td><td><code>double</code></td><td>The highest value a handle can take. Defaults to 100.</td></tr>
+				<tr><td><code>Step</code></td><td><code>double</code></td><td>The step the handles move in, or 0 to move freely</td></tr>
+				<tr><td><code>MinGap</code></td><td><code>double</code></td><td>The smallest gap allowed between the start and the end</td></tr>
+				<tr><td><code>TickMajor</code></td><td><code>double</code></td><td>The interval between major tick marks, or 0 for none</td></tr>
+				<tr><td><code>TickMajorLabelFn</code></td><td><code>Func&lt;double, string&gt;?</code></td><td>Formats the label for each major tick</td></tr>
+				<tr><td><code>ShowLabels</code></td><td><code>bool</code></td><td>Shows the tick labels above the track</td></tr>
 				<tr><td><code>Playhead</code></td><td><code>double?</code></td><td>Optional read-only marker in Min/Max units. Null, non-finite or out-of-bounds values hide it. Changing it leaves the range unchanged. Style its colour with --pd-range-playhead-color.</td></tr>
-				<tr><td><code>Step</code></td><td><code>double</code></td><td>Increment step size</td></tr>
-				<tr><td><code>ShowValue</code></td><td><code>bool</code></td><td>Display current value</td></tr>
+				<tr><td><code>Invert</code></td><td><code>bool</code></td><td>Swaps the colours, so the stretches outside the range look selected</td></tr>
+				<tr><td><code>IsEnabled</code></td><td><code>bool</code></td><td>Whether the handles can be moved. Defaults to true.</td></tr>
+				<tr><td><code>Width</code></td><td><code>double</code></td><td>The width in pixels. Defaults to 400.</td></tr>
+				<tr><td><code>Height</code></td><td><code>double</code></td><td>The height in pixels. Defaults to 30.</td></tr>
+				<tr><td><code>TrackHeight</code></td><td><code>double</code></td><td>The track's height as a fraction of the height, from 0 to 1. Defaults to 0.75.</td></tr>
 			</tbody>
 		</table>
+	</section>
+
+	<section id="styling">
+		<h2 class="doc-section">Styling</h2>
+		<p>
+			Each part of a range has its own CSS class, so it can be styled on its own. PDRange's own styles are
+			scoped to the component, so put the range inside an element with a class of your own and select
+			through it, which also makes your rules win.
+		</p>
+		<table class="table table-sm doc-props-table">
+			<thead>
+				<tr><th>Selector</th><th>Part</th></tr>
+			</thead>
+			<tbody>
+				<tr><td><code>.track.outer.start</code></td><td>The unselected stretch before the range</td></tr>
+				<tr><td><code>.track.inner</code></td><td>The selected range</td></tr>
+				<tr><td><code>.track.outer.end</code></td><td>The unselected stretch after the range</td></tr>
+				<tr><td><code>.track.outer</code></td><td>Both unselected stretches</td></tr>
+				<tr><td><code>.handle.start</code></td><td>The start handle</td></tr>
+				<tr><td><code>.handle.end</code></td><td>The end handle</td></tr>
+				<tr><td><code>--pd-range-playhead-color</code></td><td>The colour of the playhead marker, as a CSS variable</td></tr>
+			</tbody>
+		</table>
+
+		<DocExample Title="Styling Each Part"
+					AnchorId="styling-each-part"
+					Code="@_stylingCode"
+					Language="css"
+					DemoStyle="min-height: 60px;">
+			<DemoContent>
+				<div class="pdrange-styled">
+					<PDRange @bind-Range="StyledRange" Min="0" Max="100" Playhead="45" />
+				</div>
+			</DemoContent>
+			<Description>
+				<p>
+					This CSS styles the example above, which sits inside
+					<code>&lt;div class="pdrange-styled"&gt;</code>.
+				</p>
+			</Description>
+		</DocExample>
 	</section>
 
 	<section id="playhead"><h2 class="doc-section">Playhead marker</h2><p>The marker is independent of the selected range and never captures pointer input.</p><pre>&lt;PDRange Range="new NumericRange(20, 80)" Min="0" Max="100" Playhead="50" /&gt;</pre><PDRange Range="@(new NumericRange(20, 80))" Min="0" Max="100" Playhead="50" /></section>

@@ -8,11 +8,18 @@
 			 height="@Height"
 			 width="@Width">
 
-			@* outer track *@
-			<rect class="track outer @(Invert ? "invert" : "")"
+			@* outer track, before the range: from the track's start to the start handle's centre *@
+			<rect class="track outer start @(Invert ? "invert" : "")"
 				  height="@CalcTrackHeight"
-				  width="@CalcTrackWidth"
+				  width="@CalcOuterStartWidth"
 				  x="@CalcTrackStart"
+				  y="@CalcTrackY" />
+
+			@* outer track, after the range: from the end handle's centre to the track's end *@
+			<rect class="track outer end @(Invert ? "invert" : "")"
+				  height="@CalcTrackHeight"
+				  width="@CalcOuterEndWidth"
+				  x="@CalcOuterEndX"
 				  y="@CalcTrackY" />
 
 			@* inner track *@
