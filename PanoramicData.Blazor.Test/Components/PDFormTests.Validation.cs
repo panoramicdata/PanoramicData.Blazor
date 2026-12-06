@@ -104,6 +104,63 @@ public partial class PDFormTests
 	}
 
 	/// <summary>
+	/// Verifies that re-validating a field whose custom validation adds its error back raises ErrorsChanged once,
+	/// after custom validation, so a listener such as the footer never sees the error count drop to 0 (#247).
+	/// </summary>
+	[Fact]
+	public async Task RevalidatingAFieldWhoseCustomValidationAddsItsErrorBack_NeverShowsNoErrors()
+	{
+		var form = RenderForm(p => p.Add(x => x.CustomValidate, args =>
+		{
+			if (args.Field.Name == "Name")
+			{
+				args.AddErrorMessages.Add("Name", "Already taken.");
+			}
+		}));
+		var field = AddField(form, p => p.Name);
+		await EditNamedAsync(form, "Ann");
+		await SetValueAsync(form, field, "Bob");
+		var errorCounts = new List<int>();
+		form.Instance.ErrorsChanged += (_, _) => errorCounts.Add(form.Instance.Errors.Sum(e => e.Value.Count));
+
+		await SetValueAsync(form, field, "Cal");
+
+		errorCounts.Should().Equal(1);
+	}
+
+	/// <summary>Verifies that validating the whole form raises ErrorsChanged once, not once for each field (#247).</summary>
+	[Fact]
+	public async Task ValidateFormAsync_RaisesErrorsChangedOnce()
+	{
+		var form = RenderForm();
+		AddField(form, p => p.Name);
+		AddField(form, p => p.Age, f => f.MaxValue = 150);
+		AddField(form, p => p.Notes);
+		await EditAsync(form, new Person { Name = string.Empty, Age = 200 }, FormModes.Edit, validate: false);
+		var changes = 0;
+		form.Instance.ErrorsChanged += (_, _) => changes++;
+
+		var fieldsWithErrors = await form.InvokeAsync(() => form.Instance.ValidateFormAsync());
+
+		fieldsWithErrors.Should().Be(2);
+		changes.Should().Be(1);
+	}
+
+	/// <summary>Verifies that a validation which touches no errors, such as a form with no fields, raises nothing.</summary>
+	[Fact]
+	public async Task ValidateFormAsync_WithNoFields_RaisesNothing()
+	{
+		var form = RenderForm();
+		await EditAsync(form, new Person { Name = "Ann" }, FormModes.Edit, validate: false);
+		var changes = 0;
+		form.Instance.ErrorsChanged += (_, _) => changes++;
+
+		await form.InvokeAsync(() => form.Instance.ValidateFormAsync());
+
+		changes.Should().Be(0);
+	}
+
+	/// <summary>
 	/// Verifies that field errors are de-duplicated, cleared per field, and announced each time.
 	/// </summary>
 	[Fact]

@@ -5,9 +5,15 @@
 /// </summary>
 public partial class PDForm<TItem>
 {
+	private int _errorsChangedHoldDepth;
+	private bool _errorsChangedPending;
+
 	/// <summary>
 	/// Raised when validation errors change.
 	/// </summary>
+	/// <remarks>
+	/// A validation raises it once, after custom validation has run, rather than for each change it makes.
+	/// </remarks>
 	public event System.EventHandler? ErrorsChanged;
 
 	/// <summary>
@@ -19,7 +25,10 @@ public partial class PDForm<TItem>
 	/// Validate all form fields.
 	/// </summary>
 	/// <returns>Count of all validation errors identified.</returns>
-	public async Task<int> ValidateFormAsync()
+	public Task<int> ValidateFormAsync()
+		=> HoldErrorsChangedAsync(ValidateAllFieldsAsync);
+
+	private async Task<int> ValidateAllFieldsAsync()
 	{
 		Errors.Clear();
 		var updatedItem = GetItemWithUpdates();
@@ -33,6 +42,42 @@ public partial class PDForm<TItem>
 		}
 
 		return Errors.Count;
+	}
+
+	/// <summary>
+	/// Runs a validation with <see cref="ErrorsChanged"/> held back, then raises it once if the validation touched
+	/// the errors, so errors cleared and added back in one validation never show as none (#247).
+	/// </summary>
+	private async Task<T> HoldErrorsChangedAsync<T>(Func<Task<T>> validate)
+	{
+		_errorsChangedHoldDepth++;
+		try
+		{
+			return await validate().ConfigureAwait(true);
+		}
+		finally
+		{
+			_errorsChangedHoldDepth--;
+			if (_errorsChangedHoldDepth == 0 && _errorsChangedPending)
+			{
+				_errorsChangedPending = false;
+				OnErrorsChanged(System.EventArgs.Empty);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Raises <see cref="ErrorsChanged"/>, or notes that it is due when a validation is holding it back.
+	/// </summary>
+	private void NotifyErrorsChanged()
+	{
+		if (_errorsChangedHoldDepth > 0)
+		{
+			_errorsChangedPending = true;
+			return;
+		}
+
+		OnErrorsChanged(System.EventArgs.Empty);
 	}
 
 	/// <summary>
@@ -59,7 +104,10 @@ public partial class PDForm<TItem>
 	/// <param name="value">The value to be validated, if null then will use the latest changed value for the given field.</param>
 	/// <param name="updatedItem">Optional item clone with updates applied, improves performance if supplied.</param>
 	/// <returns>Value converted to appropriate data type, otherwise null if problems casting.</returns>
-	public async Task<object?> ValidateFieldAsync(FormField<TItem> field, object? value, TItem? updatedItem)
+	public Task<object?> ValidateFieldAsync(FormField<TItem> field, object? value, TItem? updatedItem)
+		=> HoldErrorsChangedAsync(() => ValidateFieldCoreAsync(field, value, updatedItem));
+
+	private async Task<object?> ValidateFieldCoreAsync(FormField<TItem> field, object? value, TItem? updatedItem)
 	{
 		if (Item == null || field.Field?.GetPropertyMemberInfo() is not PropertyInfo propInfo)
 		{
@@ -145,11 +193,6 @@ public partial class PDForm<TItem>
 		{
 			SetFieldErrors(kvp.Key, kvp.Value);
 		}
-
-		if (args.RemoveErrorMessages.Count > 0 && args.AddErrorMessages.Count == 0)
-		{
-			OnErrorsChanged(System.EventArgs.Empty);
-		}
 	}
 
 	private void RemoveFieldError(string fieldName, string message)
@@ -193,7 +236,7 @@ public partial class PDForm<TItem>
 			}
 		}
 
-		OnErrorsChanged(System.EventArgs.Empty);
+		NotifyErrorsChanged();
 	}
 
 	/// <summary>
@@ -203,7 +246,7 @@ public partial class PDForm<TItem>
 	public void ClearErrors(string fieldName)
 	{
 		Errors.Remove(fieldName);
-		OnErrorsChanged(System.EventArgs.Empty);
+		NotifyErrorsChanged();
 	}
 
 	/// <summary>
@@ -214,7 +257,7 @@ public partial class PDForm<TItem>
 		if (Errors.Count > 0)
 		{
 			Errors.Clear();
-			OnErrorsChanged(System.EventArgs.Empty);
+			NotifyErrorsChanged();
 		}
 	}
 
