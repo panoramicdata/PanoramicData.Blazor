@@ -11,6 +11,7 @@ public partial class PDKnob
 	private bool _isAngleDragging;
 	private double _angleRaw;
 	private double _anglePointerLast;
+	private bool _angleKeysRegistered;
 
 	/// <summary>
 	/// Gets or sets the value in degrees when <see cref="Mode"/> is <see cref="PDKnobMode.Angle"/>.
@@ -212,6 +213,39 @@ public partial class PDKnob
 	/// </summary>
 	[JSInvokable]
 	public void OnAnglePointerUp() => _isAngleDragging = false;
+
+	/// <summary>
+	/// Hands an angle dial to its script once, which stops the keys the dial turns on from also scrolling the page.
+	/// </summary>
+	/// <param name="firstRender">True on the first render; otherwise false.</param>
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (IsAngleMode && !_angleKeysRegistered)
+		{
+			_angleKeysRegistered = true;
+			await RegisterAngleKeysAsync().ConfigureAwait(true);
+		}
+
+		await base.OnAfterRenderAsync(firstRender).ConfigureAwait(true);
+	}
+
+	private async Task RegisterAngleKeysAsync()
+	{
+		var module = await GetJsModuleAsync().ConfigureAwait(true);
+		if (module is null)
+		{
+			return;
+		}
+
+		try
+		{
+			await module.InvokeVoidAsync("registerAngleKeys", _svgRef).ConfigureAwait(true);
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, so there is nothing left to do.
+		}
+	}
 
 	private async Task OnKnobKeyDownAsync(KeyboardEventArgs e)
 	{
