@@ -15,7 +15,7 @@
 				<button type="button"
 						role="tab"
 						class="pdchat-form-tab @(isActive ? "active" : string.Empty) @(IsAnswered(question) ? "answered" : string.Empty)"
-						aria-selected="@isActive"
+						aria-selected="@(isActive ? "true" : "false")"
 						disabled="@_isClosed"
 						@onclick="() => ShowQuestion(questionIndex)">
 					@question.Header

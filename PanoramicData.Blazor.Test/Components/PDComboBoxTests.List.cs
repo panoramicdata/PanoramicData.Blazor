@@ -121,6 +121,23 @@ public partial class PDComboBoxTests
 	}
 
 	/// <summary>
+	/// Verifies that each option's aria-selected reads "true" or "false", so assistive technology announces the
+	/// active option (#333).
+	/// </summary>
+	[Fact]
+	public void Options_AriaSelectedReadsTrueOrFalse()
+	{
+		var combo = RenderCombo(p => p
+			.Add(x => x.SelectedItem, "Kiwi")
+			.Add(x => x.ShowSelectedItemOnTop, true));
+
+		combo.Find("input").Input("an");
+
+		combo.FindAll("ul.combo-dropdown li").Select(li => li.GetAttribute("aria-selected"))
+			.Should().Equal("true", "false", "false", "false");
+	}
+
+	/// <summary>
 	/// Verifies that when only the pinned selected item remains the no-results message is shown beneath it, in
 	/// both its plain and templated forms.
 	/// </summary>

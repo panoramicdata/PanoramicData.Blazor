@@ -56,6 +56,18 @@ public partial class PDFormMessageTests : BunitContext
 		component.Find(".pdchat-form-question").TextContent.Should().Be("Question q2?");
 	}
 
+	/// <summary>Each tab's aria-selected reads "true" or "false", so assistive technology announces the active one (#333).</summary>
+	[Fact]
+	public void Tabs_aria_selected_reads_true_or_false()
+	{
+		var component = RenderForm(null, Q("q1", ChatFormAnswerKind.Text), Q("q2", ChatFormAnswerKind.Text));
+		component.FindAll(".pdchat-form-tab").Select(t => t.GetAttribute("aria-selected")).Should().Equal("true", "false");
+
+		component.FindAll(".pdchat-form-tab")[1].Click();
+
+		component.FindAll(".pdchat-form-tab").Select(t => t.GetAttribute("aria-selected")).Should().Equal("false", "true");
+	}
+
 	private IRenderedComponent<PDFormMessage> RenderForm(string? title, params ChatFormQuestion[] questions)
 		=> Render<PDFormMessage>(parameters => parameters
 			.Add(p => p.Form, new ChatForm { Id = Guid.NewGuid(), Title = title, Questions = questions })

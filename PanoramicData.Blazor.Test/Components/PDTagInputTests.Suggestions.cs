@@ -24,6 +24,21 @@ public partial class PDTagInputTests
 		ActiveSuggestion(component).Should().Be("Green");
 	}
 
+	/// <summary>
+	/// Verifies that each suggestion's aria-selected reads "true" or "false", so assistive technology announces the
+	/// active one (#333).
+	/// </summary>
+	[Fact]
+	public async Task Suggestions_aria_selected_reads_true_or_false()
+	{
+		var component = RenderInput(p => p.Add(x => x.Suggestions, ["Red", "Green", "Blue"]));
+
+		await component.Find(".pd-taginput-input").FocusAsync(new FocusEventArgs());
+
+		component.FindAll(".pd-taginput-dropdown li").Select(li => li.GetAttribute("aria-selected"))
+			.Should().Equal("true", "false", "false");
+	}
+
 	/// <summary>Verifies that a suggestion longer than MaxTagLength, which would be refused, is never offered.</summary>
 	[Fact]
 	public async Task Suggestions_longer_than_MaxTagLength_are_not_offered()
