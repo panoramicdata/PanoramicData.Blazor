@@ -49,7 +49,7 @@
 					<li @onclick="() => SelectItem(item)"
 						class="@(i == _activeIndex ? "active" : null)"
 						role="option"
-						aria-selected="@(i == _activeIndex)">
+						aria-selected="@(i == _activeIndex ? "true" : "false")">
 						@if (ItemTemplate != null)
 						{
 							@ItemTemplate(item)

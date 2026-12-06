@@ -60,7 +60,7 @@
 				var index = i;
 				<li class="@(index == _activeIndex ? "active" : null)"
 					role="option"
-					aria-selected="@(index == _activeIndex)"
+					aria-selected="@(index == _activeIndex ? "true" : "false")"
 					@onmousedown:preventDefault
 					@onclick="() => OnSuggestionClickAsync(suggestion)"
 					@onmouseover="() => _activeIndex = index">
