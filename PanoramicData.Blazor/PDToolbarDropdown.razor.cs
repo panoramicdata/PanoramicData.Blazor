@@ -82,7 +82,13 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 	/// </summary>
 	[Parameter] public List<MenuItem> Items { get; set; } = [];
 
-	private PDDropDown? DropDown { get; set; }
+	private PDDropDown? _dropDown;
+
+	private PDDropDown? DropDown
+	{
+		get => _dropDown;
+		set => _dropDown = value;
+	}
 
 	// Icons keep the menu's text aligned only when some item has one; otherwise the space is just an indent.
 	private bool HasIcons => Items.Any(item => item.IsVisible && !item.IsSeparator && !string.IsNullOrWhiteSpace(item.IconCssClass));
