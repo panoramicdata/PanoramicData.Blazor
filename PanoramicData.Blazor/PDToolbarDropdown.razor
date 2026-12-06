@@ -2,7 +2,8 @@
 
 <div class="pdtoolbaritem pdtoolbardropdown @(IsVisible ? "" : "pd-hidden") @(ShiftRight ? "align-right" : "") @ItemCssClass">
 
-    <PDDropDown CloseOption="CloseOption"
+    <PDDropDown @ref="DropDown"
+                CloseOption="CloseOption"
                 CssClass="@($"btn {CssClass} dropdown-toggle {ButtonSizeCssClass}")"
                 IsEnabled="IsEnabled"
                 IconCssClass="@IconCssClass"
