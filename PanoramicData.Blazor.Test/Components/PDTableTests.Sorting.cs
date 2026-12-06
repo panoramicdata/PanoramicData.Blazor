@@ -81,6 +81,64 @@ public partial class PDTableTests
 		_provider.Requests.Should().HaveCount(requests);
 	}
 
+	/// <summary>SortAsync finds a column by its id, the key SortChanged reports, when its property name differs (#398).</summary>
+	[Fact]
+	public async Task SortAsync_sorts_by_column_id()
+	{
+		var table = RenderTable();
+
+		await table.InvokeAsync(() => table.Instance.SortAsync(new SortCriteria("col-score", SortDirection.Descending)));
+
+		Names(table).Should().Equal("Gamma", "Beta", "Alpha");
+		table.Instance.SortCriteria.Key.Should().Be("col-score");
+	}
+
+	/// <summary>A key that is one column's id and another column's property name picks the column with that id (#398).</summary>
+	[Fact]
+	public async Task SortAsync_prefers_a_column_id_to_a_property_name()
+	{
+		var table = RenderTable(columns:
+		[
+			new Col("col-points", x => x.Score) { Extra = { [nameof(PDColumn<Item>.Title)] = "Points" } },
+			new Col("Score", x => x.Name)
+		]);
+
+		await table.InvokeAsync(() => table.Instance.SortAsync(new SortCriteria("Score", SortDirection.Descending)));
+
+		table.Instance.SortCriteria.Key.Should().Be("Score");
+		table.Instance.Columns.Single(c => c.Id == "col-points").SortDirection.Should().Be(SortDirection.None);
+	}
+
+	/// <summary>An empty key names no column, so SortAsync does not pick a column with an empty title (#211).</summary>
+	[Fact]
+	public async Task SortAsync_with_an_empty_key_does_not_sort_by_an_empty_titled_column()
+	{
+		var table = RenderTable(columns:
+		[
+			new Col("col-rank", x => -x.Score) { Extra = { [nameof(PDColumn<Item>.Title)] = string.Empty } },
+			new Col("col-name", x => x.Name)
+		]);
+		var requests = _provider.Requests.Count;
+
+		await table.InvokeAsync(() => table.Instance.SortAsync(new SortCriteria(string.Empty, SortDirection.Ascending)));
+
+		_provider.Requests.Should().HaveCount(requests);
+		table.Instance.Columns.Should().OnlyContain(c => c.SortDirection == SortDirection.None);
+	}
+
+	/// <summary>SortAsync moving the sort to another column clears the old column's arrow, so only one header shows one.</summary>
+	[Fact]
+	public async Task SortAsync_to_another_column_clears_the_previous_columns_arrow()
+	{
+		var table = RenderTable(p => p.Add(x => x.SortCriteria, new SortCriteria("col-name", SortDirection.Ascending)));
+
+		await table.InvokeAsync(() => table.Instance.SortAsync(new SortCriteria("col-score", SortDirection.Descending)));
+
+		table.Instance.Columns.Single(c => c.Id == "col-name").SortDirection.Should().Be(SortDirection.None);
+		table.Find("th#col-name").InnerHtml.Should().NotContain("fa-sort-");
+		table.Find("th#col-score").InnerHtml.Should().Contain("fa-sort-down");
+	}
+
 	/// <summary>An initial sort criteria sorts the first load and marks the column.</summary>
 	[Fact]
 	public void An_initial_sort_criteria_applies_to_the_first_load()
