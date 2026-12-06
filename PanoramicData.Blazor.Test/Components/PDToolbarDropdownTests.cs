@@ -9,10 +9,12 @@ namespace PanoramicData.Blazor.Test;
 
 /// <summary>
 /// Tests that <see cref="PDToolbarDropdown"/> renders its menu items, raises clicks for them and honours
-/// their shortcut keys.
+/// their shortcut keys and its own.
 /// </summary>
 public class PDToolbarDropdownTests : BunitContext
 {
+	private const string DropDownModulePath = "./_content/PanoramicData.Blazor/PDDropDown.razor.js";
+
 	private readonly List<string> _clicks = [];
 
 	/// <summary>Sets up the rendering context.</summary>
@@ -245,6 +247,93 @@ public class PDToolbarDropdownTests : BunitContext
 
 		component.WaitForAssertion(() => _clicks.Should().Equal("open"));
 	}
+
+	/// <summary>
+	/// Verifies that the dropdown's own shortcut toggles its menu, as a click on its button does, without raising an
+	/// item's click, and that another key does nothing (#16).
+	/// </summary>
+	[Fact]
+	public void PressingTheDropdownsShortcut_TogglesTheMenu()
+	{
+		var dropdown = SetupDropdownObject();
+		var component = RenderDropdown(StandardItems(), p => p.Add(x => x.ShortcutKey, ShortcutKey.Create("alt-a")));
+
+		Events.KeyUp(new KeyboardInfo { Key = "b", Code = "KeyB", AltKey = true });
+		PressAltA();
+		PressAltA();
+
+		component.WaitForAssertion(() => dropdown.Invocations.Select(i => i.Identifier).Should().Equal("toggle", "toggle"));
+		_clicks.Should().BeEmpty();
+	}
+
+	/// <summary>
+	/// Verifies that the dropdown's shortcut does nothing while the dropdown is disabled or hidden, and works again once
+	/// it is enabled and shown (#16).
+	/// </summary>
+	[Theory]
+	[InlineData(false, true)]
+	[InlineData(true, false)]
+	public async Task TheDropdownsShortcut_IsIgnoredWhileDisabledOrHidden(bool isEnabled, bool isVisible)
+	{
+		var dropdown = SetupDropdownObject();
+		var component = RenderDropdown([], p => p
+			.Add(x => x.ShortcutKey, ShortcutKey.Create("alt-a"))
+			.Add(x => x.IsEnabled, isEnabled)
+			.Add(x => x.IsVisible, isVisible));
+
+		PressAltA();
+		component.Render(p => p.Add(x => x.IsEnabled, true).Add(x => x.IsVisible, true));
+		PressAltA();
+		await DrainAsync(component);
+
+		dropdown.Invocations.Select(i => i.Identifier).Should().Equal("toggle");
+	}
+
+	/// <summary>
+	/// Verifies that with IgnoreShortcutsWhileModalOpen the dropdown's shortcut does nothing while a modal is open, and
+	/// works again once the modal has closed (#16).
+	/// </summary>
+	[Fact]
+	public async Task IgnoreShortcutsWhileModalOpen_IgnoresTheDropdownsShortcutWhileAModalIsOpen()
+	{
+		var dropdown = SetupDropdownObject();
+		var component = RenderDropdown([], p => p
+			.Add(x => x.ShortcutKey, ShortcutKey.Create("alt-a"))
+			.Add(x => x.IgnoreShortcutsWhileModalOpen, true));
+		var modal = new PDModal();
+
+		Events.ModalOpened(modal);
+		PressAltA();
+		Events.ModalClosed(modal);
+		PressAltA();
+		await DrainAsync(component);
+
+		dropdown.Invocations.Select(i => i.Identifier).Should().Equal("toggle");
+	}
+
+	/// <summary>
+	/// Verifies that the dropdown's shortcut is registered with the global event service alongside its items' shortcuts,
+	/// and unregistered when the dropdown is disposed (#16).
+	/// </summary>
+	[Fact]
+	public void TheDropdownsShortcut_IsRegistered_AndUnregisteredOnDispose()
+	{
+		var component = RenderDropdown(StandardItems(), p => p.Add(x => x.ShortcutKey, ShortcutKey.Create("alt-a")));
+
+		Events.GetRegisteredShortcuts().Select(s => s.ToString()).Should().BeEquivalentTo(["Ctrl-O", "Alt-A"]);
+
+		component.Instance.Dispose();
+
+		Events.GetRegisteredShortcuts().Should().BeEmpty();
+	}
+
+	private BunitJSModuleInterop SetupDropdownObject()
+		=> JSInterop.SetupModule(DropDownModulePath).SetupModule("initialize", _ => true);
+
+	private void PressAltA() => Events.KeyUp(new KeyboardInfo { Key = "a", Code = "KeyA", AltKey = true });
+
+	// Queued on the renderer after every earlier press, so each of them has been handled once this returns.
+	private static Task DrainAsync(IRenderedComponent<PDToolbarDropdown> component) => component.InvokeAsync(() => { });
 
 	private static List<MenuItem> ShortcutItems() =>
 	[

@@ -82,6 +82,8 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 	/// </summary>
 	[Parameter] public List<MenuItem> Items { get; set; } = [];
 
+	private PDDropDown? DropDown { get; set; }
+
 	// Icons keep the menu's text aligned only when some item has one; otherwise the space is just an indent.
 	private bool HasIcons => Items.Any(item => item.IsVisible && !item.IsSeparator && !string.IsNullOrWhiteSpace(item.IconCssClass));
 
@@ -102,8 +104,14 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 	[Parameter] public string TextCssClass { get; set; } = string.Empty;
 
 	/// <summary>
-	/// Gets or sets whether the items' shortcut keys are ignored while a <see cref="PDModal"/> is open, so a shortcut
-	/// cannot open one pop-up over another.
+	/// Sets the shortcut key that opens or closes the menu, as a click on the button does.
+	/// In format: 'alt-f', 'alt-ctrl-w' (case in-sensitive)
+	/// </summary>
+	[Parameter] public ShortcutKey ShortcutKey { get; set; } = new ShortcutKey();
+
+	/// <summary>
+	/// Gets or sets whether the dropdown's and its items' shortcut keys are ignored while a <see cref="PDModal"/> is
+	/// open, so a shortcut cannot open one pop-up over another.
 	/// </summary>
 	[Parameter] public bool IgnoreShortcutsWhileModalOpen { get; set; }
 
@@ -149,6 +157,11 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 	protected override void OnInitialized()
 	{
 		GlobalEventService.KeyUpEvent += _keyUpHandler;
+		if (ShortcutKey.HasValue)
+		{
+			GlobalEventService.RegisterShortcutKey(ShortcutKey);
+		}
+
 		foreach (var item in Items)
 		{
 			if (item.ShortcutKey.HasValue)
@@ -165,6 +178,12 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 			return;
 		}
 
+		if (ShortcutKey.HasValue && ShortcutKey.IsMatch(e.Key, e.Code, e.AltKey, e.CtrlKey, e.ShiftKey))
+		{
+			await InvokeAsync(ToggleMenuAsync).ConfigureAwait(true);
+			return;
+		}
+
 		foreach (var item in Items)
 		{
 			if (item.ShortcutKey.IsMatch(e.Key, e.Code, e.AltKey, e.CtrlKey, e.ShiftKey))
@@ -175,9 +194,18 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 		}
 	}
 
+	// A hidden or disabled dropdown's button cannot be clicked, so its shortcut must not open the menu either.
+	private Task ToggleMenuAsync()
+		=> IsEnabled && IsVisible && DropDown is not null ? DropDown.ToggleAsync() : Task.CompletedTask;
+
 	/// <inheritdoc />
 	public void Dispose()
 	{
+		if (ShortcutKey.HasValue)
+		{
+			GlobalEventService.UnregisterShortcutKey(ShortcutKey);
+		}
+
 		foreach (var item in Items)
 		{
 			if (item.ShortcutKey.HasValue)
