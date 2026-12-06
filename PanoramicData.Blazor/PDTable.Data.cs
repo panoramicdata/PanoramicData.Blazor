@@ -92,6 +92,46 @@ public partial class PDTable<TItem>
 		=> await GetDataAsync(null);
 
 	/// <summary>
+	/// Reloads from the first page when the rows shown came from a different <see cref="DataProvider"/> instance,
+	/// forgetting the selection and expanded row details, whose keys belong to the other provider's rows (#147).
+	/// </summary>
+	private async Task ReloadIfDataProviderChangedAsync()
+	{
+		if (_fetchedDataProvider is null || ReferenceEquals(_fetchedDataProvider, DataProvider))
+		{
+			return;
+		}
+
+		_lastViewKey = null;
+		_expandedRowDetailKeys.Clear();
+		await ClearSelectionAsync().ConfigureAwait(true);
+		var pageReset = ResetToFirstPage();
+
+		await GetDataAsync().ConfigureAwait(true);
+		if (pageReset)
+		{
+			await PageChanged.InvokeAsync(PageCriteria).ConfigureAwait(true);
+		}
+	}
+
+	/// <summary>
+	/// Moves the page criteria back to the first page without the table refetching for that change.
+	/// </summary>
+	/// <returns>True if the page changed.</returns>
+	private bool ResetToFirstPage()
+	{
+		if (PageCriteria is not { Page: > 1 } pageCriteria)
+		{
+			return false;
+		}
+
+		pageCriteria.PageChanged -= PageCriteria_PageChanged;
+		pageCriteria.Page = 1;
+		pageCriteria.PageChanged += PageCriteria_PageChanged;
+		return true;
+	}
+
+	/// <summary>
 	/// Identifies the view a fetch is for: its search text, sort and page. Two fetches with the same key
 	/// differ only in when they ran, so the second is a refresh.
 	/// </summary>
@@ -131,6 +171,9 @@ public partial class PDTable<TItem>
 	{
 		try
 		{
+			// Recorded before anything can fail, so a failed fetch from a new provider is not retried after every render
+			_fetchedDataProvider = DataProvider;
+
 			// Provide a means to cancel the refresh
 			_cancellationTokenSource = new CancellationTokenSource();
 

@@ -17,6 +17,7 @@ public partial class PDTable<TItem> :
 	private Timer? _editTimer;
 	private string? _lastSearchText;
 	private string? _lastViewKey;
+	private IDataProviderService<TItem>? _fetchedDataProvider;
 	private int _lastColumnCount;
 	private IJSObjectReference? _commonModule;
 	private bool _mouseDownOriginatedFromTable;
@@ -178,6 +179,10 @@ public partial class PDTable<TItem> :
 	/// <summary>
 	/// Gets or sets the IDataProviderService instance to use to fetch data.
 	/// </summary>
+	/// <remarks>
+	/// Pass the same instance on every render: once the table has loaded, a different instance reloads it from the
+	/// first page and clears the selection and expanded row details.
+	/// </remarks>
 	[Parameter] public IDataProviderService<TItem> DataProvider { get; set; } = null!;
 
 	/// <summary>
@@ -653,6 +658,10 @@ public partial class PDTable<TItem> :
 		{
 			await LoadInitialDataAsync().ConfigureAwait(true);
 			await Ready.InvokeAsync(null).ConfigureAwait(true);
+		}
+		else
+		{
+			await ReloadIfDataProviderChangedAsync().ConfigureAwait(true);
 		}
 
 		// Focus first editor after edit mode begins
