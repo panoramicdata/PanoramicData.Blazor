@@ -152,6 +152,12 @@ public partial class PDRange : IAsyncDisposable
 
 	private double CalcTrackWidth => Width - _handleWidth - 2;
 
+	private double CalcOuterStartWidth => Math.Max(0, CalcStartHandleX + (_handleWidth / 2) - CalcTrackStart);
+
+	private double CalcOuterEndX => CalcEndHandleX + (_handleWidth / 2);
+
+	private double CalcOuterEndWidth => Math.Max(0, CalcTrackStart + CalcTrackWidth - CalcOuterEndX);
+
 	private double CalcTrackY => ShowLabels
 		? (((Height * _trackSplit) / 2) - (CalcTrackHeight / 2)) + (Height * _labelSplit)
 		: (Height / 2) - (CalcTrackHeight / 2);

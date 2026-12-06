@@ -39,7 +39,7 @@ public class PDRangeTests : BunitContext
 	}
 
 	/// <summary>
-	/// Verifies that a valid range is drawn as an SVG with both tracks and both handles at the range's positions.
+	/// Verifies that a valid range is drawn as an SVG with its three tracks and both handles at the range's positions.
 	/// </summary>
 	[Fact]
 	public void ValidRange_IsDrawnWithTracksAndHandles()
@@ -49,7 +49,7 @@ public class PDRangeTests : BunitContext
 		var svg = range.Find("svg.plot-area");
 		svg.GetAttribute("width").Should().Be("112");
 		svg.GetAttribute("height").Should().Be("30");
-		range.FindAll("rect.track").Should().HaveCount(2);
+		range.FindAll("rect.track").Should().HaveCount(3);
 		range.Find("rect.handle.start").GetAttribute("x").Should().Be("21");
 		range.Find("rect.handle.end").GetAttribute("x").Should().Be("81");
 		range.Find("rect.handle.start").GetAttribute("title").Should().Be("20");
@@ -93,7 +93,7 @@ public class PDRangeTests : BunitContext
 	}
 
 	/// <summary>
-	/// Verifies that inverting marks both tracks, and disabling marks the component.
+	/// Verifies that inverting marks every track, and disabling marks the component.
 	/// </summary>
 	[Fact]
 	public void InvertAndDisabled_AreReflectedInTheClasses()
@@ -102,8 +102,26 @@ public class PDRangeTests : BunitContext
 			.Add(x => x.Invert, true)
 			.Add(x => x.IsEnabled, false));
 
-		range.FindAll("rect.track.invert").Should().HaveCount(2);
+		range.FindAll("rect.track.invert").Should().HaveCount(3);
 		range.Find("div.pd-range").ClassList.Should().Contain("disabled");
+	}
+
+	/// <summary>
+	/// Verifies that the unselected stretches either side of the range are separate rects, each from an end of the
+	/// track to its handle's centre, so each can be styled on its own (#17).
+	/// </summary>
+	[Theory]
+	[InlineData(20, 80, "6", "20", "86", "20")]
+	[InlineData(0, 100, "6", "0", "106", "0")]
+	public void UnselectedStretches_AreSeparateRects(double start, double end, string startX, string startWidth, string endX, string endWidth)
+	{
+		var range = RenderRange(new NumericRange(start, end));
+
+		var before = range.Find("rect.track.outer.start");
+		var after = range.Find("rect.track.outer.end");
+		(before.GetAttribute("x"), before.GetAttribute("width")).Should().Be((startX, startWidth));
+		(after.GetAttribute("x"), after.GetAttribute("width")).Should().Be((endX, endWidth));
+		range.FindAll("rect.track.outer").Should().HaveCount(2);
 	}
 
 	/// <summary>

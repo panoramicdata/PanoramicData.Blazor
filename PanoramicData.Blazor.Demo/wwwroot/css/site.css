@@ -399,6 +399,32 @@ a, .btn-link {
 	justify-content: space-between;
 }
 
+/* PDRangePage and the PDRange documentation: each part of a range styled on its own. PDRange's own styles
+   are scoped to it, so these select through a class on a parent element. */
+.pdrange-styled .plot-area .track.outer.start {
+	fill: #f8d7da;
+}
+
+.pdrange-styled .plot-area .track.inner {
+	fill: #0d6efd;
+}
+
+.pdrange-styled .plot-area .track.outer.end {
+	fill: #fff3cd;
+}
+
+.pdrange-styled .plot-area .handle.start {
+	fill: #198754;
+}
+
+.pdrange-styled .plot-area .handle.end {
+	fill: #dc3545;
+}
+
+.pdrange-styled {
+	--pd-range-playhead-color: #fd7e14;
+}
+
 /* PDTabSetPage - custom tab-styling examples. The CSS classes are applied to individual PDTab
    components via CssClass="...". */
 
