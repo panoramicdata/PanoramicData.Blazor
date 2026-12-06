@@ -54,15 +54,35 @@ public partial class PDTable<TItem>
 	/// Sort the displayed items.
 	/// </summary>
 	/// <param name="sortCriteria">Details of the sort operation to be performed.</param>
+	/// <remarks>
+	/// The key names a column by its id, as <see cref="SortChanged"/> reports it. A column title or property name
+	/// is also accepted.
+	/// </remarks>
 	public Task SortAsync(SortCriteria sortCriteria)
 	{
-		var column = Columns.SingleOrDefault(c => string.Equals(c.PropertyInfo?.Name, sortCriteria.Key, StringComparison.OrdinalIgnoreCase));
+		var column = FindColumnBySortKey(sortCriteria.Key);
 		if (column != null)
 		{
 			return SortByAsync(column, sortCriteria.Direction);
 		}
 
 		return Task.CompletedTask;
+	}
+
+	/// <summary>
+	/// Finds the column a sort key names: by id, then by title, then by property name ignoring case. An empty key
+	/// names no column, so an empty-titled column is never picked (#211).
+	/// </summary>
+	private PDColumn<TItem>? FindColumnBySortKey(string? key)
+	{
+		if (string.IsNullOrEmpty(key))
+		{
+			return null;
+		}
+
+		return Columns.Find(c => c.Id == key)
+			?? Columns.Find(c => c.GetTitle() == key)
+			?? Columns.SingleOrDefault(c => string.Equals(c.PropertyInfo?.Name, key, StringComparison.OrdinalIgnoreCase));
 	}
 
 	/// <summary>
@@ -268,28 +288,30 @@ public partial class PDTable<TItem>
 
 	/// <summary>
 	/// Sets the sort direction of the column being sorted on: the requested direction if given, otherwise
-	/// the reverse of its current direction if it is already the sort column, otherwise its default.
+	/// the reverse of its current direction if it is already the sort column, otherwise its default. A
+	/// previously sorted column is reset, so only one header shows an arrow.
 	/// </summary>
 	private void ApplySortDirection(PDColumn<TItem> column, SortDirection? direction)
 	{
+		var isSortColumn = IsSortColumn(column);
+		if (!isSortColumn)
+		{
+			var previousCol = Columns.Find(IsSortColumn);
+			previousCol?.SortDirection = SortDirection.None;
+		}
+
 		// If direction specified then sort as requested
 		if (direction.HasValue)
 		{
 			column.SortDirection = direction.Value;
 		}
 		// If column already sorted then reverse direction
-		else if (IsSortColumn(column))
+		else if (isSortColumn)
 		{
 			column.SortDirection = column.SortDirection == SortDirection.Ascending ? SortDirection.Descending : SortDirection.Ascending;
 		}
 		else
 		{
-			var previousCol = Columns.Find(IsSortColumn);
-			if (previousCol != null)
-			{
-				previousCol.SortDirection = SortDirection.None;
-			}
-
 			column.SortDirection = column.DefaultSortDirection != SortDirection.None
 				? column.DefaultSortDirection
 				: GetInitialSortDirection(column);
