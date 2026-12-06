@@ -32,3 +32,30 @@ export function registerAngleEvents(dotNetRef, element, clientX, clientY) {
 	document.addEventListener("pointerup", onPointerUp);
 	return offset(clientX, clientY);
 }
+
+// Angle mode: the keys the dial turns on do not also scroll the page.
+// Tab and every other key pass.
+const angleKeys = new Set([
+	"ArrowUp",
+	"ArrowDown",
+	"ArrowLeft",
+	"ArrowRight",
+	"PageUp",
+	"PageDown",
+]);
+
+export function registerAngleKeys(element) {
+	if (!element || element._pdKnobAngleKeys) {
+		return;
+	}
+
+	element._pdKnobAngleKeys = (event) => {
+		const isEnabledSlider =
+			element.getAttribute("role") === "slider" &&
+			element.getAttribute("aria-disabled") !== "true";
+		if (isEnabledSlider && angleKeys.has(event.key)) {
+			event.preventDefault();
+		}
+	};
+	element.addEventListener("keydown", element._pdKnobAngleKeys);
+}

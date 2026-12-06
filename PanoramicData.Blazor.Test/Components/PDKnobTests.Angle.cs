@@ -15,6 +15,8 @@ public partial class PDKnobTests
 {
 	private const double PointerDistance = 20;
 
+	private BunitJSModuleInterop? _angleModule;
+
 	/// <summary>Gets a pointer offset from the dial's centre in a screen direction (degrees clockwise from right).</summary>
 	private static double[] PointerAt(double direction)
 	{
@@ -26,7 +28,10 @@ public partial class PDKnobTests
 		=> RenderAngleKnob(angle, values, _ => { });
 
 	private IRenderedComponent<PDKnob> RenderAngleKnob(double angle, List<double> values, Action<ComponentParameterCollectionBuilder<PDKnob>> configure)
-		=> Render<PDKnob>(parameters =>
+	{
+		// An angle knob loads its script on its first render, so the script is set up before it
+		AngleModule();
+		return Render<PDKnob>(parameters =>
 		{
 			parameters
 				.Add(p => p.Mode, PDKnobMode.Angle)
@@ -34,12 +39,14 @@ public partial class PDKnobTests
 				.Add(p => p.AngleChanged, (double v) => values.Add(v));
 			configure(parameters);
 		});
+	}
+
+	private BunitJSModuleInterop AngleModule() => _angleModule ??= JSInterop.SetupModule(ModulePath);
 
 	/// <summary>Presses the pointer at a screen direction, with the JS module reporting that offset.</summary>
 	private async Task PressAtAsync(IRenderedComponent<PDKnob> knob, double direction)
 	{
-		var module = JSInterop.SetupModule(ModulePath);
-		module.Setup<double[]?>("registerAngleEvents", _ => true).SetResult(PointerAt(direction));
+		AngleModule().Setup<double[]?>("registerAngleEvents", _ => true).SetResult(PointerAt(direction));
 		await knob.Find("svg").PointerDownAsync(new PointerEventArgs { ClientX = 1, ClientY = 1 });
 	}
 
@@ -168,6 +175,34 @@ public partial class PDKnobTests
 		disabled.Find("svg").GetAttribute("tabindex").Should().Be("-1");
 	}
 
+	/// <summary>
+	/// An angle dial is handed to its script once, which stops the keys the dial turns on from also scrolling the
+	/// page (#353).
+	/// </summary>
+	[Fact]
+	public void Angle_HandsItsDialToTheScriptOnce()
+	{
+		AngleModule().SetupVoid("registerAngleKeys", _ => true).SetVoidResult();
+		var knob = RenderAngleKnob(0, []);
+
+		knob.Render(p => p.Add(x => x.Angle, 90));
+
+		AngleModule().Invocations["registerAngleKeys"].Should().ContainSingle()
+			.Which.Arguments.Should().ContainSingle()
+			.Which.Should().BeOfType<ElementReference>();
+	}
+
+	/// <summary>A knob in another mode does not load its script just to render.</summary>
+	[Fact]
+	public void Volume_DoesNotLoadTheScriptToRender()
+	{
+		JSInterop.SetupModule(ModulePath);
+
+		Render<PDKnob>();
+
+		JSInterop.Invocations["import"].Should().BeEmpty();
+	}
+
 	/// <summary>Keyboard keys do nothing in the other modes.</summary>
 	[Fact]
 	public async Task Volume_Keyboard_DoesNothing()
@@ -279,6 +314,7 @@ public partial class PDKnobTests
 	[Fact]
 	public async Task Angle_TwoWayBinding_WithANumberBox()
 	{
+		AngleModule();
 		var host = Render<AngleBindingHost>();
 
 		await host.Find("input").ChangeAsync(new ChangeEventArgs { Value = "90" });
