@@ -51,7 +51,7 @@ public static class IQueryableExtensions
 			if (!string.IsNullOrWhiteSpace(filter.PropertyName))
 			{
 				var parameters = FilterPredicateBuilder.GetParameters(filter, typeof(T));
-				var predicate = FilterPredicateBuilder.GetPredicate(filter.FilterType, filter.PropertyName, parameters.Length);
+				var predicate = FilterPredicateBuilder.GetPredicate(filter, typeof(T), parameters.Length);
 				return string.IsNullOrWhiteSpace(predicate) ? query : query.Where(predicate, parameters);
 			}
 		}

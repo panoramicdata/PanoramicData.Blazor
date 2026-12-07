@@ -31,6 +31,15 @@ public partial class PDFilter : IAsyncDisposable
 		new(FilterTypes.NotIn, "Not In list", options => options.AllowNotIn)
 	];
 
+	// A list includes values rather than equalling them, so its common operators are worded for that (#402)
+	private static readonly FilterOperator[] _listOperators =
+	[
+		new(FilterTypes.Equals, "Includes", options => options.AllowEquals),
+		new(FilterTypes.DoesNotEqual, "Does not include", options => options.AllowDoesNotEqual),
+		new(FilterTypes.In, "Includes any of", options => options.AllowIn),
+		new(FilterTypes.NotIn, "Includes none of", options => options.AllowNotIn)
+	];
+
 	private static readonly FilterOperator[] _orderedOperators =
 	[
 		new(FilterTypes.GreaterThan, "Greater than", options => options.AllowGreaterThan),
@@ -45,7 +54,11 @@ public partial class PDFilter : IAsyncDisposable
 		new(FilterTypes.StartsWith, "Starts with", options => options.AllowStartsWith),
 		new(FilterTypes.EndsWith, "Ends with", options => options.AllowEndsWith),
 		new(FilterTypes.Contains, "Contains", options => options.AllowContains),
-		new(FilterTypes.DoesNotContain, "Does not contain", options => options.AllowDoesNotContain),
+		new(FilterTypes.DoesNotContain, "Does not contain", options => options.AllowDoesNotContain)
+	];
+
+	private static readonly FilterOperator[] _emptyOperators =
+	[
 		new(FilterTypes.IsEmpty, "Is Empty", options => options.AllowIsEmpty),
 		new(FilterTypes.IsNotEmpty, "Is Not Empty", options => options.AllowIsNotEmpty)
 	];
@@ -187,9 +200,10 @@ public partial class PDFilter : IAsyncDisposable
 
 	// The operators offered for the data type, as the options allow them
 	private IEnumerable<FilterOperator> OfferedOperators()
-		=> _commonOperators
-			.Concat(DataType is FilterDataTypes.Enum or FilterDataTypes.Text or FilterDataTypes.Bool ? [] : _orderedOperators)
+		=> (DataType == FilterDataTypes.List ? _listOperators : _commonOperators)
+			.Concat(DataType is FilterDataTypes.Numeric or FilterDataTypes.Date ? _orderedOperators : [])
 			.Concat(DataType == FilterDataTypes.Text ? _textOperators : [])
+			.Concat(DataType is FilterDataTypes.Text or FilterDataTypes.List ? _emptyOperators : [])
 			.Concat(Nullable ? _nullOperators : [])
 			.Where(filterOperator => filterOperator.IsAllowed(Options));
 

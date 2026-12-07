@@ -24,6 +24,33 @@ public partial class PDFilterTests
 	}
 
 	/// <summary>
+	/// Verifies the operators offered for a list: matching its values and whether it is empty, with no ordering or text
+	/// operators, which have no meaning for a list (#402).
+	/// </summary>
+	[Fact]
+	public void A_list_offers_membership_and_empty_operators_only()
+	{
+		var component = RenderFilter(FilterDataTypes.List);
+
+		OptionValues(component).Should().Equal("Equals", "DoesNotEqual", "In", "NotIn", "IsEmpty", "IsNotEmpty");
+	}
+
+	/// <summary>
+	/// Verifies that a list's operators are worded for a list, which includes values rather than equalling them, and that
+	/// other data types keep their wording (#402).
+	/// </summary>
+	[Fact]
+	public void A_lists_operators_are_worded_for_a_list()
+	{
+		OptionTexts(RenderFilter(FilterDataTypes.List)).Should().Equal(
+			"Includes", "Does not include", "Includes any of", "Includes none of", "Is Empty", "Is Not Empty");
+		OptionTexts(RenderFilter(FilterDataTypes.Text)).Should().StartWith(["Equals", "Does not equal", "In list", "Not In list"]);
+	}
+
+	private static List<string> OptionTexts(IRenderedComponent<PDFilter> component)
+		=> [.. component.FindAll("select option").Select(o => o.TextContent.Trim())];
+
+	/// <summary>
 	/// Verifies the operators offered for a nullable number: ordering, range and null operators.
 	/// </summary>
 	[Fact]

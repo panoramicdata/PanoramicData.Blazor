@@ -35,6 +35,37 @@ internal static class FilterPredicateBuilder
 	}
 
 	/// <summary>
+	/// Gets the Dynamic LINQ predicate for a filter on a property of the given item type, matching on the elements
+	/// when the property is a list.
+	/// </summary>
+	internal static string GetPredicate(Filter filter, Type itemType, int parameterCount)
+		=> (IsListProperty(itemType, filter.PropertyName) ? GetListPredicate(filter.FilterType, filter.PropertyName, parameterCount) : null)
+			?? GetPredicate(filter.FilterType, filter.PropertyName, parameterCount);
+
+	/// <summary>
+	/// Gets whether the named property of the item type holds a list of values.
+	/// </summary>
+	internal static bool IsListProperty(Type itemType, string propertyName)
+		=> !propertyName.Contains('.') && ListValues.IsList(itemType.GetProperty(propertyName)?.PropertyType);
+
+	/// <summary>
+	/// Gets the Dynamic LINQ predicate for a filter type on a list property, matching on the list's elements, with a
+	/// missing list counted as empty; or null for a filter type that has no list form.
+	/// </summary>
+	internal static string? GetListPredicate(FilterTypes filterType, string propertyName, int parameterCount)
+	{
+		var anyOf = string.Join(" || ", Enumerable.Range(0, parameterCount).Select(i => $"it == @{i}"));
+		return filterType switch
+		{
+			FilterTypes.Equals or FilterTypes.In => $"{propertyName} != null && {propertyName}.Any({anyOf})",
+			FilterTypes.DoesNotEqual or FilterTypes.NotIn => $"{propertyName} == null || !{propertyName}.Any({anyOf})",
+			FilterTypes.IsEmpty => $"{propertyName} == null || !{propertyName}.Any()",
+			FilterTypes.IsNotEmpty => $"{propertyName} != null && {propertyName}.Any()",
+			_ => null
+		};
+	}
+
+	/// <summary>
 	/// Gets the Dynamic LINQ predicate for a filter type on the given property.
 	/// </summary>
 	internal static string GetPredicate(FilterTypes filterType, string propertyName, int parameterCount)

@@ -9,6 +9,7 @@ public partial class PersonDataProvider : DataProviderBase<Person>
 	private static readonly string[] _lastNames = ["Smith", "Cooper", "Watkins", "Jenkins", "Van Holden", "Williams", "Jones", "Smithson", "Carter", "Miller", "Baker"];
 	private static readonly List<Person> _people = [];
 	public static readonly string[] Locations = ["Paris", "Rome", "Milan", "New York", "Peckham", "Sydney"];
+	private static readonly string[] _tags = ["Contractor", "First Aider", "Mentor", "Part Time", "Remote"];
 
 	public PersonDataProvider() : this(255) { }
 
@@ -61,6 +62,7 @@ public partial class PersonDataProvider : DataProviderBase<Person>
 			Password = "Password",
 			IsFirstAider = RandomNumberGenerator.GetInt32(0, 4) switch { 0 => true, 1 => false, _ => null },
 			Dependents = RandomNumberGenerator.GetInt32(0, 2) == 0 ? null : RandomNumberGenerator.GetInt32(1, 4),
+			Tags = [.. _tags.Where(_ => RandomNumberGenerator.GetInt32(0, 4) == 0)],
 		};
 		List<Person?> managers = [boss1, boss2, null];
 		person.Manager = managers[RandomNumberGenerator.GetInt32(0, 3)]!;

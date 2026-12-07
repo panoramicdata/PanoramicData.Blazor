@@ -232,6 +232,15 @@ public partial class PDColumnTests : BunitContext
 		/// <summary>Gets or sets a nullable number.</summary>
 		public int? MaybeCount { get; set; }
 
+		/// <summary>Gets or sets a list of text values.</summary>
+		public List<string> Tags { get; set; } = [];
+
+		/// <summary>Gets or sets an array of text values.</summary>
+		public string[] Codes { get; set; } = [];
+
+		/// <summary>Gets or sets a sequence of numbers.</summary>
+		public IEnumerable<int> Scores { get; set; } = [];
+
 		/// <summary>Gets or sets a nested object.</summary>
 		public Child? Child { get; set; }
 

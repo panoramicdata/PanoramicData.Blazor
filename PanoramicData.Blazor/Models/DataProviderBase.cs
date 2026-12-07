@@ -67,7 +67,8 @@ public abstract class DataProviderBase<T> : IDataProviderService<T>, IFilterProv
 		var fn = field.Compile();
 		return [.. response.Items
 			.Where(x => NonNullExpressionResult(fn, x))
-			.Select(x => fn(x))
+			.SelectMany(x => ListValues.Flatten(fn(x)))
+			.OfType<object>()
 			.Distinct()
 			.OrderBy(x => x)];
 	}
@@ -142,7 +143,8 @@ public abstract class DataProviderBase<T> : IDataProviderService<T>, IFilterProv
 			filter.PropertyName = IQueryableExtensions.ResolvePropertyName<T>(filter.Key, keyPropertyMappings);
 		}
 
-		var newPredicate = BuildPredicate(new PredicateContext(filter));
+		var context = new PredicateContext(filter);
+		var newPredicate = BuildListPredicate(context) ?? BuildPredicate(context);
 		return existingPredicate is null ? newPredicate : PredicateBuilderService.And(existingPredicate, newPredicate);
 	}
 
@@ -207,6 +209,12 @@ public abstract class DataProviderBase<T> : IDataProviderService<T>, IFilterProv
 			_ => Parse($"{property} == @0", parameters)
 		};
 	}
+
+	// A list property matches on its elements (#402); null for anything else, or a filter type with no list form.
+	private static Expression<Func<T, bool>>? BuildListPredicate(PredicateContext context)
+		=> context.IsList && FilterPredicateBuilder.GetListPredicate(context.Filter.FilterType, context.Property, context.Parameters.Length) is { } predicate
+			? Parse(predicate, context.Parameters)
+			: null;
 
 	private static Expression<Func<T, bool>> BuildDoesNotEqual(PredicateContext context)
 	{
@@ -325,6 +333,8 @@ public abstract class DataProviderBase<T> : IDataProviderService<T>, IFilterProv
 		public string Property { get; }
 
 		public object[] Parameters { get; }
+
+		public bool IsList => !Property.Contains('.') && ListValues.IsList(_propertyType);
 
 		public (DateTime Date, DatePrecision Precision)? ParseDate(string? value)
 			=> Filter.IsDateTime(value, _isDateProperty, out var date, out _, out var precision) ? (date, precision) : null;

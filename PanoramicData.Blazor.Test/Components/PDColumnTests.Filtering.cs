@@ -22,6 +22,9 @@ public partial class PDColumnTests
 	[InlineData(nameof(Row.Stamp), FilterDataTypes.Date)]
 	[InlineData(nameof(Row.MaybeStamp), FilterDataTypes.Date)]
 	[InlineData(nameof(Row.Count), FilterDataTypes.Numeric)]
+	[InlineData(nameof(Row.Tags), FilterDataTypes.List)]
+	[InlineData(nameof(Row.Codes), FilterDataTypes.List)]
+	[InlineData(nameof(Row.Scores), FilterDataTypes.List)]
 	public void GetFilterDataType_IsInferredFromTheProperty(string property, FilterDataTypes expected)
 		=> Column(FieldFor(property)).GetFilterDataType().Should().Be(expected);
 

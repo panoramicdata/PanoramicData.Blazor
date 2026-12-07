@@ -45,7 +45,7 @@ public partial class PDTable<TItem>
 		{
 			Take = 1000,
 			ForceUpdate = false,
-			SortFieldExpression = sortColumn?.Field,
+			SortFieldExpression = sortColumn?.GetSortField(),
 			SortDirection = sortColumn?.SortDirection,
 			SearchText = BuildFilterSearchText(column, filter)
 		};
@@ -56,9 +56,12 @@ public partial class PDTable<TItem>
 	/// </summary>
 	private string[] FormatFilterValues(PDColumn<TItem> column, object[] objectValues)
 	{
-		// Limit to first N
+		// A provider may return a list column's values as lists, so each element is offered once (#402)
 		var limitedValues = objectValues
-			.Where(x => x != null && x.ToString() != string.Empty)
+			.SelectMany(ListValues.Flatten)
+			.OfType<object>()
+			.Where(x => x.ToString() != string.Empty)
+			.Distinct()
 			.Take(column.FilterMaxValues ?? FilterMaxValues);
 
 		// Cast to string
@@ -101,8 +104,9 @@ public partial class PDTable<TItem>
 		// Use main data provider - take has to be applied on base query
 		var response = await DataProvider.GetDataAsync(request, default);
 		return [.. response.Items
-			.Where(x => column.GetValue(x) != null)
-			.Select(x => column.GetValue(x)!.ToString() ?? string.Empty)
+			.SelectMany(x => ListValues.Flatten(column.GetValue(x)))
+			.OfType<object>()
+			.Select(x => x.ToString() ?? string.Empty)
 			.Distinct()
 			.OrderBy(x => x)];
 	}

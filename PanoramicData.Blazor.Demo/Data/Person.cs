@@ -90,6 +90,10 @@ public class Person : IComparable
 	[FilterKey("work")]
 	public string? WorkTel { get; set; }
 
+	[Display(Description = "Labels describing how the person works")]
+	[FilterKey("tags")]
+	public List<string> Tags { get; set; } = [];
+
 
 	public int CompareTo(object? obj)
 	{
