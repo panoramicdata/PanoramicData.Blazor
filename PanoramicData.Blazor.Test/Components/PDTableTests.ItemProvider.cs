@@ -18,6 +18,9 @@ public partial class PDTableTests
 
 		/// <summary>Gets or sets a numeric value.</summary>
 		public int Score { get; set; }
+
+		/// <summary>Gets or sets a list of tags.</summary>
+		public List<string> Tags { get; set; } = [];
 	}
 
 	/// <summary>An in-memory provider that honours sort and paging and records what it is asked.</summary>
@@ -25,8 +28,8 @@ public partial class PDTableTests
 	{
 		public List<Item> Items { get; } =
 		[
-			new() { Id = 1, Name = "Alpha", Score = 10 },
-			new() { Id = 2, Name = "Beta", Score = 20 },
+			new() { Id = 1, Name = "Alpha", Score = 10, Tags = ["Demo", "Production"] },
+			new() { Id = 2, Name = "Beta", Score = 20, Tags = ["Production"] },
 			new() { Id = 3, Name = "Gamma", Score = 30 }
 		];
 

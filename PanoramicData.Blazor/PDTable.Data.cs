@@ -233,7 +233,7 @@ public partial class PDTable<TItem>
 		{
 			Skip = 0,
 			ForceUpdate = false,
-			SortFieldExpression = sortColumn?.Field,
+			SortFieldExpression = sortColumn?.GetSortField(),
 			SortDirection = sortColumn?.SortDirection,
 			SearchText = searchText ?? SearchText
 		};
@@ -368,9 +368,9 @@ public partial class PDTable<TItem>
 	private static SortDirection GetInitialSortDirection(PDColumn<TItem> column)
 	{
 		var defaultSortDirection = SortDirection.Ascending;
-		if (column.Field != null)
+		if (column.GetSortField() is { } sortField)
 		{
-			var info = column.Field.GetPropertyMemberInfo();
+			var info = sortField.GetPropertyMemberInfo();
 			if (info?.GetMemberUnderlyingType()?.FullName != typeof(string).FullName)
 			{
 				defaultSortDirection = SortDirection.Descending;

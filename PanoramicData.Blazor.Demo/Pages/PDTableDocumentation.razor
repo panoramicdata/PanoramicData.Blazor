@@ -31,7 +31,7 @@
 				<PDTable TItem="Person"
 						 DataProvider="_simpleDataProvider"
 						 KeyField="x => x.Id">
-					<PDColumn TItem="Person" Field="x => x.Id" Title="ID" Width="80" />
+					<PDColumn TItem="Person" Field="x => x.Id" Title="ID" />
 					<PDColumn TItem="Person" Field="x => x.FirstName" Title="First Name" />
 					<PDColumn TItem="Person" Field="x => x.LastName" Title="Last Name" />
 					<PDColumn TItem="Person" Field="x => x.Email" Title="Email" />
@@ -80,12 +80,6 @@
 					<td>Expression to get the unique key for each row</td>
 				</tr>
 				<tr>
-					<td><code>Items</code></td>
-					<td><code>IEnumerable&lt;TItem&gt;?</code></td>
-					<td>null</td>
-					<td>Static list of items (alternative to DataProvider)</td>
-				</tr>
-				<tr>
 					<td><code>SelectionMode</code></td>
 					<td><code>TableSelectionMode</code></td>
 					<td>Single</td>
@@ -98,7 +92,7 @@
 					<td>Enable inline row editing</td>
 				</tr>
 				<tr>
-					<td><code>AllowSort</code></td>
+					<td><code>AllowColumnSort</code></td>
 					<td><code>bool</code></td>
 					<td>true</td>
 					<td>Enable column sorting</td>
@@ -110,10 +104,10 @@
 					<td>Text to filter rows</td>
 				</tr>
 				<tr>
-					<td><code>PageSize</code></td>
-					<td><code>int</code></td>
-					<td>10</td>
-					<td>Number of rows per page</td>
+					<td><code>PageCriteria</code></td>
+					<td><code>PageCriteria?</code></td>
+					<td>null</td>
+					<td>The page shown and the page size, for example <code>new PageCriteria(1, 10)</code></td>
 				</tr>
 				<tr>
 					<td><code>RowDetailTemplate</code></td>
@@ -145,9 +139,9 @@
 					<td>Column header text</td>
 				</tr>
 				<tr>
-					<td><code>Width</code></td>
-					<td><code>int?</code></td>
-					<td>Fixed width in pixels</td>
+					<td><code>SortField</code></td>
+					<td><code>Expression&lt;Func&lt;TItem, object&gt;&gt;?</code></td>
+					<td>The field to sort by, when it differs from <code>Field</code></td>
 				</tr>
 				<tr>
 					<td><code>Sortable</code></td>
@@ -175,8 +169,8 @@
 				<PDTable TItem="Person"
 						 DataProvider="_simpleDataProvider"
 						 KeyField="x => x.Id"
-						 AllowSort="true">
-					<PDColumn TItem="Person" Field="x => x.Id" Title="ID" Width="80" Sortable="true" />
+						 AllowColumnSort="true">
+					<PDColumn TItem="Person" Field="x => x.Id" Title="ID" Sortable="true" />
 					<PDColumn TItem="Person" Field="x => x.FirstName" Title="First Name" Sortable="true" />
 					<PDColumn TItem="Person" Field="x => x.LastName" Title="Last Name" Sortable="true" />
 					<PDColumn TItem="Person" Field="x => x.Dob" Title="Date of Birth" Sortable="true" />
@@ -184,8 +178,18 @@
 			</DemoContent>
 			<Description>
 				<p>
-					Enable sorting with <code>AllowSort="true"</code> on the table and
-					<code>Sortable="true"</code> on individual columns. Click column headers to sort.
+					Sorting is on by default: <code>AllowColumnSort</code> on the table and
+					<code>Sortable</code> on each column are both <code>true</code> unless set otherwise. Click column headers to sort.
+				</p>
+				<p>
+					Set <code>SortField</code> to sort a column by a different field from the one it shows. A column
+					bound to a list, for example, can sort by the list's text with
+					<code>SortField="@@(x => string.Join(", ", x.Tags))"</code>.
+				</p>
+				<p>
+					A filterable column bound to a list, such as <code>List&lt;string&gt;</code>, filters on the list's
+					values: it offers Includes, Includes any of, Includes none of and Is Empty, and suggests each value
+					once. The Tags column on the Demo tab shows this.
 				</p>
 			</Description>
 		</DocExample>
@@ -237,12 +241,12 @@
 					<td>Fired when selected row changes</td>
 				</tr>
 				<tr>
-					<td><code>RowClick</code></td>
+					<td><code>Click</code></td>
 					<td><code>EventCallback&lt;TItem&gt;</code></td>
 					<td>Fired when a row is clicked</td>
 				</tr>
 				<tr>
-					<td><code>RowDoubleClick</code></td>
+					<td><code>DoubleClick</code></td>
 					<td><code>EventCallback&lt;TItem&gt;</code></td>
 					<td>Fired when a row is double-clicked</td>
 				</tr>

@@ -14,5 +14,7 @@ public enum FilterDataTypes
 	/// <summary>Enum member selection using Equals and In-list operators.</summary>
 	Enum,
 	/// <summary>Boolean true/false equality.</summary>
-	Bool
+	Bool,
+	/// <summary>A list of values, matched on its elements using Equals and In-list operators, or tested for being empty.</summary>
+	List
 }

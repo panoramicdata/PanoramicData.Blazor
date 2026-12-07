@@ -218,6 +218,19 @@
 						  Filterable="true" />
 
 				<PDColumn TItem="Person"
+						  Field="x => x.Tags"
+						  SortField="@(x => string.Join(", ", x.Tags))"
+						  Editable="false"
+						  Filterable="true">
+					<Template Context="Person">
+						@foreach (var tag in Person.Tags)
+						{
+							<span class="badge bg-secondary me-1">@tag</span>
+						}
+					</Template>
+				</PDColumn>
+
+				<PDColumn TItem="Person"
 						  Field="x => x.Target"
 						  ShowInList="false"
 						  Filterable="true" />

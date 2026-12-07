@@ -421,6 +421,14 @@ public partial class PDColumn<TItem> where TItem : class
 	[Parameter] public bool Sortable { get; set; } = true;
 
 	/// <summary>
+	/// Gets or sets the field the column is sorted by, when it differs from the <see cref="Field"/> it shows, for example
+	/// to sort a list column by a text form of the list. The <see cref="Field"/> is used when this is not set.
+	/// </summary>
+	[Parameter] public Expression<Func<TItem, object>>? SortField { get; set; }
+
+	internal Expression<Func<TItem, object>>? GetSortField() => SortField ?? Field;
+
+	/// <summary>
 	/// Gets or sets the current sort direction of this column.
 	/// </summary>
 	public SortDirection SortDirection { get; set; }
@@ -639,6 +647,11 @@ public partial class PDColumn<TItem> where TItem : class
 		if (type.IsEnum)
 		{
 			return FilterDataTypes.Enum;
+		}
+
+		if (ListValues.IsList(type))
+		{
+			return FilterDataTypes.List;
 		}
 
 		return type.FullName switch
