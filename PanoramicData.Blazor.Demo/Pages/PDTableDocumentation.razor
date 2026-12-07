@@ -31,7 +31,7 @@
 				<PDTable TItem="Person"
 						 DataProvider="_simpleDataProvider"
 						 KeyField="x => x.Id">
-					<PDColumn TItem="Person" Field="x => x.Id" Title="ID" Width="80" />
+					<PDColumn TItem="Person" Field="x => x.Id" Title="ID" />
 					<PDColumn TItem="Person" Field="x => x.FirstName" Title="First Name" />
 					<PDColumn TItem="Person" Field="x => x.LastName" Title="Last Name" />
 					<PDColumn TItem="Person" Field="x => x.Email" Title="Email" />
@@ -175,8 +175,8 @@
 				<PDTable TItem="Person"
 						 DataProvider="_simpleDataProvider"
 						 KeyField="x => x.Id"
-						 AllowSort="true">
-					<PDColumn TItem="Person" Field="x => x.Id" Title="ID" Width="80" Sortable="true" />
+						 AllowColumnSort="true">
+					<PDColumn TItem="Person" Field="x => x.Id" Title="ID" Sortable="true" />
 					<PDColumn TItem="Person" Field="x => x.FirstName" Title="First Name" Sortable="true" />
 					<PDColumn TItem="Person" Field="x => x.LastName" Title="Last Name" Sortable="true" />
 					<PDColumn TItem="Person" Field="x => x.Dob" Title="Date of Birth" Sortable="true" />

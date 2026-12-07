@@ -6,7 +6,7 @@ public partial class PDDateTimeDocumentation
 
 	private const string _example1Code = """
 		<PDDateTime @bind-Value="_date" 
-		            Format="yyyy-MM-dd" />
+		            DateFormat="yyyy-MM-dd" />
 
 		@code {
 		    private DateTime _date = DateTime.Today;

@@ -12,8 +12,7 @@ public partial class PDTableDocumentation
 		         KeyField="x => x.Id">
 		    <PDColumn TItem="Person" 
 		              Field="x => x.Id" 
-		              Title="ID" 
-		              Width="80" />
+		              Title="ID" />
 		    <PDColumn TItem="Person" 
 		              Field="x => x.FirstName" 
 		              Title="First Name" />
@@ -34,7 +33,7 @@ public partial class PDTableDocumentation
 		<PDTable TItem="Person"
 		         DataProvider="_dataProvider"
 		         KeyField="x => x.Id"
-		         AllowSort="true">
+		         AllowColumnSort="true">
 		    <PDColumn TItem="Person" 
 		              Field="x => x.Id" 
 		              Title="ID" 

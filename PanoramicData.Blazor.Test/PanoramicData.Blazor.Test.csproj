@@ -27,6 +27,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PanoramicData.Blazor\PanoramicData.Blazor.csproj" />
+    <!-- Only so that every demo documentation page can be rendered by a test. -->
+    <ProjectReference Include="..\PanoramicData.Blazor.Demo\PanoramicData.Blazor.Demo.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

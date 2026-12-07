@@ -3,8 +3,9 @@
 	<section id="overview">
 		<h2 class="doc-section">Overview</h2>
 		<p>
-			<code>PDDropDown</code> is a dropdown selection component with support for single/multi-select,
-			search filtering, and custom item templates.
+			<code>PDDropDown</code> is a button that opens a dropdown panel holding any content you give it, such as
+			a menu of actions. It can open on hover, close on a click inside or outside, and be shown or hidden from
+			code.
 		</p>
 	</section>
 
@@ -17,17 +18,21 @@
 					Language="razor"
 					DemoStyle="min-height: 150px;">
 			<DemoContent>
-				<div class="w-50">
-					<PDDropDown TItem="string"
-								Items="_items"
-								@bind-SelectedItem="SelectedItem"
-								Placeholder="Select an option..." />
-					<p class="mt-2 text-muted">Selected: @SelectedItem</p>
-				</div>
+				<PDDropDown Text="Actions"
+							CloseOption="PDDropDown.CloseOptions.InsideOrOutside">
+					<div class="d-flex flex-column p-1">
+						@foreach (var action in _actions)
+						{
+							<PDButton Text="@action" Click="@(() => Chosen = action)" />
+						}
+					</div>
+				</PDDropDown>
+				<p class="mt-2 text-muted">Chosen: @Chosen</p>
 			</DemoContent>
 			<Description>
 				<p>
-					Provide <code>Items</code> and bind selection with <code>@@bind-SelectedItem</code>.
+					Put the panel's content inside the component. <code>CloseOptions.InsideOrOutside</code> closes it
+					when anything is clicked, including a button inside it.
 				</p>
 			</Description>
 		</DocExample>
@@ -40,12 +45,13 @@
 				<tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
 			</thead>
 			<tbody>
-				<tr><td><code>TItem</code></td><td>Type parameter</td><td>Type of items in dropdown</td></tr>
-				<tr><td><code>Items</code></td><td><code>IEnumerable&lt;TItem&gt;</code></td><td>Items to display</td></tr>
-				<tr><td><code>SelectedItem</code></td><td><code>TItem?</code></td><td>Currently selected item</td></tr>
-				<tr><td><code>Placeholder</code></td><td><code>string</code></td><td>Placeholder when nothing selected</td></tr>
-				<tr><td><code>TextField</code></td><td><code>Func&lt;TItem, string&gt;</code></td><td>Expression for display text</td></tr>
-				<tr><td><code>AllowSearch</code></td><td><code>bool</code></td><td>Enable search filtering</td></tr>
+				<tr><td><code>Text</code></td><td><code>string</code></td><td>Text on the button</td></tr>
+				<tr><td><code>IconCssClass</code></td><td><code>string</code></td><td>CSS classes for an icon on the button</td></tr>
+				<tr><td><code>ChildContent</code></td><td><code>RenderFragment?</code></td><td>Content of the dropdown panel</td></tr>
+				<tr><td><code>CloseOption</code></td><td><code>CloseOptions</code></td><td>When the panel closes: <code>Outside</code> (the default), <code>Inside</code>, <code>InsideOrOutside</code> or <code>Manual</code></td></tr>
+				<tr><td><code>ShowOnMouseEnter</code></td><td><code>bool</code></td><td>Opens the panel when the pointer moves over the button</td></tr>
+				<tr><td><code>IsEnabled</code></td><td><code>bool</code></td><td>Whether the button can be used</td></tr>
+				<tr><td><code>DropDownShown</code> / <code>DropDownHidden</code></td><td><code>EventCallback</code></td><td>Raised when the panel opens or closes</td></tr>
 			</tbody>
 		</table>
 	</section>
