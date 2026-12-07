@@ -3,8 +3,9 @@
 	<section id="overview">
 		<h2 class="doc-section">Overview</h2>
 		<p>
-			<code>PDBlockOverlay</code> displays a loading overlay with a spinner and message.
-			Use it to block UI interaction during async operations.
+			<code>PDBlockOverlay</code> covers the whole page with a shaded overlay, with an optional message, to block
+			interaction during an async operation. Place it once, in the main layout, and show or hide it from any page
+			through <code>IBlockOverlayService</code>.
 		</p>
 	</section>
 
@@ -17,32 +18,28 @@
 					Language="razor"
 					DemoStyle="min-height: 150px; position: relative;">
 			<DemoContent>
-				<div style="position: relative; height: 130px; border: 1px solid #ddd;">
-					<p class="p-3">Content underneath the overlay</p>
-					<PDBlockOverlay IsVisible="@_isLoading" Message="Loading data..." />
-				</div>
-				<button class="btn btn-primary mt-2" @onclick="ToggleLoading">
-					@(_isLoading ? "Hide" : "Show") Overlay
-				</button>
+				<button class="btn btn-primary" @onclick="ShowOverlayAsync">Show the overlay for 2 seconds</button>
 			</DemoContent>
 			<Description>
 				<p>
-					Set <code>IsVisible</code> to show/hide. The overlay covers its parent container.
+					Call <code>Show</code>, with an optional message in HTML, and <code>Hide</code> when the operation
+					ends. The demo app's main layout already holds the <code>PDBlockOverlay</code>.
 				</p>
 			</Description>
 		</DocExample>
 	</section>
 
 	<section id="parameters">
-		<h2 class="doc-section">Parameters</h2>
+		<h2 class="doc-section">IBlockOverlayService</h2>
+		<p><code>PDBlockOverlay</code> itself has no parameters; it is controlled through this service.</p>
 		<table class="table table-sm doc-props-table">
 			<thead>
-				<tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+				<tr><th>Method</th><th>Description</th></tr>
 			</thead>
 			<tbody>
-				<tr><td><code>IsVisible</code></td><td><code>bool</code></td><td>Show/hide the overlay</td></tr>
-				<tr><td><code>Message</code></td><td><code>string</code></td><td>Loading message text</td></tr>
-				<tr><td><code>ShowSpinner</code></td><td><code>bool</code></td><td>Show the spinner animation</td></tr>
+				<tr><td><code>Show()</code></td><td>Shows the overlay with no message</td></tr>
+				<tr><td><code>Show(string? html)</code></td><td>Shows the overlay with a message, given as HTML</td></tr>
+				<tr><td><code>Hide()</code></td><td>Hides the overlay</td></tr>
 			</tbody>
 		</table>
 	</section>

@@ -2,23 +2,45 @@ namespace PanoramicData.Blazor.Demo.Pages;
 
 public partial class PDBlockOverlayDocumentation
 {
-	private bool _isLoading = true;
+	[Inject] private IBlockOverlayService BlockOverlayService { get; set; } = null!;
 
-	private void ToggleLoading() => _isLoading = !_isLoading;
+	private async Task ShowOverlayAsync()
+	{
+		BlockOverlayService.Show("Loading data...");
+		try
+		{
+			await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(true);
+		}
+		finally
+		{
+			BlockOverlayService.Hide();
+		}
+	}
 
 	private const string _example1Code = """
-		<div style="position: relative; height: 150px;">
-		    <p>Content underneath</p>
-		    <PDBlockOverlay IsVisible="@_isLoading" 
-		                    Message="Loading data..." />
-		</div>
+		@* Once, in the main layout *@
+		<PDBlockOverlay />
 
-		<button @onclick="() => _isLoading = !_isLoading">
-		    Toggle Overlay
+		@* In any page or component *@
+		@inject IBlockOverlayService BlockOverlayService
+
+		<button class="btn btn-primary" @onclick="ShowOverlayAsync">
+		    Show the overlay for 2 seconds
 		</button>
 
 		@code {
-		    private bool _isLoading = true;
+		    private async Task ShowOverlayAsync()
+		    {
+		        BlockOverlayService.Show("Loading data...");
+		        try
+		        {
+		            await Task.Delay(TimeSpan.FromSeconds(2));
+		        }
+		        finally
+		        {
+		            BlockOverlayService.Hide();
+		        }
+		    }
 		}
 		""";
 }

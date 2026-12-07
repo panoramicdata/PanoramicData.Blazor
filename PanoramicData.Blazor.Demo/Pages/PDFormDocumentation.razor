@@ -156,16 +156,14 @@
 						<PDField TItem="SampleModel" Field="x => x.Name" Title="Full Name" />
 						<PDField TItem="SampleModel" Field="x => x.Email" Title="Email Address" />
 					</PDFormBody>
-					<PDFormFooter TItem="SampleModel">
-						<button class="btn btn-primary">Save</button>
-						<button class="btn btn-secondary">Cancel</button>
-					</PDFormFooter>
+					<PDFormFooter TItem="SampleModel" />
 				</PDForm>
 			</DemoContent>
 			<Description>
 				<p>
-					Use <code>PDFormHeader</code> and <code>PDFormFooter</code> to add custom content
-					above and below the form fields.
+					Use <code>PDFormHeader</code> to add content above the form fields. <code>PDFormFooter</code>
+					adds the form's Save and Cancel buttons, which its parameters configure, such as
+					<code>SaveButtonText</code> and <code>ShowCancel</code>.
 				</p>
 			</Description>
 		</DocExample>

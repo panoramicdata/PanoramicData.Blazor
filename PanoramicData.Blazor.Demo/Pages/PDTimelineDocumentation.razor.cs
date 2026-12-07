@@ -7,8 +7,7 @@ public partial class PDTimelineDocumentation
 
 	private const string _example1Code = """
 		<PDTimeline MinDateTime="@_minDate"
-		            MaxDateTime="@_maxDate"
-		            Height="150px" />
+		            MaxDateTime="@_maxDate" />
 
 		@code {
 		    private DateTime _minDate = new(2020, 1, 1);

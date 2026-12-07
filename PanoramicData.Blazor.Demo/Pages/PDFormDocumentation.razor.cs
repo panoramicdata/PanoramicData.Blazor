@@ -40,10 +40,7 @@ public partial class PDFormDocumentation
 		                 Field="x => x.Email" 
 		                 Title="Email Address" />
 		    </PDFormBody>
-		    <PDFormFooter TItem="Person">
-		        <button class="btn btn-primary">Save</button>
-		        <button class="btn btn-secondary">Cancel</button>
-		    </PDFormFooter>
+		    <PDFormFooter TItem="Person" />
 		</PDForm>
 		""";
 

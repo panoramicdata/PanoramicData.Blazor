@@ -20,14 +20,14 @@
 				<div class="w-50">
 					<PDComboBox TItem="string"
 								Items="_items"
-								@bind-Value="Value"
+								@bind-SelectedItem="SelectedItem"
 								Placeholder="Type or select..." />
-					<p class="mt-2 text-muted">Value: @Value</p>
+					<p class="mt-2 text-muted">Selected: @SelectedItem</p>
 				</div>
 			</DemoContent>
 			<Description>
 				<p>
-					Combines dropdown selection with text input. Users can type to filter or enter custom values.
+					Combines a dropdown list with a text box: type to filter the items, then pick one. Bind the choice with <code>@@bind-SelectedItem</code>.
 				</p>
 			</Description>
 		</DocExample>
@@ -41,10 +41,10 @@
 			</thead>
 			<tbody>
 				<tr><td><code>TItem</code></td><td>Type parameter</td><td>Type of items</td></tr>
-				<tr><td><code>Items</code></td><td><code>IEnumerable&lt;TItem&gt;</code></td><td>Available items</td></tr>
-				<tr><td><code>Value</code></td><td><code>string</code></td><td>Current text value</td></tr>
+				<tr><td><code>Items</code></td><td><code>List&lt;TItem&gt;</code></td><td>Available items</td></tr>
+				<tr><td><code>SelectedItem</code></td><td><code>TItem?</code></td><td>The chosen item</td></tr>
 				<tr><td><code>Placeholder</code></td><td><code>string</code></td><td>Placeholder text</td></tr>
-				<tr><td><code>TextField</code></td><td><code>Func&lt;TItem, string&gt;</code></td><td>Display text expression</td></tr>
+				<tr><td><code>ItemToString</code></td><td><code>Func&lt;TItem, string&gt;</code></td><td>The text shown for an item</td></tr>
 			</tbody>
 		</table>
 	</section>
