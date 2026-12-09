@@ -208,13 +208,18 @@ public class PDDiffPanelTests : BunitContext
 	public async Task Init_JSException_DisposedDuringDelay_DoesNotBump()
 	{
 		var cut = RenderFailingInit(TimeSpan.FromMilliseconds(200));
-		var before = GetField<int>(cut.Instance, "_editorGeneration");
-
 		var init = cut.InvokeAsync(() => (Task)_initMethod.Invoke(cut.Instance, null)!);
-		await cut.Instance.DisposeAsync();
+
+		// Read on the renderer's thread at disposal: on a slow machine a retry can finish before the panel is disposed
+		var atDisposal = -1;
+		await cut.InvokeAsync(async () =>
+		{
+			await cut.Instance.DisposeAsync();
+			atDisposal = GetField<int>(cut.Instance, "_editorGeneration");
+		});
 		await init;
 
-		GetField<int>(cut.Instance, "_editorGeneration").Should().Be(before);
+		GetField<int>(cut.Instance, "_editorGeneration").Should().Be(atDisposal);
 	}
 
 	/// <summary>Exhausting the retries shows a visible failed state.</summary>

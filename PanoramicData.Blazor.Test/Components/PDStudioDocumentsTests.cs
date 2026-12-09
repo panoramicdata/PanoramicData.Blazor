@@ -187,17 +187,13 @@ public partial class PDStudioDocumentsTests : BunitContext
 	public async Task Documents_given_before_the_editor_exists_show_once_it_does()
 	{
 		// bUnit finishes creating the editor at once unless the browser's create call is held
-		var create = JSInterop.SetupVoid("blazorMonaco.editor.create", _ => true);
+		var create = JSInterop.HoldVoid("blazorMonaco.editor.create");
 		var studio = RenderStudio(_two, p => p.Add(x => x.ChosenDocumentKey, "b"));
 
 		ModelCallNames().Should().BeEmpty();
 		studio.Instance.ShownDocumentKey.Should().Be("b");
 
-		// Each check releases the held call again, as a release reaches only a call already waiting
-		await Eventually.HoldsAsync(() =>
-		{
-			create.SetVoidResult();
-			EditorCalls("showModel").Should().ContainSingle().Which.Should().Equal("b", "SELECT 2", "sql");
-		});
+		create.Release();
+		await Eventually.HoldsAsync(() => EditorCalls("showModel").Should().ContainSingle().Which.Should().Equal("b", "SELECT 2", "sql"));
 	}
 }
