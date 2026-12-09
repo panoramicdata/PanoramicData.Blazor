@@ -24,6 +24,19 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 	// The documents given, less any with a repeated or missing key, which would end the circuit as the tabs render
 	private IReadOnlyList<PDStudioDocument> _documents = [];
 
+	// @ref targets
+	private ElementReference Scroller
+	{
+		get => _scroller;
+		set => _scroller = value;
+	}
+
+	private ElementReference RenameInput
+	{
+		get => _renameInput;
+		set => _renameInput = value;
+	}
+
 	[Inject] private IJSRuntime JSRuntime { get; set; } = null!;
 
 	[Inject] private ILogger<PDStudioDocumentTabs> Logger { get; set; } = null!;

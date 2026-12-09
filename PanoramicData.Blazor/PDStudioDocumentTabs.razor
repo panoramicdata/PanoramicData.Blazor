@@ -12,7 +12,7 @@
 			<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
 		</button>
 	}
-	<div class="pd-studio-doc-tabs-scroller" role="tablist" aria-label="Documents" @ref="_scroller">
+	<div class="pd-studio-doc-tabs-scroller" role="tablist" aria-label="Documents" @ref="Scroller">
 		@foreach (var document in _documents)
 		{
 			var key = document.Key;
@@ -44,7 +44,7 @@
 				{
 					<input class="pd-studio-doc-tab-rename"
 						   aria-label="@Options.RenameDocumentToolTip"
-						   @ref="_renameInput"
+						   @ref="RenameInput"
 						   @bind="RenameText"
 						   @bind:event="oninput"
 						   @onkeydown="OnRenameKeyDownAsync"

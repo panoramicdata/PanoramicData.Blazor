@@ -179,7 +179,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 	protected override void OnParametersSet()
 	{
 		// First, as everything after it finds documents through it
-		_documents = PDStudioDocumentList.Usable(Documents, Logger);
+		TakeDocuments();
 
 		// A service's state is taken once, when it is given: taking it on every render would let a host re-rendering
 		// after a run replace the studio's own status, such as Cancelled, with the service's.

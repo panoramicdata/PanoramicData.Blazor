@@ -55,9 +55,21 @@ public partial class PDStudioTabsDemo
 
 	private string? ChosenKey { get; set; } = "settings-tickets";
 
-	private PDContextMenu? TabMenu { get; set; }
+	private PDContextMenu? _tabMenu;
+	private PDConfirm? _closeConfirm;
 
-	private PDConfirm? CloseConfirm { get; set; }
+	// @ref targets
+	private PDContextMenu? TabMenu
+	{
+		get => _tabMenu;
+		set => _tabMenu = value;
+	}
+
+	private PDConfirm? CloseConfirm
+	{
+		get => _closeConfirm;
+		set => _closeConfirm = value;
+	}
 
 	private bool ChosenIsUnsaved => _documents.Find(d => d.Key == ChosenKey)?.IsUnsaved == true;
 
@@ -71,46 +83,24 @@ public partial class PDStudioTabsDemo
 		}
 	}
 
-	private static List<PDStudioDocument> CreateDocuments() =>
-	[
-		new("settings-tickets", "Settings.sql")
-		{
-			Folder = "Ticket Summary",
-			ToolTip = "/Library/Ticket Summary/Settings.sql",
-			IconCssClass = "fas fa-file-code",
-			Language = "sql",
-			InitialCode = "-- The same name as the next tab, so each shows its folder\nSELECT Name, SUM(Total) AS Total\nFROM Tickets\nGROUP BY Name"
-		},
-		new("settings-devices", "Settings.sql")
-		{
-			Folder = "Device Summary",
-			ToolTip = "/Library/Device Summary/Settings.sql",
-			IconCssClass = "fas fa-file-code",
-			Language = "sql",
-			InitialCode = "SELECT * FROM Devices"
-		},
-		new("long", "Long Query.sql")
-		{
-			ToolTip = "/Library/Long Query.sql",
-			IconCssClass = "fas fa-file-code",
-			Language = "sql",
-			InitialCode = _longQuery
-		},
-		new("broken", "Broken.ncalc")
-		{
-			ToolTip = "Runs and fails, so its tab shows a red dot",
-			IconCssClass = "fas fa-calculator",
-			Language = "ncalc",
-			InitialCode = "1 +"
-		},
-		new("notes", "Notes")
-		{
-			ToolTip = "Edited in the host's own editor",
-			IconCssClass = "fas fa-sticky-note",
-			Language = "plaintext",
-			UsesCodeEditor = false
-		}
-	];
+	private static List<PDStudioDocument> CreateDocuments()
+	{
+		List<PDStudioDocument> documents =
+		[
+			SqlDocument("settings-tickets", "Settings.sql", "Ticket Summary", "-- The same name as the next tab, so each shows its folder\nSELECT Name, SUM(Total) AS Total\nFROM Tickets\nGROUP BY Name"),
+			SqlDocument("settings-devices", "Settings.sql", "Device Summary", "SELECT * FROM Devices"),
+			SqlDocument("long", "Long Query.sql", null, _longQuery),
+			new("broken", "Broken.ncalc") { ToolTip = "Runs and fails, so its tab shows a red dot", IconCssClass = "fas fa-calculator", Language = "ncalc", InitialCode = "1 +" },
+			new("notes", "Notes") { ToolTip = "Edited in the host's own editor", IconCssClass = "fas fa-sticky-note", Language = "plaintext", UsesCodeEditor = false }
+		];
+		return documents;
+	}
+
+	private static PDStudioDocument SqlDocument(string key, string title, string? folder, string code)
+	{
+		var path = folder is null ? $"/Library/{title}" : $"/Library/{folder}/{title}";
+		return new(key, title) { Folder = folder, ToolTip = path, IconCssClass = "fas fa-file-code", Language = "sql", InitialCode = code };
+	}
 
 	/// <inheritdoc />
 	protected override async Task OnAfterRenderAsync(bool firstRender)

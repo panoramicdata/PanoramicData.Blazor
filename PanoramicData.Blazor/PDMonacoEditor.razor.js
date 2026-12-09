@@ -150,7 +150,10 @@ export function showModel(editorKey, key, value, language) {
 
 	let entry = documents.entries.get(key);
 	if (!entry) {
-		entry = { model: monaco.editor.createModel(value ?? "", language), viewState: null };
+		entry = {
+			model: monaco.editor.createModel(value ?? "", language),
+			viewState: null,
+		};
 		documents.entries.set(key, entry);
 	}
 
@@ -175,13 +178,18 @@ export function closeModel(editorKey, key) {
 }
 
 export function setModelValue(editorKey, key, value) {
-	_documents.get(editorKey)?.entries.get(key)?.model.setValue(value ?? "");
+	_documents
+		.get(editorKey)
+		?.entries.get(key)
+		?.model.setValue(value ?? "");
 }
 
 // LF line endings, as the editor's own value is read
 export function getModelValue(editorKey, key) {
 	const entry = _documents.get(editorKey)?.entries.get(key);
-	return entry ? entry.model.getValue(getMonaco().editor.EndOfLinePreference.LF, true) : null;
+	return entry
+		? entry.model.getValue(getMonaco().editor.EndOfLinePreference.LF, true)
+		: null;
 }
 
 function disposeModels(editorKey) {

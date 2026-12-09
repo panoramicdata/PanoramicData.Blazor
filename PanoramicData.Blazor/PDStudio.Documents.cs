@@ -131,6 +131,8 @@ public partial class PDStudio
 		return null;
 	}
 
+	private void TakeDocuments() => _documents = PDStudioDocumentList.Usable(Documents, Logger);
+
 	// Code and Execute follow the document shown, from the moment it is chosen, and the host's editor tries again for it
 	private void TakeShownDocumentCode()
 	{

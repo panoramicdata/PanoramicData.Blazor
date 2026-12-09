@@ -185,7 +185,8 @@ public partial class PDStudioTests
 		public bool Block { get; set; }
 
 		/// <summary>Holds a run until set, so a test can choose another document while it runs and then let it end.</summary>
-		public TaskCompletionSource? Hold { get; set; }
+		private TaskCompletionSource? _hold;
+		public TaskCompletionSource? Hold { get => _hold; set => _hold = value; }
 
 		public bool IsExecuting { get; set; }
 

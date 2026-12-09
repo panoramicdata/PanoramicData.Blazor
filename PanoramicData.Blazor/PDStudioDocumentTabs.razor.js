@@ -6,9 +6,11 @@ const dragType = "application/x-pd-studio-document";
 
 const tabsOf = (scroller) => [...scroller.querySelectorAll("[data-key]")];
 
-const sameKeys = (first, second) => first.length === second.length && first.every((key, index) => key === second[index]);
+const sameKeys = (first, second) =>
+	first.length === second.length &&
+	first.every((key, index) => key === second[index]);
 
-// A tab counts as hidden on a side when any of it is past that edge
+// The keys hidden before and after what shows; a tab counts as hidden on a side when any of it is past that edge
 function hiddenKeys(scroller) {
 	const before = [];
 	const after = [];
@@ -24,10 +26,13 @@ function hiddenKeys(scroller) {
 		}
 	}
 
-	return { before, after };
+	return [before, after];
 }
 
-const middleClickedTab = (event) => event.button === 1 && event.target instanceof Element ? event.target.closest("[data-key]") : null;
+const middleClickedTab = (event) =>
+	event.button === 1 && event.target instanceof Element
+		? event.target.closest("[data-key]")
+		: null;
 
 // The middle button would otherwise start the browser's autoscroll before its auxclick closes the tab
 function onMouseDown(event) {
@@ -38,7 +43,8 @@ function onMouseDown(event) {
 
 // Firefox starts a drag only once it carries data; a type of its own keeps the key out of text editors
 function onDragStart(event) {
-	const tab = event.target instanceof Element ? event.target.closest("[data-key]") : null;
+	const tab =
+		event.target instanceof Element ? event.target.closest("[data-key]") : null;
 	if (tab && event.dataTransfer) {
 		event.dataTransfer.effectAllowed = "move";
 		event.dataTransfer.setData(dragType, tab.dataset.key ?? "");
@@ -53,14 +59,16 @@ export function observe(scroller, dotNetRef) {
 	const watcher = { before: [], after: [], frame: 0 };
 	const report = () => {
 		watcher.frame = 0;
-		const { before, after } = hiddenKeys(scroller);
+		const [before, after] = hiddenKeys(scroller);
 		if (sameKeys(before, watcher.before) && sameKeys(after, watcher.after)) {
 			return;
 		}
 
 		watcher.before = before;
 		watcher.after = after;
-		dotNetRef.invokeMethodAsync("OnOverflowChanged", before, after).catch(() => { });
+		dotNetRef
+			.invokeMethodAsync("OnOverflowChanged", before, after)
+			.catch(() => {});
 	};
 	const schedule = () => {
 		if (!watcher.frame) {
@@ -73,21 +81,30 @@ export function observe(scroller, dotNetRef) {
 		const tab = middleClickedTab(event);
 		if (tab) {
 			event.preventDefault();
-			dotNetRef.invokeMethodAsync("OnMiddleClickAsync", tab.dataset.key).catch(() => { });
+			dotNetRef
+				.invokeMethodAsync("OnMiddleClickAsync", tab.dataset.key)
+				.catch(() => {});
 		}
 	};
 
-	watcher.resize = new ResizeObserver(schedule);
-	watcher.resize.observe(scroller);
+	if (typeof ResizeObserver !== "undefined") {
+		watcher.resize = new ResizeObserver(schedule);
+		watcher.resize.observe(scroller);
+	}
+
 	watcher.mutations = new MutationObserver(schedule);
-	watcher.mutations.observe(scroller, { childList: true, subtree: true, characterData: true });
+	watcher.mutations.observe(scroller, {
+		childList: true,
+		subtree: true,
+		characterData: true,
+	});
 	scroller.addEventListener("scroll", schedule, { passive: true });
 	scroller.addEventListener("mousedown", onMouseDown);
 	scroller.addEventListener("auxclick", onAuxClick);
 	scroller.addEventListener("dragstart", onDragStart);
 	watcher.stop = () => {
 		cancelAnimationFrame(watcher.frame);
-		watcher.resize.disconnect();
+		watcher.resize?.disconnect();
 		watcher.mutations.disconnect();
 		scroller.removeEventListener("scroll", schedule);
 		scroller.removeEventListener("mousedown", onMouseDown);
@@ -105,12 +122,17 @@ export function scrollBy(scroller, direction) {
 	}
 
 	const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-	scroller.scrollBy({ left: Math.sign(direction) * scroller.clientWidth * 0.8, behavior: smooth ? "smooth" : "auto" });
+	scroller.scrollBy({
+		left: Math.sign(direction) * scroller.clientWidth * 0.8,
+		behavior: smooth ? "smooth" : "auto",
+	});
 }
 
 // Scrolls only the strip, at once, so the page itself never moves
 export function reveal(scroller, key, focus) {
-	const tab = scroller ? tabsOf(scroller).find(candidate => candidate.dataset.key === key) : null;
+	const tab = scroller
+		? tabsOf(scroller).find((candidate) => candidate.dataset.key === key)
+		: null;
 	if (!tab) {
 		return;
 	}

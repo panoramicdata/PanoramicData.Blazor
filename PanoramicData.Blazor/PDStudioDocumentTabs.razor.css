@@ -21,6 +21,7 @@
 
 .pd-studio-doc-tabs {
 	--_pdsd-text: var(--_pds-color, var(--bs-body-color, #212529));
+
 	/* Bootstrap 5.3's theme-aware secondary text, else --bs-secondary, which a 5.1 host's theme may set, as Magic Suite's does */
 	--_pdsd-muted: var(--pd-studio-muted-color, var(--bs-secondary-color, var(--bs-secondary, #6c757d)));
 	--_pdsd-border-color: var(--pd-studio-doc-tab-border-color, var(--_pds-border-color, var(--bs-border-color, rgba(128, 128, 128, 0.35))));
@@ -33,6 +34,7 @@
 	--_pdsd-unsaved-color: var(--pd-studio-doc-tab-unsaved-color, var(--_pdsd-text));
 	--_pdsd-running-color: var(--pd-studio-doc-tab-running-color, var(--_pds-accent, var(--bs-primary, #0d6efd)));
 	--_pdsd-button-hover-bg: var(--pd-studio-doc-tab-button-hover-bg, rgba(128, 128, 128, 0.15));
+
 	user-select: none;
 	flex: 0 0 auto;
 	display: flex;
@@ -90,6 +92,18 @@
 	outline-offset: -2px;
 }
 
+.pd-studio-doc-tab-rename {
+	width: 10rem;
+	height: 1.375rem;
+	padding: 0 0.25rem;
+	font: inherit;
+	color: var(--_pdsd-text);
+	background-color: var(--_pds-panel-bg, var(--bs-body-bg, #fff));
+	border: 1px solid var(--_pdsd-underline-color);
+	border-radius: 0.1875rem;
+	outline: none;
+}
+
 .pd-studio-doc-tab-untitled .pd-studio-doc-tab-title,
 .pd-studio-doc-tab-untitled .pd-studio-doc-tab-rename {
 	font-style: italic;
@@ -102,18 +116,6 @@
 .pd-studio-doc-tab-folder {
 	color: var(--_pdsd-folder-color);
 	font-size: 0.75rem;
-}
-
-.pd-studio-doc-tab-rename {
-	width: 10rem;
-	height: 1.375rem;
-	padding: 0 0.25rem;
-	font: inherit;
-	color: var(--_pdsd-text);
-	background-color: var(--_pds-panel-bg, var(--bs-body-bg, #fff));
-	border: 1px solid var(--_pdsd-underline-color);
-	border-radius: 0.1875rem;
-	outline: none;
 }
 
 /* The close slot keeps its width, so a tab never moves as its × or unsaved dot comes and goes */
@@ -148,17 +150,15 @@
 	cursor: pointer;
 }
 
-.pd-studio-doc-tab-close:hover,
-.pd-studio-doc-tabs-add:hover,
-.pd-studio-doc-tabs-arrow:not(:disabled):hover {
-	background-color: var(--_pdsd-button-hover-bg);
-	color: var(--_pdsd-text);
-}
-
 .pd-studio-doc-tab-close {
 	display: none;
 	width: 1.125rem;
 	height: 1.125rem;
+}
+
+.pd-studio-doc-tab-close:hover {
+	background-color: var(--_pdsd-button-hover-bg);
+	color: var(--_pdsd-text);
 }
 
 .pd-studio-doc-tab:hover .pd-studio-doc-tab-close,
@@ -195,6 +195,12 @@
 .pd-studio-doc-tabs-arrow:disabled {
 	opacity: 0.35;
 	cursor: default;
+}
+
+.pd-studio-doc-tabs-add:hover,
+.pd-studio-doc-tabs-arrow:not(:disabled):hover {
+	background-color: var(--_pdsd-button-hover-bg);
+	color: var(--_pdsd-text);
 }
 
 /* A hidden unsaved tab on this arrow's side */

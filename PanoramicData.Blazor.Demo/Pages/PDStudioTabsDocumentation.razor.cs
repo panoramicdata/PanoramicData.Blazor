@@ -2,7 +2,7 @@ namespace PanoramicData.Blazor.Demo.Pages;
 
 public partial class PDStudioTabsDocumentation
 {
-	private const string _exampleCode = """
+	private string ExampleCode { get; } = """
 		<PDStudio StudioService="@StudioService"
 		          Documents="@_documents"
 		          @bind-ChosenDocumentKey="_chosenKey"
