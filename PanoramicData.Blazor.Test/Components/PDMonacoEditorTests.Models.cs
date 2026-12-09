@@ -33,7 +33,7 @@ public partial class PDMonacoEditorTests
 
 		create.SetVoidResult();
 
-		component.WaitForAssertion(() => ModelArguments("showModel").Should().ContainSingle().Which.Should().Equal("a", "SELECT 1", "sql"));
+		await Eventually.HoldsAsync(() => ModelArguments("showModel").Should().ContainSingle().Which.Should().Equal("a", "SELECT 1", "sql"));
 	}
 
 	/// <summary>Each switch is one call to the browser, which saves, switches and restores together, so nothing jumps.</summary>
@@ -100,7 +100,7 @@ public partial class PDMonacoEditorTests
 
 		create.SetVoidResult();
 
-		component.WaitForAssertion(() => ModelArguments("showModel").Should().ContainSingle().Which.Should().Equal("a", "SELECT 3", "sql"));
+		await Eventually.HoldsAsync(() => ModelArguments("showModel").Should().ContainSingle().Which.Should().Equal("a", "SELECT 3", "sql"));
 		ModelArguments("setModelValue").Should().BeEmpty();
 	}
 
@@ -147,11 +147,11 @@ public partial class PDMonacoEditorTests
 		await component.InvokeAsync(() => component.Instance.UpdateOptions(new EditorUpdateOptions { TabSize = 2 }));
 
 		create.SetVoidResult();
-		component.WaitForAssertion(() => _module.Invocations.Select(i => i.Identifier).Should().Contain("trackEditor"));
+		await Eventually.HoldsAsync(() => _module.Invocations.Select(i => i.Identifier).Should().Contain("trackEditor"));
 		await component.InvokeAsync(() => component.Instance.ShowModelAsync("b", "SELECT 2"));
 		tracking.SetVoidResult();
 
-		component.WaitForAssertion(() => JSInterop.Invocations.Select(i => i.Identifier).Should().Contain(i => i.EndsWith("updateOptions", StringComparison.Ordinal)));
+		await Eventually.HoldsAsync(() => JSInterop.Invocations.Select(i => i.Identifier).Should().Contain(i => i.EndsWith("updateOptions", StringComparison.Ordinal)));
 		ModelArguments("showModel").Select(arguments => arguments[0]).Should().Equal("b");
 		component.Instance.ModelKey.Should().Be("b");
 	}

@@ -184,7 +184,7 @@ public partial class PDStudioDocumentsTests : BunitContext
 
 	/// <summary>Documents given before the browser has created the editor show once it has.</summary>
 	[Fact]
-	public void Documents_given_before_the_editor_exists_show_once_it_does()
+	public async Task Documents_given_before_the_editor_exists_show_once_it_does()
 	{
 		// bUnit finishes creating the editor at once unless the browser's create call is held
 		var create = JSInterop.SetupVoid("blazorMonaco.editor.create", _ => true);
@@ -195,6 +195,6 @@ public partial class PDStudioDocumentsTests : BunitContext
 
 		create.SetVoidResult();
 
-		studio.WaitForAssertion(() => EditorCalls("showModel").Should().ContainSingle().Which.Should().Equal("b", "SELECT 2", "sql"));
+		await Eventually.HoldsAsync(() => EditorCalls("showModel").Should().ContainSingle().Which.Should().Equal("b", "SELECT 2", "sql"));
 	}
 }
