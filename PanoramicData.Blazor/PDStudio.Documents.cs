@@ -18,6 +18,18 @@ public partial class PDStudio
 	// The document whose code _currentCode holds
 	private string? _codeKey;
 
+	// The documents given, less any with a repeated or missing key, which would end the circuit as the tabs render
+	private IReadOnlyList<PDStudioDocument> _documents = [];
+
+	private ErrorBoundary? _editorContentBoundary;
+
+	// The host's editor, which shows the error it last met until another document is chosen
+	private ErrorBoundary? EditorContentBoundary
+	{
+		get => _editorContentBoundary;
+		set => _editorContentBoundary = value;
+	}
+
 	/// <summary>
 	/// Gets or sets the documents shown as tabs above the editor, in order; empty, the studio has no tabs and works as one
 	/// editor, as it always has.
@@ -55,12 +67,12 @@ public partial class PDStudio
 	[Parameter] public EventCallback<PDStudioDocumentCodeChangedEventArgs> DocumentCodeChanged { get; set; }
 
 	/// <summary>Gets whether the studio shows documents as tabs.</summary>
-	public bool UsesDocuments => Documents.Count > 0;
+	public bool UsesDocuments => _documents.Count > 0;
 
 	/// <summary>Gets the key of the document showing: the chosen one, else the first; null without documents.</summary>
 	public string? ShownDocumentKey => ShownDocument?.Key;
 
-	private PDStudioDocument? ShownDocument => FindDocument(ChosenDocumentKey) ?? (Documents.Count > 0 ? Documents[0] : null);
+	private PDStudioDocument? ShownDocument => FindDocument(ChosenDocumentKey) ?? (_documents.Count > 0 ? _documents[0] : null);
 
 	// With documents, the code editor hides while one shows in the host's own editor
 	private bool HidesCodeEditor => UsesDocuments ? ShownDocument is { UsesCodeEditor: false } : EditorContent is not null;
@@ -108,7 +120,7 @@ public partial class PDStudio
 			return null;
 		}
 
-		foreach (var document in Documents)
+		foreach (var document in _documents)
 		{
 			if (document.Key == key)
 			{
@@ -119,13 +131,14 @@ public partial class PDStudio
 		return null;
 	}
 
-	// Code and Execute follow the document shown, from the moment it is chosen
+	// Code and Execute follow the document shown, from the moment it is chosen, and the host's editor tries again for it
 	private void TakeShownDocumentCode()
 	{
 		if (ShownDocumentKey is { } key && key != _codeKey)
 		{
 			_codeKey = key;
 			_currentCode = GetDocumentCode(key) ?? string.Empty;
+			EditorContentBoundary?.Recover();
 		}
 	}
 
@@ -164,7 +177,7 @@ public partial class PDStudio
 			return;
 		}
 
-		var change = PDStudioDocumentSwitch.Between(_modelKey, _modelKeys, Documents, ShownDocument);
+		var change = PDStudioDocumentSwitch.Between(_modelKey, _modelKeys, _documents, ShownDocument);
 		if (change.Show is { } document)
 		{
 			var code = GetDocumentCode(document.Key) ?? string.Empty;

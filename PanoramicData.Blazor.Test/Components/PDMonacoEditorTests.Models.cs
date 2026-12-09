@@ -118,8 +118,8 @@ public partial class PDMonacoEditorTests
 
 		// Bound to both, as a host may be: reading the editor's own text first is what leaves time for a switch
 		var component = Render<PDMonacoEditor>(parameters => parameters
-			.Add(p => p.ModelValueChanged, (PDMonacoModelValue value) => reported.Add(value))
-			.Add(p => p.ValueChanged, (string _) => { }));
+			.Add(p => p.ModelValueChanged, value => reported.Add(value))
+			.Add(p => p.ValueChanged, _ => { }));
 		await EditorCreatedAsync(component);
 		await component.InvokeAsync(() => component.Instance.ShowModelAsync("a", "text of a"));
 		var editor = component.FindComponent<StandaloneCodeEditor>().Instance;
@@ -130,6 +130,55 @@ public partial class PDMonacoEditorTests
 		await changing;
 
 		reported.Should().Equal(new PDMonacoModelValue("a", "text of a"));
+	}
+
+	/// <summary>
+	/// A document shown while the editor is still being set up, after another was asked for before it existed, is the one
+	/// that shows: the older request is never shown after it.
+	/// </summary>
+	[Fact]
+	public async Task A_document_shown_during_set_up_is_not_replaced_by_an_older_request()
+	{
+		var create = JSInterop.SetupVoid("blazorMonaco.editor.create", _ => true);
+		var tracking = _module.SetupVoid("trackEditor", _ => true);
+		// Options asked for before the editor exists are sent after the waiting document, so their update shows set-up has finished
+		var component = Render<PDMonacoEditor>();
+		await component.InvokeAsync(() => component.Instance.ShowModelAsync("a", "SELECT 1"));
+		await component.InvokeAsync(() => component.Instance.UpdateOptions(new EditorUpdateOptions { TabSize = 2 }));
+
+		create.SetVoidResult();
+		component.WaitForAssertion(() => _module.Invocations.Select(i => i.Identifier).Should().Contain("trackEditor"));
+		await component.InvokeAsync(() => component.Instance.ShowModelAsync("b", "SELECT 2"));
+		tracking.SetVoidResult();
+
+		component.WaitForAssertion(() => JSInterop.Invocations.Select(i => i.Identifier).Should().Contain(i => i.EndsWith("updateOptions", StringComparison.Ordinal)));
+		ModelArguments("showModel").Select(arguments => arguments[0]).Should().Equal("b");
+		component.Instance.ModelKey.Should().Be("b");
+	}
+
+	/// <summary>
+	/// A change that arrives while a switch is still on its way to the browser was made in the document that showed, so it
+	/// is reported with that document, not the one being switched to.
+	/// </summary>
+	[Fact]
+	public async Task A_change_arriving_during_a_switch_is_reported_with_the_document_that_showed()
+	{
+		_module.Setup<string?>("getModelValue", i => (string?)i.Arguments[1] == "a").SetResult("text of a");
+		_module.Setup<string?>("getModelValue", i => (string?)i.Arguments[1] == "b").SetResult("text of b");
+		var reported = new List<PDMonacoModelValue>();
+		var component = Render<PDMonacoEditor>(parameters => parameters.Add(p => p.ModelValueChanged, value => reported.Add(value)));
+		await EditorCreatedAsync(component);
+		await component.InvokeAsync(() => component.Instance.ShowModelAsync("a", "text of a"));
+		var switching = _module.SetupVoid("showModel", i => (string?)i.Arguments[1] == "b");
+		var editor = component.FindComponent<StandaloneCodeEditor>().Instance;
+
+		var switched = component.InvokeAsync(() => component.Instance.ShowModelAsync("b", "text of b"));
+		await component.InvokeAsync(() => editor.OnDidChangeModelContent.InvokeAsync(new ModelContentChangedEvent()));
+		switching.SetVoidResult();
+		await switched;
+
+		reported.Should().Equal(new PDMonacoModelValue("a", "text of a"));
+		component.Instance.ModelKey.Should().Be("b");
 	}
 
 	/// <summary>
@@ -147,7 +196,7 @@ public partial class PDMonacoEditorTests
 		_module.SetupVoid("setModelValue", _ => true).SetException(gone);
 		_module.Setup<string?>("getModelValue", _ => true).SetException(gone);
 		var reported = new List<PDMonacoModelValue>();
-		var component = Render<PDMonacoEditor>(parameters => parameters.Add(p => p.ModelValueChanged, (PDMonacoModelValue value) => reported.Add(value)));
+		var component = Render<PDMonacoEditor>(parameters => parameters.Add(p => p.ModelValueChanged, value => reported.Add(value)));
 		await EditorCreatedAsync(component);
 		var editor = component.FindComponent<StandaloneCodeEditor>().Instance;
 
@@ -172,8 +221,8 @@ public partial class PDMonacoEditorTests
 		_module.Setup<string?>("getModelValue", _ => true).SetResult("text of a");
 		JSInterop.Setup<string>("blazorMonaco.editor.model.getValue", _ => true).SetResult("text of a");
 		var component = Render<PDMonacoEditor>(parameters => parameters
-			.Add(p => p.ModelValueChanged, (PDMonacoModelValue _) => throw new InvalidDataException("The host's handler failed."))
-			.Add(p => p.ValueChanged, (string _) => throw new InvalidDataException("The host's handler failed.")));
+			.Add(p => p.ModelValueChanged, _ => throw new InvalidDataException("The host's handler failed."))
+			.Add(p => p.ValueChanged, _ => throw new InvalidDataException("The host's handler failed.")));
 		await EditorCreatedAsync(component);
 		await component.InvokeAsync(() => component.Instance.ShowModelAsync("a", "text of a"));
 		var editor = component.FindComponent<StandaloneCodeEditor>().Instance;
@@ -192,7 +241,7 @@ public partial class PDMonacoEditorTests
 	public async Task A_change_reads_the_text_only_for_the_events_someone_listens_to()
 	{
 		_module.Setup<string?>("getModelValue", _ => true).SetResult("text of a");
-		var component = Render<PDMonacoEditor>(parameters => parameters.Add(p => p.ModelValueChanged, (PDMonacoModelValue _) => { }));
+		var component = Render<PDMonacoEditor>(parameters => parameters.Add(p => p.ModelValueChanged, _ => { }));
 		await EditorCreatedAsync(component);
 		await component.InvokeAsync(() => component.Instance.ShowModelAsync("a", "text of a"));
 		var editor = component.FindComponent<StandaloneCodeEditor>().Instance;

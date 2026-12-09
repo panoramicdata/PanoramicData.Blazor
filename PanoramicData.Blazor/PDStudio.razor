@@ -72,8 +72,7 @@
 										 TextCssClass="@Options.ButtonTextCssClass"
 										 ToolTip="@PlayToolTip"
 										 IsEnabled="@IsPlayEnabled"
-										 Click="OnPlayCancelClick"
-										 ShortcutKey="@_executeShortcut" />
+										 Click="OnPlayCancelClickSafelyAsync" />
 						@if (ExecuteMenuItems is { Count: > 0 })
 						{
 							<PDToolbarDropdown Key="execute-menu"
@@ -82,7 +81,7 @@
 											   ToolTip="@ExecuteMenuToolTipText"
 											   IsEnabled="@IsPlayEnabled"
 											   Items="@ExecuteMenuItems"
-											   Click="ExecuteMenuClick" />
+											   Click="OnExecuteMenuClickAsync" />
 						}
 						@ExecuteGroupContent
 						@if (Options.ShowCancelButton)
@@ -112,7 +111,7 @@
 											 CssClass="@Options.NewButtonCssClass"
 											 Size="@Options.ButtonSize"
 											 TextCssClass="@Options.ButtonTextCssClass"
-											 Click="NewAsync" />
+											 Click="NewSafelyAsync" />
 						}
 						@if (Options.ShowMenu && CurrentExamples.Count > 0)
 						{
@@ -122,7 +121,7 @@
 											   Size="@Options.ButtonSize"
 											   TextCssClass="@Options.ButtonTextCssClass"
 											   Items="@ExampleMenuItems()"
-											   Click="OnExampleClick" />
+											   Click="OnExampleClickSafelyAsync" />
 						}
 						@MenuGroupContent
 					</PDToolbarGroup>
@@ -141,7 +140,7 @@
 
 		@if (UsesDocuments)
 		{
-			<PDStudioDocumentTabs Documents="@Documents"
+			<PDStudioDocumentTabs Documents="@_documents"
 								  ChosenKey="@ShownDocumentKey"
 								  RunningKey="@ExecutingDocumentKey"
 								  ResultBadges="@ResultBadges"
@@ -167,7 +166,7 @@
 							InitializeLanguageAsync="@InitializeLanguageAsync"
 							UpdateCacheAsync="@UpdateMethodCacheAsync" />
 
-			@if (IsShownRunning && !Options.IsEditingEnabledDuringExecution)
+			@if (IsShownDocumentRunning && !Options.IsEditingEnabledDuringExecution)
 			{
 				<div class="pd-studio-editor-overlay">
 					<div class="spinner-border" role="status">
@@ -181,7 +180,7 @@
 		@if (EditorContent is not null)
 		{
 			<div class="pd-studio-editor-content" hidden="@(!HidesCodeEditor)">
-				<ErrorBoundary>@EditorContent</ErrorBoundary>
+				<ErrorBoundary @ref="EditorContentBoundary">@EditorContent</ErrorBoundary>
 			</div>
 		}
 	</div>;

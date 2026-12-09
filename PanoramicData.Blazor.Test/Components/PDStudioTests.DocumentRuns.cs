@@ -283,7 +283,7 @@ public partial class PDStudioTests
 		studio.Render(p => p.Add(x => x.Documents, [_queries[1]]));
 
 		studio.Instance.ExecutingDocumentKey.Should().Be("q");
-		PlayButtonComponent(studio).ToolTip.Should().Be("Query.sql is running");
+		PlayButton(studio).TextContent.Should().Contain("Cancel", "with its document closed, any document can stop the run");
 		Status(studio).Should().StartWith("Query.sql: ");
 		studio.Find(".pd-studio-results-status").HasAttribute("role").Should().BeFalse("there is no document to go to");
 

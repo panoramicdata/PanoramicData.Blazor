@@ -37,14 +37,23 @@ public partial class PDMonacoEditor
 		ArgumentNullException.ThrowIfNull(value);
 		ArgumentNullException.ThrowIfNull(language);
 
-		ModelKey = key;
 		if (!_isEditorInitialised)
 		{
+			ModelKey = key;
 			_pendingModel = (key, value, language);
 			return Task.CompletedTask;
 		}
 
-		return RunOnModuleAsync("showModel", _editorKey, key, value, language);
+		// A request from before the editor existed is overtaken by this one, so it must not show after it
+		_pendingModel = null;
+		return ShowCreatedModelAsync(key, value, language);
+	}
+
+	// The key moves only once the browser has switched: a change arriving meanwhile was made in the document that showed
+	private async Task ShowCreatedModelAsync(string key, string value, string language)
+	{
+		await RunOnModuleAsync("showModel", _editorKey, key, value, language).ConfigureAwait(true);
+		ModelKey = key;
 	}
 
 	/// <summary>Disposes a document's model; the model showing is left alone.</summary>

@@ -54,7 +54,8 @@ public partial class PDStudio
 				return RunningElsewhereToolTipText;
 			}
 
-			return IsPlayCancel ? Options.CancelButtonText : Options.ExecuteButtonToolTip ?? Options.ExecuteButtonText;
+			// The studio handles Ctrl+Enter itself, so the hint is added here rather than by the button's own shortcut
+			return (IsPlayCancel ? Options.CancelButtonText : Options.ExecuteButtonToolTip ?? Options.ExecuteButtonText).AppendShortcut(_executeShortcut);
 		}
 	}
 

@@ -89,8 +89,28 @@
 			document whichever shows. While it runs, its tab's dot pulses, Execute and its menu are greyed on every other
 			document, Ctrl+Enter there does nothing, and the status bar names the running document and goes to it when
 			clicked. When it ends, its tab keeps a dot: green succeeded, red failed, grey stopped, hollow once the document is
-			changed. A document closed while it runs lets the run end; its output goes with it.
+			changed. A document closed while it runs lets the run end, and any other document can stop it meanwhile; its
+			output goes with it.
 		</p>
+	</section>
+
+	<section id="limits">
+		<h2 class="doc-section">Things to Know</h2>
+		<ul>
+			<li>
+				Each change in the code editor reads the whole document from the browser. On Blazor Server the default largest
+				message is 32 KB, so a host that edits larger documents raises <code>MaximumReceiveMessageSize</code>.
+			</li>
+			<li>
+				<code>EditorContent</code> renders inside an error boundary, so a component in it that fails as it renders shows
+				an error in its place and is tried again when another document is chosen. An event handler written in the
+				host's own page belongs to that page, so its failures are the page's to catch.
+			</li>
+			<li>
+				Keys must be unique. A document whose key repeats an earlier one, or has none, is left out and a warning is
+				logged.
+			</li>
+		</ul>
 	</section>
 
 	<section id="styling">

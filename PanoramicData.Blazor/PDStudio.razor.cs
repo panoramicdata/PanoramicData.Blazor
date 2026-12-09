@@ -178,6 +178,9 @@ public partial class PDStudio : PDComponentBase, IDisposable
 	/// <inheritdoc />
 	protected override void OnParametersSet()
 	{
+		// First, as everything after it finds documents through it
+		_documents = PDStudioDocumentList.Usable(Documents, Logger);
+
 		// A service's state is taken once, when it is given: taking it on every render would let a host re-rendering
 		// after a run replace the studio's own status, such as Cancelled, with the service's.
 		if (StudioService != null && !ReferenceEquals(StudioService, _stateTakenFrom))
@@ -345,7 +348,8 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		_reportedExecuting = _isExecuting;
 		if (OnExecutionStateChanged.HasDelegate)
 		{
-			await OnExecutionStateChanged.InvokeAsync(_isExecuting);
+			var isExecuting = _isExecuting;
+			await RunSafelyAsync(() => OnExecutionStateChanged.InvokeAsync(isExecuting), "report the run's state");
 		}
 	}
 
@@ -360,6 +364,16 @@ public partial class PDStudio : PDComponentBase, IDisposable
 			await ResultsRef.UpdateResults(output);
 		}
 	}
+
+	// The toolbar's clicks reach host code (EditorContentCode, ConfirmNewAsync, CodeChanged and the Execute menu), whose
+	// failure is logged rather than allowed to end the circuit
+	private Task OnPlayCancelClickSafelyAsync() => RunSafelyAsync(OnPlayCancelClick, "run the code");
+
+	private Task NewSafelyAsync() => RunSafelyAsync(NewAsync, "start a new document");
+
+	private Task OnExampleClickSafelyAsync(string key) => RunSafelyAsync(() => OnExampleClick(key), "load an example");
+
+	private Task OnExecuteMenuClickAsync(string key) => RunSafelyAsync(() => ExecuteMenuClick.InvokeAsync(key), "handle the Execute menu");
 
 	private async Task OnPlayCancelClick()
 	{

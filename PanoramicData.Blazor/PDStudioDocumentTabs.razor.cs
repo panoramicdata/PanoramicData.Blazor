@@ -21,6 +21,9 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 	private string[] _hiddenBefore = [];
 	private string[] _hiddenAfter = [];
 
+	// The documents given, less any with a repeated or missing key, which would end the circuit as the tabs render
+	private IReadOnlyList<PDStudioDocument> _documents = [];
+
 	[Inject] private IJSRuntime JSRuntime { get; set; } = null!;
 
 	[Inject] private ILogger<PDStudioDocumentTabs> Logger { get; set; } = null!;
@@ -83,6 +86,9 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 		_hiddenAfter = hiddenAfter ?? [];
 		StateHasChanged();
 	}
+
+	/// <inheritdoc />
+	protected override void OnParametersSet() => _documents = PDStudioDocumentList.Usable(Documents, Logger);
 
 	/// <inheritdoc />
 	protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -188,17 +194,17 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 			"ArrowLeft" => index - 1,
 			"ArrowRight" => index + 1,
 			"Home" => 0,
-			"End" => Documents.Count - 1,
+			"End" => _documents.Count - 1,
 			"Enter" or " " => index,
 			_ => -1
 		};
 
-		if (target < 0 || target >= Documents.Count)
+		if (target < 0 || target >= _documents.Count)
 		{
 			return Task.CompletedTask;
 		}
 
-		_focusKey = Documents[target].Key;
+		_focusKey = _documents[target].Key;
 		return ChooseAsync(_focusKey);
 	}
 
@@ -224,7 +230,7 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 
 		_renaming = document.Key;
 		_focusRename = true;
-		RenameText = document.Title;
+		RenameText = document.Title ?? string.Empty;
 	}
 
 	private Task OnRenameKeyDownAsync(KeyboardEventArgs args)
@@ -255,9 +261,9 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 
 	private int IndexOf(string key)
 	{
-		for (var index = 0; index < Documents.Count; index++)
+		for (var index = 0; index < _documents.Count; index++)
 		{
-			if (Documents[index].Key == key)
+			if (_documents[index].Key == key)
 			{
 				return index;
 			}
@@ -292,7 +298,7 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 	// Only while another document has the same title, as the hint is there to tell them apart
 	private string? FolderHintOf(PDStudioDocument document)
 		=> !string.IsNullOrWhiteSpace(document.Folder)
-			&& Documents.Any(other => other.Key != document.Key && string.Equals(other.Title, document.Title, StringComparison.OrdinalIgnoreCase))
+			&& _documents.Any(other => other.Key != document.Key && string.Equals(other.Title, document.Title, StringComparison.OrdinalIgnoreCase))
 				? document.Folder
 				: null;
 
@@ -301,7 +307,7 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 	{
 		if (document.Key == RunningKey)
 		{
-			return ("pd-studio-doc-tab-dot pd-studio-doc-tab-dot-running", string.Format(CultureInfo.InvariantCulture, Options.RunningElsewhereToolTip, document.Title));
+			return ("pd-studio-doc-tab-dot pd-studio-doc-tab-dot-running", PDStudioDocumentList.Format(Options.RunningElsewhereToolTip, document.Title));
 		}
 
 		return (document.Badge ?? ResultBadges.GetValueOrDefault(document.Key)) is { } badge
@@ -318,7 +324,7 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 		}.Where(cssClass => !string.IsNullOrWhiteSpace(cssClass)));
 
 	private string ArrowCssClass(IReadOnlyCollection<string> hidden)
-		=> Documents.Any(document => document.IsUnsaved && hidden.Contains(document.Key))
+		=> _documents.Any(document => document.IsUnsaved && hidden.Contains(document.Key))
 			? "pd-studio-doc-tabs-arrow pd-studio-doc-tabs-arrow-unsaved"
 			: "pd-studio-doc-tabs-arrow";
 

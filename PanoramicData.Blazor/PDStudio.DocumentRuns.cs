@@ -24,10 +24,18 @@ public partial class PDStudio
 
 	private List<PDStudioMessage> ShownMessages => ShownOutput.Messages;
 
-	// Another document is running, so this one can neither run nor stop it
-	private bool IsRunningElsewhere => _isExecuting && UsesDocuments && _runKey != ShownDocumentKey;
+	// A run that is not the shown document's: the status bar follows it
+	private bool IsRunOfAnotherDocument => _isExecuting && UsesDocuments && _runKey != ShownDocumentKey;
 
+	// Another document is running, so this one can neither run nor stop it; once that document has been closed, any
+	// document can stop its run, as there is nowhere else to stop it from
+	private bool IsRunningElsewhere => IsRunOfAnotherDocument && FindDocument(_runKey) is not null;
+
+	// Execute is Cancel, here
 	private bool IsShownRunning => _isExecuting && !IsRunningElsewhere;
+
+	// The busy overlay covers only the document running
+	private bool IsShownDocumentRunning => _isExecuting && !IsRunOfAnotherDocument;
 
 	private string? RunningTitle => FindDocument(_runKey)?.Title ?? _runTitle;
 
@@ -35,14 +43,14 @@ public partial class PDStudio
 	private string RunLanguage => FindDocument(_runKey)?.Language ?? Options.Language;
 
 	private string RunningElsewhereToolTipText
-		=> string.Format(CultureInfo.InvariantCulture, Options.RunningElsewhereToolTip, RunningTitle ?? string.Empty);
+		=> PDStudioDocumentList.Format(Options.RunningElsewhereToolTip, RunningTitle);
 
 	// The status bar follows the run, naming its document while another shows
 	private string ShownStatus
 	{
 		get
 		{
-			if (!IsRunningElsewhere)
+			if (!IsRunOfAnotherDocument)
 			{
 				return ShownOutput.ExecutionStatus;
 			}
@@ -52,7 +60,7 @@ public partial class PDStudio
 	}
 
 	private string? RunningStatusToolTip => IsRunningElsewhere && FindDocument(_runKey)?.Title is { } title
-		? string.Format(CultureInfo.InvariantCulture, Options.GoToRunningDocumentToolTip, title)
+		? PDStudioDocumentList.Format(Options.GoToRunningDocumentToolTip, title)
 		: null;
 
 	// Only while the running document is still there to go to
@@ -101,7 +109,7 @@ public partial class PDStudio
 		return new PDStudioTabBadge
 		{
 			Kind = kind,
-			ToolTip = isChanged ? string.Format(CultureInfo.InvariantCulture, Options.ChangedSinceLastRunToolTip, toolTip) : toolTip,
+			ToolTip = isChanged ? PDStudioDocumentList.Format(Options.ChangedSinceLastRunToolTip, toolTip) : toolTip,
 			CssClass = isChanged ? _hollowDotCssClass : null
 		};
 	}

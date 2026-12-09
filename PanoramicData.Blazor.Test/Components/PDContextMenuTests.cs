@@ -114,6 +114,52 @@ public partial class PDContextMenuTests : BunitContext
 	}
 
 	/// <summary>
+	/// Verifies that ShowAsync, called from a host's own code, never throws: a script failure, the page having gone, a
+	/// failing UpdateState and a call after the menu has gone are passed to ExceptionHandler when one is given, and
+	/// otherwise logged.
+	/// </summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task ShowAsync_never_throws(bool withHandler)
+	{
+		var handled = new List<Exception>();
+		_module.SetupVoid("showMenu", _ => true).SetException(new JSException("popper is not defined"));
+		var failUpdate = false;
+		var component = Render<PDContextMenu>(parameters =>
+		{
+			parameters.Add(p => p.Items, [new MenuItem { Key = "close", Text = "Close" }]);
+			parameters.Add(p => p.UpdateState, _ =>
+			{
+				if (failUpdate)
+				{
+					throw new InvalidDataException("The host's handler failed.");
+				}
+			});
+			if (withHandler)
+			{
+				parameters.Add(p => p.ExceptionHandler, ex => handled.Add(ex));
+			}
+		});
+
+		var showing = async () =>
+		{
+			await component.InvokeAsync(() => component.Instance.ShowAsync(1, 2));
+			failUpdate = true;
+			await component.InvokeAsync(() => component.Instance.ShowAsync(1, 2));
+			await component.Instance.DisposeAsync();
+			await component.InvokeAsync(() => component.Instance.ShowAsync(1, 2));
+		};
+
+		await showing.Should().NotThrowAsync();
+		Renderer.UnhandledException.IsCompleted.Should().BeFalse();
+		if (withHandler)
+		{
+			handled.Select(ex => ex.GetType()).Should().Contain([typeof(JSException), typeof(InvalidDataException)]);
+		}
+	}
+
+	/// <summary>
 	/// Verifies that the left button, a release by default, and a disabled menu all leave the menu hidden.
 	/// </summary>
 	[Fact]

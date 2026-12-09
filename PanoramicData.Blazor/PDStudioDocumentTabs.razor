@@ -13,7 +13,7 @@
 		</button>
 	}
 	<div class="pd-studio-doc-tabs-scroller" role="tablist" aria-label="Documents" @ref="_scroller">
-		@foreach (var document in Documents)
+		@foreach (var document in _documents)
 		{
 			var key = document.Key;
 			<div @key="key"
