@@ -101,6 +101,7 @@ export function disposeEditor(key) {
 	const holder = _ownedEditors.get(key);
 	_ownedEditors.delete(key);
 	if (!holder) {
+		disposeModels(key);
 		return;
 	}
 
@@ -115,6 +116,78 @@ export function disposeEditor(key) {
 	}
 
 	holder.editor?.dispose();
+
+	// After the editor, which would otherwise be left showing a disposed model
+	disposeModels(key);
+}
+
+// Each editor's documents, by the editor's key: the key showing, and each document's model and where it was left
+var _documents = new Map();
+
+function documentsOf(editorKey) {
+	let documents = _documents.get(editorKey);
+	if (!documents) {
+		documents = { currentKey: null, entries: new Map() };
+		_documents.set(editorKey, documents);
+	}
+
+	return documents;
+}
+
+// All in one call, so the browser never paints the document at the place the last one was left
+export function showModel(editorKey, key, value, language) {
+	const editor = _ownedEditors.get(editorKey)?.editor;
+	const monaco = getMonaco();
+	if (!editor || !monaco) {
+		return;
+	}
+
+	const documents = documentsOf(editorKey);
+	const current = documents.entries.get(documents.currentKey);
+	if (current) {
+		current.viewState = editor.saveViewState();
+	}
+
+	let entry = documents.entries.get(key);
+	if (!entry) {
+		entry = { model: monaco.editor.createModel(value ?? "", language), viewState: null };
+		documents.entries.set(key, entry);
+	}
+
+	editor.setModel(entry.model);
+	if (entry.viewState) {
+		editor.restoreViewState(entry.viewState);
+	}
+
+	documents.currentKey = key;
+}
+
+// The model showing is never disposed
+export function closeModel(editorKey, key) {
+	const documents = _documents.get(editorKey);
+	const entry = documents?.entries.get(key);
+	if (!entry || documents.currentKey === key) {
+		return;
+	}
+
+	documents.entries.delete(key);
+	entry.model.dispose();
+}
+
+export function setModelValue(editorKey, key, value) {
+	_documents.get(editorKey)?.entries.get(key)?.model.setValue(value ?? "");
+}
+
+// LF line endings, as the editor's own value is read
+export function getModelValue(editorKey, key) {
+	const entry = _documents.get(editorKey)?.entries.get(key);
+	return entry ? entry.model.getValue(getMonaco().editor.EndOfLinePreference.LF, true) : null;
+}
+
+function disposeModels(editorKey) {
+	const documents = _documents.get(editorKey);
+	_documents.delete(editorKey);
+	documents?.entries.forEach((entry) => entry.model.dispose());
 }
 
 function toKeyId(binding) {

@@ -17,7 +17,7 @@ namespace PanoramicData.Blazor.Test.Components;
 /// JavaScript interop, so these tests pin what the component asks of the editor and what it does with the
 /// answers.
 /// </remarks>
-public class PDMonacoEditorTests : BunitContext
+public partial class PDMonacoEditorTests : BunitContext
 {
 	private const string ModulePath = "./_content/PanoramicData.Blazor/PDMonacoEditor.razor.js";
 
