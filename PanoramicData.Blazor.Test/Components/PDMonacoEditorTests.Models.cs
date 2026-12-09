@@ -31,6 +31,8 @@ public partial class PDMonacoEditorTests
 		ModelCallNames().Should().BeEmpty();
 		component.Instance.ModelKey.Should().Be("a");
 
+		// Released only once made: a release before the call is made does not reach it
+		await Eventually.HoldsAsync(() => JSInterop.Invocations["blazorMonaco.editor.create"].Should().NotBeEmpty());
 		create.SetVoidResult();
 
 		await Eventually.HoldsAsync(() => ModelArguments("showModel").Should().ContainSingle().Which.Should().Equal("a", "SELECT 1", "sql"));
@@ -98,6 +100,8 @@ public partial class PDMonacoEditorTests
 		await component.InvokeAsync(() => component.Instance.ShowModelAsync("a", "SELECT 1"));
 		await component.InvokeAsync(() => component.Instance.SetModelValueAsync("a", "SELECT 3"));
 
+		// Released only once made: a release before the call is made does not reach it
+		await Eventually.HoldsAsync(() => JSInterop.Invocations["blazorMonaco.editor.create"].Should().NotBeEmpty());
 		create.SetVoidResult();
 
 		await Eventually.HoldsAsync(() => ModelArguments("showModel").Should().ContainSingle().Which.Should().Equal("a", "SELECT 3", "sql"));
@@ -146,6 +150,8 @@ public partial class PDMonacoEditorTests
 		await component.InvokeAsync(() => component.Instance.ShowModelAsync("a", "SELECT 1"));
 		await component.InvokeAsync(() => component.Instance.UpdateOptions(new EditorUpdateOptions { TabSize = 2 }));
 
+		// Released only once made: a release before the call is made does not reach it
+		await Eventually.HoldsAsync(() => JSInterop.Invocations["blazorMonaco.editor.create"].Should().NotBeEmpty());
 		create.SetVoidResult();
 		await Eventually.HoldsAsync(() => _module.Invocations.Select(i => i.Identifier).Should().Contain("trackEditor"));
 		await component.InvokeAsync(() => component.Instance.ShowModelAsync("b", "SELECT 2"));

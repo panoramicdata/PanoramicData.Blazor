@@ -193,6 +193,8 @@ public partial class PDStudioDocumentsTests : BunitContext
 		ModelCallNames().Should().BeEmpty();
 		studio.Instance.ShownDocumentKey.Should().Be("b");
 
+		// Released only once made: a release before the call is made does not reach it
+		await Eventually.HoldsAsync(() => JSInterop.Invocations["blazorMonaco.editor.create"].Should().NotBeEmpty());
 		create.SetVoidResult();
 
 		await Eventually.HoldsAsync(() => EditorCalls("showModel").Should().ContainSingle().Which.Should().Equal("b", "SELECT 2", "sql"));
