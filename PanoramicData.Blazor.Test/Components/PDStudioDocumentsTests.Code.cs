@@ -139,6 +139,32 @@ public partial class PDStudioDocumentsTests
 		menus.Should().Equal(new PDStudioDocumentContextMenuEventArgs("a", 5, 6));
 	}
 
+	/// <summary>The studio's refusal reaches the strip: + is disabled with it as its tooltip and nothing asks for a new
+	/// document; without one, + and a double-click on empty strip space both reach the host.</summary>
+	[Fact]
+	public void DocumentAddRefusal_disables_plus_until_it_is_withdrawn()
+	{
+		const string refusal = "You have 2 tabs open. Close one to open another.";
+		var added = 0;
+		var studio = RenderStudio(_two, p => p.Add(x => x.DocumentAddRequested, () => added++).Add(x => x.DocumentAddRefusal, refusal));
+
+		var plus = studio.Find(".pd-studio-doc-tabs-add");
+		plus.HasAttribute("disabled").Should().BeTrue();
+		plus.GetAttribute("aria-disabled").Should().Be("true");
+		plus.GetAttribute("title").Should().Be(refusal);
+		plus.Click();
+		studio.Find(".pd-studio-doc-tabs-space").DoubleClick();
+		added.Should().Be(0);
+
+		studio.Render(p => p.Add(x => x.DocumentAddRefusal, null));
+		studio.Find(".pd-studio-doc-tabs-add").Click();
+		studio.Find(".pd-studio-doc-tabs-space").DoubleClick();
+
+		added.Should().Be(2);
+		studio.Find(".pd-studio-doc-tabs-add").HasAttribute("disabled").Should().BeFalse();
+		studio.Find(".pd-studio-doc-tabs-add").GetAttribute("title").Should().Be("New Tab");
+	}
+
 	/// <summary>Host handlers that throw are logged, and the studio and the circuit carry on.</summary>
 	[Fact]
 	public async Task Host_handlers_that_throw_leave_the_circuit_running()

@@ -68,6 +68,13 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 	/// <summary>Raised when + or a double-click on the strip's empty space asks for a new document; the host decides.</summary>
 	[Parameter] public EventCallback AddRequested { get; set; }
 
+	/// <summary>
+	/// Gets or sets why no document can be added now, such as at the host's own limit: while set, + is disabled with this
+	/// text as its tooltip, and neither it nor a double-click on the strip's empty space raises <see cref="AddRequested"/>.
+	/// Null or blank, the default, changes nothing.
+	/// </summary>
+	[Parameter] public string? AddRefusal { get; set; }
+
 	/// <summary>Raised when an untitled document is renamed in its tab.</summary>
 	[Parameter] public EventCallback<PDStudioDocumentRenamedEventArgs> Renamed { get; set; }
 
@@ -80,6 +87,12 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 	private string RenameText { get; set; } = string.Empty;
 
 	private bool IsOverflowing => _hiddenBefore.Length > 0 || _hiddenAfter.Length > 0;
+
+	private bool IsAddRefused => !string.IsNullOrWhiteSpace(AddRefusal);
+
+	private string AddToolTip => string.IsNullOrWhiteSpace(AddRefusal) ? Options.NewDocumentToolTip : AddRefusal;
+
+	private string? AddAriaDisabled => IsAddRefused ? "true" : null;
 
 	/// <summary>
 	/// Called by the strip's script when the tabs hidden at either end change, so the arrows show while any are hidden, each
@@ -184,7 +197,7 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 
 	private Task CloseAsync(string key) => RaiseAsync(() => CloseRequested.InvokeAsync(key), nameof(CloseRequested));
 
-	private Task AddAsync() => RaiseAsync(() => AddRequested.InvokeAsync(), nameof(AddRequested));
+	private Task AddAsync() => IsAddRefused ? Task.CompletedTask : RaiseAsync(() => AddRequested.InvokeAsync(), nameof(AddRequested));
 
 	/// <summary>
 	/// Called by the strip's script when a tab is middle-clicked, which Blazor has no event for, to ask to close it.

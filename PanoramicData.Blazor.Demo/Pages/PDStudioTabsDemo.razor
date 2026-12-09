@@ -18,10 +18,10 @@
 			<li>Run a tab, then switch tabs while it runs: Execute is greyed on the others, and the status bar names the run and takes you back to it.</li>
 			<li>Run <strong>Broken.ncalc</strong> for a red dot, then edit it: the dot turns hollow.</li>
 			<li>Type in a tab, then close it: the page asks first. Right-click a tab for Close, Close Others and Close All.</li>
-			<li>Double-click an <em>Untitled</em> tab's title to rename it, drag tabs to reorder them, and add tabs until they overflow.</li>
+			<li>Double-click an <em>Untitled</em> tab's title to rename it, drag tabs to reorder them, and add tabs until they overflow. At ten tabs + is greyed, with the reason as its tooltip.</li>
 		</ul>
 
-		@if (_notice is { } notice)
+		@if (AddRefusal is { } notice)
 		{
 			<div class="pd-studio-tabs-demo-notice" role="status">@notice</div>
 		}
@@ -33,6 +33,7 @@
 					  @bind-ChosenDocumentKey="ChosenKey"
 					  @bind-ChosenDocumentKey:after="OnChosenKeyChanged"
 					  DocumentAddRequested="AddDocument"
+					  DocumentAddRefusal="@AddRefusal"
 					  DocumentCloseRequested="CloseDocumentAsync"
 					  DocumentRenamed="RenameDocument"
 					  DocumentMoved="MoveDocument"

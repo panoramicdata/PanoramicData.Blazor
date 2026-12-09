@@ -51,6 +51,13 @@ public partial class PDStudio
 	/// <summary>Raised when + or a double-click on the strip's empty space asks for a new document; the host decides.</summary>
 	[Parameter] public EventCallback DocumentAddRequested { get; set; }
 
+	/// <summary>
+	/// Gets or sets why no document can be added now, such as at the host's own limit on tabs: while set, the strip's + is
+	/// disabled with this text as its tooltip, and neither it nor a double-click on the strip's empty space raises
+	/// <see cref="DocumentAddRequested"/>. Null or blank, the default, changes nothing.
+	/// </summary>
+	[Parameter] public string? DocumentAddRefusal { get; set; }
+
 	/// <summary>Raised when an untitled document is renamed in its tab.</summary>
 	[Parameter] public EventCallback<PDStudioDocumentRenamedEventArgs> DocumentRenamed { get; set; }
 

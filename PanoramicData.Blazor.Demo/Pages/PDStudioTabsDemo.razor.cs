@@ -31,7 +31,6 @@ public partial class PDStudioTabsDemo
 	private List<PDStudioDocument> _documents = CreateDocuments();
 	private int _untitledCount;
 	private string _notes = "Notes are written in the host's own editor, shown through EditorContent.\nChange them and this tab shows the unsaved dot.";
-	private string? _notice;
 	private string? _tabMenuKey;
 
 	[Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
@@ -72,6 +71,10 @@ public partial class PDStudioTabsDemo
 	}
 
 	private bool ChosenIsUnsaved => _documents.Find(d => d.Key == ChosenKey)?.IsUnsaved == true;
+
+	// The host's own limit, given to the studio so + is greyed with the reason while it holds
+	private string? AddRefusal
+		=> _documents.Count >= _maxDocuments ? $"You have {_maxDocuments} tabs open. Close one to open another." : null;
 
 	private string Notes
 	{
@@ -186,17 +189,15 @@ public partial class PDStudioTabsDemo
 		}
 	}
 
-	// The host's own limit: the library only asks
+	// The host still checks its own limit: the strip's refusal only greys +
 	private void AddDocument()
 	{
-		if (_documents.Count >= _maxDocuments)
+		if (AddRefusal is not null)
 		{
-			_notice = $"You have {_maxDocuments} tabs open. Close one to open another.";
 			AddEvent("DocumentAddRequested", "Refused: the demo's limit is reached");
 			return;
 		}
 
-		_notice = null;
 		_untitledCount++;
 		var key = $"untitled-{_untitledCount}";
 		_documents = [.. _documents, new PDStudioDocument(key, $"Untitled {_untitledCount}")
@@ -223,7 +224,6 @@ public partial class PDStudioTabsDemo
 
 		var chosenIndex = _documents.FindIndex(d => d.Key == ChosenKey);
 		_documents = [.. _documents.Where(d => !keys.Contains(d.Key))];
-		_notice = null;
 		AddEvent("DocumentCloseRequested", string.Join(", ", closing.Select(d => d.Title)) + " closed");
 		if (_documents.Count == 0)
 		{
