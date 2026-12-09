@@ -1,0 +1,100 @@
+@namespace PanoramicData.Blazor
+
+<div class="@StripCssClass">
+	@if (IsOverflowing)
+	{
+		<button type="button"
+				class="@ArrowCssClass(_hiddenBefore)"
+				title="@Options.ScrollDocumentsBackToolTip"
+				aria-label="@Options.ScrollDocumentsBackToolTip"
+				disabled="@(_hiddenBefore.Length == 0)"
+				@onclick="() => ScrollAsync(-1)">
+			<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
+		</button>
+	}
+	<div class="pd-studio-doc-tabs-scroller" role="tablist" aria-label="Documents" @ref="_scroller">
+		@foreach (var document in Documents)
+		{
+			var key = document.Key;
+			<div @key="key"
+				 class="@TabCssClass(document)"
+				 role="tab"
+				 data-key="@key"
+				 aria-selected="@AriaSelected(document)"
+				 tabindex="@(IsChosen(document) ? 0 : -1)"
+				 title="@TabToolTip(document)"
+				 draggable="@(_renaming == key ? "false" : "true")"
+				 @onclick="() => ChooseAsync(key)"
+				 @oncontextmenu="args => OnContextMenuAsync(args, key)"
+				 @oncontextmenu:preventDefault="ContextMenu.HasDelegate"
+				 @onkeydown="args => OnKeyDownAsync(args, key)"
+				 @ondragstart="() => StartDrag(key)"
+				 @ondragover:preventDefault
+				 @ondrop="() => DropAsync(key)"
+				 @ondragend="EndDrag">
+				@if (DotOf(document) is { } dot)
+				{
+					<span class="@dot.CssClass" title="@dot.ToolTip"></span>
+				}
+				@if (!string.IsNullOrWhiteSpace(document.IconCssClass))
+				{
+					<i class="pd-studio-doc-tab-icon @document.IconCssClass" aria-hidden="true"></i>
+				}
+				@if (_renaming == key)
+				{
+					<input class="pd-studio-doc-tab-rename"
+						   aria-label="@Options.RenameDocumentToolTip"
+						   @ref="_renameInput"
+						   @bind="RenameText"
+						   @bind:event="oninput"
+						   @onkeydown="OnRenameKeyDownAsync"
+						   @onkeydown:stopPropagation
+						   @onblur="FinishRenameAsync"
+						   @onclick:stopPropagation />
+				}
+				else
+				{
+					<span class="pd-studio-doc-tab-title" @ondblclick="() => StartRename(document)">@document.Title</span>
+				}
+				@if (FolderHintOf(document) is { } folder)
+				{
+					<span class="pd-studio-doc-tab-folder">@folder</span>
+				}
+				<span class="pd-studio-doc-tab-close-slot">
+					@if (document.IsUnsaved)
+					{
+						<span class="pd-studio-doc-tab-unsaved-dot" aria-hidden="true"></span>
+					}
+					<button type="button"
+							class="pd-studio-doc-tab-close"
+							tabindex="-1"
+							title="@Options.CloseDocumentToolTip"
+							aria-label="@CloseLabel(document)"
+							@onclick="() => CloseAsync(key)"
+							@onclick:stopPropagation>
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+					</button>
+				</span>
+			</div>
+		}
+	</div>
+	@if (IsOverflowing)
+	{
+		<button type="button"
+				class="@ArrowCssClass(_hiddenAfter)"
+				title="@Options.ScrollDocumentsForwardToolTip"
+				aria-label="@Options.ScrollDocumentsForwardToolTip"
+				disabled="@(_hiddenAfter.Length == 0)"
+				@onclick="() => ScrollAsync(1)">
+			<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+		</button>
+	}
+	<button type="button"
+			class="pd-studio-doc-tabs-add"
+			title="@Options.NewDocumentToolTip"
+			aria-label="@Options.NewDocumentToolTip"
+			@onclick="AddAsync">
+		<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+	</button>
+	<div class="pd-studio-doc-tabs-space" @ondblclick="AddAsync"></div>
+</div>

@@ -1,0 +1,355 @@
+namespace PanoramicData.Blazor;
+
+/// <summary>
+/// The strip of a <see cref="PDStudio"/>'s documents: one tab each, raising an event for every gesture; the host decides
+/// what each does.
+/// </summary>
+public partial class PDStudioDocumentTabs : IAsyncDisposable
+{
+	private const string ModulePath = "./_content/PanoramicData.Blazor/PDStudioDocumentTabs.razor.js";
+
+	private ElementReference _scroller;
+	private ElementReference _renameInput;
+	private IJSObjectReference? _module;
+	private DotNetObjectReference<PDStudioDocumentTabs>? _reference;
+	private string? _revealedKey;
+	private string? _focusKey;
+	private bool _focusRename;
+	private bool _disposed;
+	private string? _dragging;
+	private string? _renaming;
+	private string[] _hiddenBefore = [];
+	private string[] _hiddenAfter = [];
+
+	[Inject] private IJSRuntime JSRuntime { get; set; } = null!;
+
+	[Inject] private ILogger<PDStudioDocumentTabs> Logger { get; set; } = null!;
+
+	/// <summary>Gets or sets the documents, in the order their tabs show.</summary>
+	[Parameter] public IReadOnlyList<PDStudioDocument> Documents { get; set; } = [];
+
+	/// <summary>Gets or sets the key of the chosen document.</summary>
+	[Parameter] public string? ChosenKey { get; set; }
+
+	/// <summary>Gets or sets the key of the document running, whose dot pulses; null when none runs.</summary>
+	[Parameter] public string? RunningKey { get; set; }
+
+	/// <summary>Gets or sets each document's last run's dot, by key, shown unless the document has its own Badge.</summary>
+	[Parameter] public IReadOnlyDictionary<string, PDStudioTabBadge> ResultBadges { get; set; } = new Dictionary<string, PDStudioTabBadge>();
+
+	/// <summary>Gets or sets the studio's options, for the strip's texts.</summary>
+	[Parameter] public PDStudioOptions Options { get; set; } = new();
+
+	/// <summary>Gets or sets classes added to the strip.</summary>
+	[Parameter] public string? CssClass { get; set; }
+
+	/// <summary>Raised with a document's key when its tab is clicked or chosen from the keyboard.</summary>
+	[Parameter] public EventCallback<string> Chosen { get; set; }
+
+	/// <summary>Raised with a document's key when its × or a middle-click asks to close it; the host decides.</summary>
+	[Parameter] public EventCallback<string> CloseRequested { get; set; }
+
+	/// <summary>Raised when + or a double-click on the strip's empty space asks for a new document; the host decides.</summary>
+	[Parameter] public EventCallback AddRequested { get; set; }
+
+	/// <summary>Raised when an untitled document is renamed in its tab.</summary>
+	[Parameter] public EventCallback<PDStudioDocumentRenamedEventArgs> Renamed { get; set; }
+
+	/// <summary>Raised when a document is dragged onto another's place.</summary>
+	[Parameter] public EventCallback<PDStudioDocumentMovedEventArgs> Moved { get; set; }
+
+	/// <summary>Raised when a tab is right-clicked; while bound, the browser's own menu does not show.</summary>
+	[Parameter] public EventCallback<PDStudioDocumentContextMenuEventArgs> ContextMenu { get; set; }
+
+	private string RenameText { get; set; } = string.Empty;
+
+	private bool IsOverflowing => _hiddenBefore.Length > 0 || _hiddenAfter.Length > 0;
+
+	/// <summary>
+	/// Called by the strip's script when the tabs hidden at either end change, so the arrows show while any are hidden, each
+	/// with a dot while a hidden unsaved document is on its side.
+	/// </summary>
+	/// <param name="hiddenBefore">The keys of the tabs out of sight before the visible ones.</param>
+	/// <param name="hiddenAfter">The keys of the tabs out of sight after them.</param>
+	[JSInvokable]
+	public void OnOverflowChanged(string[] hiddenBefore, string[] hiddenAfter)
+	{
+		if (_disposed)
+		{
+			return;
+		}
+
+		_hiddenBefore = hiddenBefore ?? [];
+		_hiddenAfter = hiddenAfter ?? [];
+		StateHasChanged();
+	}
+
+	/// <inheritdoc />
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender)
+		{
+			await ObserveAsync().ConfigureAwait(true);
+		}
+
+		// Focus follows only the tab the keyboard asked for, once the host has chosen it
+		if (ChosenKey is { } key && key != _revealedKey)
+		{
+			var focus = key == _focusKey;
+			_revealedKey = key;
+			_focusKey = null;
+			await RunOnModuleAsync("reveal", "show the chosen tab", _scroller, key, focus).ConfigureAwait(true);
+		}
+
+		if (_focusRename)
+		{
+			_focusRename = false;
+			await RunOnModuleAsync("edit", "start renaming", _renameInput).ConfigureAwait(true);
+		}
+	}
+
+	private async Task ObserveAsync()
+	{
+		try
+		{
+			_module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", ModulePath).ConfigureAwait(true);
+			_reference = DotNetObjectReference.Create(this);
+			await _module.InvokeVoidAsync("observe", _scroller, _reference).ConfigureAwait(true);
+		}
+		catch (JSDisconnectedException)
+		{
+			// The page has gone
+		}
+		catch (Exception ex)
+		{
+			// Thrown from after a render it would end the circuit; the strip then only lacks its arrows
+			Logger.LogWarning(ex, "PDStudioDocumentTabs could not watch its tabs for overflow");
+		}
+	}
+
+	private async Task RunOnModuleAsync(string identifier, string what, params object?[] args)
+	{
+		if (_module is not { } module)
+		{
+			return;
+		}
+
+		try
+		{
+			await module.InvokeVoidAsync(identifier, args).ConfigureAwait(true);
+		}
+		catch (JSDisconnectedException)
+		{
+			// The page has gone
+		}
+		catch (Exception ex)
+		{
+			Logger.LogWarning(ex, "PDStudioDocumentTabs could not {What}", what);
+		}
+	}
+
+	// A host's handler failing must not end the circuit: it is logged and the strip carries on
+	private async Task RaiseAsync(Func<Task> callback, string what)
+	{
+		try
+		{
+			await callback().ConfigureAwait(true);
+		}
+		catch (Exception ex)
+		{
+			Logger.LogError(ex, "PDStudioDocumentTabs' {What} handler failed", what);
+		}
+	}
+
+	private Task ChooseAsync(string key) => RaiseAsync(() => Chosen.InvokeAsync(key), nameof(Chosen));
+
+	private Task CloseAsync(string key) => RaiseAsync(() => CloseRequested.InvokeAsync(key), nameof(CloseRequested));
+
+	private Task AddAsync() => RaiseAsync(() => AddRequested.InvokeAsync(), nameof(AddRequested));
+
+	/// <summary>
+	/// Called by the strip's script when a tab is middle-clicked, which Blazor has no event for, to ask to close it.
+	/// </summary>
+	/// <param name="key">The key of the middle-clicked tab's document.</param>
+	[JSInvokable]
+	public Task OnMiddleClickAsync(string key) => _disposed ? Task.CompletedTask : CloseAsync(key);
+
+	private Task OnContextMenuAsync(MouseEventArgs args, string key)
+		=> RaiseAsync(() => ContextMenu.InvokeAsync(new PDStudioDocumentContextMenuEventArgs(key, args.ClientX, args.ClientY)), nameof(ContextMenu));
+
+	private Task ScrollAsync(int direction) => RunOnModuleAsync("scrollBy", "scroll the tabs", _scroller, direction);
+
+	// Arrow keys, Home and End choose another tab, and focus follows it
+	private Task OnKeyDownAsync(KeyboardEventArgs args, string key)
+	{
+		var index = IndexOf(key);
+		var target = args.Key switch
+		{
+			"ArrowLeft" => index - 1,
+			"ArrowRight" => index + 1,
+			"Home" => 0,
+			"End" => Documents.Count - 1,
+			"Enter" or " " => index,
+			_ => -1
+		};
+
+		if (target < 0 || target >= Documents.Count)
+		{
+			return Task.CompletedTask;
+		}
+
+		_focusKey = Documents[target].Key;
+		return ChooseAsync(_focusKey);
+	}
+
+	private void StartDrag(string key) => _dragging = key;
+
+	private void EndDrag() => _dragging = null;
+
+	private Task DropAsync(string key)
+	{
+		var dragging = _dragging;
+		_dragging = null;
+		return dragging is null || dragging == key
+			? Task.CompletedTask
+			: RaiseAsync(() => Moved.InvokeAsync(new PDStudioDocumentMovedEventArgs(dragging, IndexOf(key))), nameof(Moved));
+	}
+
+	private void StartRename(PDStudioDocument document)
+	{
+		if (!document.IsUntitled)
+		{
+			return;
+		}
+
+		_renaming = document.Key;
+		_focusRename = true;
+		RenameText = document.Title;
+	}
+
+	private Task OnRenameKeyDownAsync(KeyboardEventArgs args)
+	{
+		if (args.Key == "Escape")
+		{
+			_renaming = null;
+			return Task.CompletedTask;
+		}
+
+		return args.Key == "Enter" ? FinishRenameAsync() : Task.CompletedTask;
+	}
+
+	// Enter and leaving the box both keep the name; a blank one changes nothing
+	private Task FinishRenameAsync()
+	{
+		if (_renaming is not { } key)
+		{
+			return Task.CompletedTask;
+		}
+
+		_renaming = null;
+		var title = RenameText.Trim();
+		return title.Length == 0
+			? Task.CompletedTask
+			: RaiseAsync(() => Renamed.InvokeAsync(new PDStudioDocumentRenamedEventArgs(key, title)), nameof(Renamed));
+	}
+
+	private int IndexOf(string key)
+	{
+		for (var index = 0; index < Documents.Count; index++)
+		{
+			if (Documents[index].Key == key)
+			{
+				return index;
+			}
+		}
+
+		return -1;
+	}
+
+	private bool IsChosen(PDStudioDocument document) => document.Key == ChosenKey;
+
+	private string AriaSelected(PDStudioDocument document) => IsChosen(document) ? "true" : "false";
+
+	private string TabCssClass(PDStudioDocument document)
+		=> string.Join(' ', new[]
+		{
+			"pd-studio-doc-tab",
+			IsChosen(document) ? "active" : null,
+			document.IsUntitled ? "pd-studio-doc-tab-untitled" : null,
+			document.IsUnsaved ? "pd-studio-doc-tab-unsaved" : null
+		}.Where(cssClass => cssClass is not null));
+
+	private string TabToolTip(PDStudioDocument document)
+		=> string.Join('\n', new[]
+		{
+			document.ToolTip ?? document.Title,
+			document.IsUnsaved ? Options.UnsavedDocumentToolTip : null,
+			document.IsUntitled ? Options.RenameDocumentToolTip : null
+		}.Where(line => !string.IsNullOrWhiteSpace(line)));
+
+	private string CloseLabel(PDStudioDocument document) => $"{Options.CloseDocumentToolTip} {document.Title}";
+
+	// Only while another document has the same title, as the hint is there to tell them apart
+	private string? FolderHintOf(PDStudioDocument document)
+		=> !string.IsNullOrWhiteSpace(document.Folder)
+			&& Documents.Any(other => other.Key != document.Key && string.Equals(other.Title, document.Title, StringComparison.OrdinalIgnoreCase))
+				? document.Folder
+				: null;
+
+	// The running pulse first, then the host's own dot, then the last run's
+	private (string CssClass, string? ToolTip)? DotOf(PDStudioDocument document)
+	{
+		if (document.Key == RunningKey)
+		{
+			return ("pd-studio-doc-tab-dot pd-studio-doc-tab-dot-running", string.Format(CultureInfo.InvariantCulture, Options.RunningElsewhereToolTip, document.Title));
+		}
+
+		return (document.Badge ?? ResultBadges.GetValueOrDefault(document.Key)) is { } badge
+			? (DotCssClass(badge), badge.ToolTip)
+			: null;
+	}
+
+	private static string DotCssClass(PDStudioTabBadge badge)
+		=> string.Join(' ', new[]
+		{
+			"pd-studio-doc-tab-dot",
+			badge.Kind == PDStudioTabBadgeKind.Neutral ? null : $"pd-studio-doc-tab-dot-{badge.Kind.ToString().ToLowerInvariant()}",
+			badge.CssClass
+		}.Where(cssClass => !string.IsNullOrWhiteSpace(cssClass)));
+
+	private string ArrowCssClass(IReadOnlyCollection<string> hidden)
+		=> Documents.Any(document => document.IsUnsaved && hidden.Contains(document.Key))
+			? "pd-studio-doc-tabs-arrow pd-studio-doc-tabs-arrow-unsaved"
+			: "pd-studio-doc-tabs-arrow";
+
+	private string StripCssClass => string.Join(' ', new[]
+	{
+		"pd-studio-doc-tabs",
+		IsOverflowing ? "pd-studio-doc-tabs-overflowing" : null,
+		CssClass
+	}.Where(cssClass => !string.IsNullOrWhiteSpace(cssClass)));
+
+	/// <inheritdoc />
+	public async ValueTask DisposeAsync()
+	{
+		GC.SuppressFinalize(this);
+		_disposed = true;
+		await RunOnModuleAsync("dispose", "stop watching its tabs", _scroller).ConfigureAwait(false);
+		_reference?.Dispose();
+		if (_module is { } module)
+		{
+			try
+			{
+				await module.DisposeAsync().ConfigureAwait(false);
+			}
+			catch (JSDisconnectedException)
+			{
+				// The page has gone, and the module with it
+			}
+			catch (Exception ex)
+			{
+				Logger.LogDebug(ex, "PDStudioDocumentTabs could not release its script");
+			}
+		}
+	}
+}
