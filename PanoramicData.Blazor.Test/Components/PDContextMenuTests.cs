@@ -83,6 +83,37 @@ public partial class PDContextMenuTests : BunitContext
 	}
 
 	/// <summary>
+	/// Verifies that ShowAsync shows the menu at a given point as a right-click there would, raising UpdateState first
+	/// with the element under that point; cancelling there, or a disabled menu, leaves it hidden.
+	/// </summary>
+	[Fact]
+	public async Task ShowAsync_shows_the_menu_at_a_point_unless_cancelled_or_disabled()
+	{
+		var element = new ElementInfo { Tag = "DIV", Id = "tab" };
+		_commonModule.Setup<ElementInfo>("getElementAtPoint", 40d, 12d).SetResult(element);
+		var cancel = false;
+		MenuItemsEventArgs? raised = null;
+		var component = RenderMenu(null, updateState: args =>
+		{
+			raised = args;
+			args.Cancel = cancel;
+		});
+
+		await component.InvokeAsync(() => component.Instance.ShowAsync(40, 12));
+
+		raised!.SourceElement.Should().BeSameAs(element);
+		_module.VerifyInvoke("showMenu").Arguments.Should().Equal(component.Instance.Id, 40d, 12d);
+
+		cancel = true;
+		await component.InvokeAsync(() => component.Instance.ShowAsync(40, 12));
+		component.Render(parameters => parameters.Add(p => p.Enabled, false));
+		cancel = false;
+		await component.InvokeAsync(() => component.Instance.ShowAsync(40, 12));
+
+		_module.Invocations["showMenu"].Should().ContainSingle();
+	}
+
+	/// <summary>
 	/// Verifies that the left button, a release by default, and a disabled menu all leave the menu hidden.
 	/// </summary>
 	[Fact]

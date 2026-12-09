@@ -14,7 +14,8 @@
    --pd-studio-split-panel-border  around the editor and tabs panels, as a border such as 1px solid grey (none)
    --pd-studio-split-panel-radius  the editor and tabs panels' corners (0)
    --pd-studio-overlay-bg       the busy overlay over the editor
-   --pd-studio-muted-color      timestamps, unselected tabs, debug messages (--bs-secondary)
+   --pd-studio-muted-color      timestamps, unselected tabs, debug messages (--bs-secondary-color, the theme-aware
+                                Bootstrap 5.3 one, else --bs-secondary)
    --pd-studio-accent           the selected tab           (--accent, then --bs-primary)
    --pd-studio-tab-color        unselected tab text        (--pd-studio-muted-color)
    --pd-studio-tab-active-color selected tab text          (--pd-studio-accent)
@@ -50,7 +51,7 @@
 	--_pds-split-panel-border: var(--pd-studio-split-panel-border, none);
 	--_pds-split-panel-radius: var(--pd-studio-split-panel-radius, 0);
 	--_pds-overlay-bg: var(--pd-studio-overlay-bg, rgba(128, 128, 128, 0.35));
-	--_pds-muted-color: var(--pd-studio-muted-color, var(--bs-secondary, #6c757d));
+	--_pds-muted-color: var(--pd-studio-muted-color, var(--bs-secondary-color, var(--bs-secondary, #6c757d)));
 	--_pds-accent: var(--pd-studio-accent, var(--accent, var(--bs-primary, #0d6efd)));
 	--_pds-tab-color: var(--pd-studio-tab-color, var(--_pds-muted-color));
 	--_pds-tab-active-color: var(--pd-studio-tab-active-color, var(--_pds-accent));

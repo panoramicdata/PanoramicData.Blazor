@@ -1,0 +1,76 @@
+@page "/pdstudio-tabs"
+@using System.Globalization
+
+<h1>PDStudio Tabs</h1>
+
+<DemoSourceView SourceFiles="Pages/PDStudioTabsDemo.razor, Pages/PDStudioTabsDemo.razor.cs, Services/DemoStudioService.cs">
+	<DocumentationContent>
+		<PDStudioTabsDocumentation />
+	</DocumentationContent>
+	<ChildContent>
+		<p>
+			Give PDStudio a list of documents and it shows them as tabs above the editor. The page owns the list and
+			decides what each gesture does; PDStudio shows the chosen document, keeps each one's code, cursor and scroll,
+			and keeps each one's results and messages.
+		</p>
+		<ul class="pd-studio-tabs-demo-tries">
+			<li>Scroll <strong>Long Query.sql</strong> and put the cursor somewhere, switch away and back: it is where you left it.</li>
+			<li>Run a tab, then switch tabs while it runs: Execute is greyed on the others, and the status bar names the run and takes you back to it.</li>
+			<li>Run <strong>Broken.ncalc</strong> for a red dot, then edit it: the dot turns hollow.</li>
+			<li>Type in a tab, then close it: the page asks first. Right-click a tab for Close, Close Others and Close All.</li>
+			<li>Double-click an <em>Untitled</em> tab's title to rename it, drag tabs to reorder them, and add tabs until they overflow.</li>
+		</ul>
+
+		@if (_notice is { } notice)
+		{
+			<div class="pd-studio-tabs-demo-notice" role="status">@notice</div>
+		}
+
+		<div class="pd-studio-tabs-demo-container">
+			<PDStudio StudioService="@StudioService"
+					  Options="@StudioOptions"
+					  Documents="@_documents"
+					  @bind-ChosenDocumentKey="ChosenKey"
+					  @bind-ChosenDocumentKey:after="OnChosenKeyChanged"
+					  DocumentAddRequested="AddDocument"
+					  DocumentCloseRequested="CloseDocumentAsync"
+					  DocumentRenamed="RenameDocument"
+					  DocumentMoved="MoveDocument"
+					  DocumentContextMenu="ShowTabMenuAsync"
+					  DocumentCodeChanged="OnDocumentCodeChanged"
+					  EditorContent="@NotesEditor"
+					  EditorContentCode="@(() => Notes)"
+					  RegisterLanguages="RegisterLanguages">
+				<ToolbarStartContent>
+					<PDToolbarButton Key="save"
+									 ItemCssClass="ms-1"
+									 Text="Save"
+									 IconCssClass="fas fa-save"
+									 Size="@StudioOptions.ButtonSize"
+									 ToolTip="Save the chosen tab (the demo keeps it in memory)"
+									 IsEnabled="@ChosenIsUnsaved"
+									 Click="SaveChosen" />
+				</ToolbarStartContent>
+			</PDStudio>
+		</div>
+
+		<PDContextMenu @ref="TabMenu" Items="@_tabMenuItems" ItemClick="OnTabMenuClickAsync" />
+		<PDConfirm @ref="CloseConfirm" Title="Unsaved Changes" YesText="Close" NoText="Cancel" />
+
+		<h2 class="pd-studio-tabs-demo-heading">Recent Events</h2>
+		<ul class="pd-studio-tabs-demo-events">
+			@foreach (var item in Enumerable.Reverse(_events))
+			{
+				<li>
+					<span class="pd-studio-tabs-demo-event-time">@item.Time.ToString("HH:mm:ss", CultureInfo.InvariantCulture)</span>
+					<strong>@item.Name</strong>: @item.Description
+				</li>
+			}
+		</ul>
+	</ChildContent>
+</DemoSourceView>
+
+@code {
+	// The host's own editor, shown for the Notes document in the code editor's place
+	private RenderFragment NotesEditor => @<textarea class="form-control pd-studio-tabs-demo-notes" aria-label="Notes" @bind="Notes" @bind:event="oninput"></textarea>;
+}

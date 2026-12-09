@@ -1,0 +1,55 @@
+.pd-studio-tabs-demo-container {
+	height: 70vh;
+	min-height: 500px;
+	border: 1px solid var(--bs-border-color);
+	border-radius: 0.375rem;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+.pd-studio-tabs-demo-container ::deep .pd-studio {
+	flex: 1;
+	min-height: 0;
+}
+
+.pd-studio-tabs-demo-tries {
+	margin-bottom: 1rem;
+}
+
+.pd-studio-tabs-demo-notice {
+	margin-bottom: 0.75rem;
+	padding: 0.5rem 0.75rem;
+	border-radius: 0.375rem;
+	background-color: var(--bs-warning-bg-subtle, #fff3cd);
+	color: var(--bs-warning-text-emphasis, #664d03);
+}
+
+.pd-studio-tabs-demo-notes {
+	flex: 1;
+	min-height: 0;
+	border: none;
+	border-radius: 0;
+	resize: none;
+	font-family: Consolas, "Cascadia Mono", monospace;
+}
+
+.pd-studio-tabs-demo-heading {
+	margin-top: 1.5rem;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.pd-studio-tabs-demo-events {
+	max-height: 14rem;
+	overflow-y: auto;
+	padding-left: 0;
+	list-style: none;
+	font-size: 0.875rem;
+}
+
+.pd-studio-tabs-demo-event-time {
+	margin-right: 0.5rem;
+	color: var(--bs-secondary-color, #6c757d);
+	font-variant-numeric: tabular-nums;
+}

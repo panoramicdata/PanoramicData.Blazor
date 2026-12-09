@@ -7,12 +7,12 @@
    --pd-studio-doc-tab-font-size        the tabs' text                    (0.8125rem)
    --pd-studio-doc-tab-bg               the strip's background            (transparent)
    --pd-studio-doc-tab-border-color     the line under the strip          (--pd-studio-border-color)
-   --pd-studio-doc-tab-color            a tab's title                     (--pd-studio-tab-color, muted)
+   --pd-studio-doc-tab-color            a tab's title                     (--pd-studio-tab-color, else --bs-secondary-color, else --bs-secondary)
    --pd-studio-doc-tab-hover-color      a tab's title on hover            (--pd-studio-color)
    --pd-studio-doc-tab-active-color     the chosen tab's title            (--pd-studio-color, normal text)
    --pd-studio-doc-tab-underline-color  the chosen tab's underline        (--pd-studio-tab-underline-color, the accent)
    --pd-studio-doc-tab-separator        the line after each tab, as a border (1px solid a faint grey; none for no line)
-   --pd-studio-doc-tab-folder-color     the folder hint on same-named tabs (--pd-studio-muted-color)
+   --pd-studio-doc-tab-folder-color     the folder hint on same-named tabs (--pd-studio-muted-color, else as the title)
    --pd-studio-doc-tab-unsaved-color    the unsaved dot                   (--pd-studio-color)
    --pd-studio-doc-tab-running-color    the running document's pulse      (--pd-studio-accent)
    --pd-studio-doc-tab-button-hover-bg  ×, +, ‹ and › on hover            (a faint grey)
@@ -21,9 +21,10 @@
 
 .pd-studio-doc-tabs {
 	--_pdsd-text: var(--_pds-color, var(--bs-body-color, #212529));
-	--_pdsd-muted: var(--_pds-muted-color, var(--bs-secondary, #6c757d));
+	/* Bootstrap 5.3's theme-aware secondary text, else --bs-secondary, which a 5.1 host's theme may set, as Magic Suite's does */
+	--_pdsd-muted: var(--pd-studio-muted-color, var(--bs-secondary-color, var(--bs-secondary, #6c757d)));
 	--_pdsd-border-color: var(--pd-studio-doc-tab-border-color, var(--_pds-border-color, var(--bs-border-color, rgba(128, 128, 128, 0.35))));
-	--_pdsd-color: var(--pd-studio-doc-tab-color, var(--_pds-tab-color, var(--_pdsd-muted)));
+	--_pdsd-color: var(--pd-studio-doc-tab-color, var(--pd-studio-tab-color, var(--_pdsd-muted)));
 	--_pdsd-hover-color: var(--pd-studio-doc-tab-hover-color, var(--_pdsd-text));
 	--_pdsd-active-color: var(--pd-studio-doc-tab-active-color, var(--_pdsd-text));
 	--_pdsd-underline-color: var(--pd-studio-doc-tab-underline-color, var(--_pds-tab-underline-color, var(--bs-primary, #0d6efd)));

@@ -93,6 +93,14 @@ public partial class PDContextMenu : IHandleEvent
 		}
 	}
 
+	/// <summary>
+	/// Shows the menu at a point in the page, as a right-click there would, such as for a tab whose right-click a host
+	/// is told about; <see cref="UpdateState"/> is raised first and can cancel it. A disabled menu does not show.
+	/// </summary>
+	/// <param name="clientX">The point's distance from the left of the browser window, in CSS pixels.</param>
+	/// <param name="clientY">The point's distance from the top of the browser window, in CSS pixels.</param>
+	public Task ShowAsync(double clientX, double clientY) => Enabled ? ShowMenuAsync(clientX, clientY) : Task.CompletedTask;
+
 	private Task OnMouseDownAsync(MouseEventArgs args) => OnMouseButtonAsync(args, isMouseUp: false);
 
 	private Task OnMouseUpAsync(MouseEventArgs args) => OnMouseButtonAsync(args, isMouseUp: true);
@@ -102,20 +110,20 @@ public partial class PDContextMenu : IHandleEvent
 	{
 		if (Enabled && args.Button == 2 && ShowOnMouseUp == isMouseUp)
 		{
-			return ShowMenuAsync(args);
+			return ShowMenuAsync(args.ClientX, args.ClientY);
 		}
 
 		return Task.CompletedTask;
 	}
 
-	private async Task ShowMenuAsync(MouseEventArgs args)
+	private async Task ShowMenuAsync(double clientX, double clientY)
 	{
 		ElementInfo? sourceElement = null;
 		if (_commonModule != null)
 		{
 			try
 			{
-				sourceElement = await _commonModule.InvokeAsync<ElementInfo>("getElementAtPoint", args.ClientX, args.ClientY).ConfigureAwait(true);
+				sourceElement = await _commonModule.InvokeAsync<ElementInfo>("getElementAtPoint", clientX, clientY).ConfigureAwait(true);
 			}
 			catch (JSDisconnectedException)
 			{
@@ -134,7 +142,7 @@ public partial class PDContextMenu : IHandleEvent
 		{
 			try
 			{
-				await _module.InvokeVoidAsync("showMenu", Id, args.ClientX, args.ClientY).ConfigureAwait(true);
+				await _module.InvokeVoidAsync("showMenu", Id, clientX, clientY).ConfigureAwait(true);
 			}
 			catch (JSDisconnectedException)
 			{

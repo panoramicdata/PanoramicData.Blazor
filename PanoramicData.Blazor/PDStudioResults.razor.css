@@ -97,7 +97,7 @@
 
 .pd-studio-results-summary {
 	margin-left: auto;
-	color: var(--pd-studio-muted-color, var(--bs-secondary, #6c757d));
+	color: var(--pd-studio-muted-color, var(--bs-secondary-color, var(--bs-secondary, #6c757d)));
 	font-variant-numeric: tabular-nums;
 }
 
