@@ -31,11 +31,12 @@ public partial class PDMonacoEditorTests
 		ModelCallNames().Should().BeEmpty();
 		component.Instance.ModelKey.Should().Be("a");
 
-		// Released only once made: a release before the call is made does not reach it
-		await Eventually.HoldsAsync(() => JSInterop.Invocations["blazorMonaco.editor.create"].Should().NotBeEmpty());
-		create.SetVoidResult();
-
-		await Eventually.HoldsAsync(() => ModelArguments("showModel").Should().ContainSingle().Which.Should().Equal("a", "SELECT 1", "sql"));
+		// Each check releases the held call again, as a release reaches only a call already waiting
+		await Eventually.HoldsAsync(() =>
+		{
+			create.SetVoidResult();
+			ModelArguments("showModel").Should().ContainSingle().Which.Should().Equal("a", "SELECT 1", "sql");
+		});
 	}
 
 	/// <summary>Each switch is one call to the browser, which saves, switches and restores together, so nothing jumps.</summary>
@@ -100,11 +101,12 @@ public partial class PDMonacoEditorTests
 		await component.InvokeAsync(() => component.Instance.ShowModelAsync("a", "SELECT 1"));
 		await component.InvokeAsync(() => component.Instance.SetModelValueAsync("a", "SELECT 3"));
 
-		// Released only once made: a release before the call is made does not reach it
-		await Eventually.HoldsAsync(() => JSInterop.Invocations["blazorMonaco.editor.create"].Should().NotBeEmpty());
-		create.SetVoidResult();
-
-		await Eventually.HoldsAsync(() => ModelArguments("showModel").Should().ContainSingle().Which.Should().Equal("a", "SELECT 3", "sql"));
+		// Each check releases the held call again, as a release reaches only a call already waiting
+		await Eventually.HoldsAsync(() =>
+		{
+			create.SetVoidResult();
+			ModelArguments("showModel").Should().ContainSingle().Which.Should().Equal("a", "SELECT 3", "sql");
+		});
 		ModelArguments("setModelValue").Should().BeEmpty();
 	}
 
@@ -150,14 +152,19 @@ public partial class PDMonacoEditorTests
 		await component.InvokeAsync(() => component.Instance.ShowModelAsync("a", "SELECT 1"));
 		await component.InvokeAsync(() => component.Instance.UpdateOptions(new EditorUpdateOptions { TabSize = 2 }));
 
-		// Released only once made: a release before the call is made does not reach it
-		await Eventually.HoldsAsync(() => JSInterop.Invocations["blazorMonaco.editor.create"].Should().NotBeEmpty());
-		create.SetVoidResult();
-		await Eventually.HoldsAsync(() => _module.Invocations.Select(i => i.Identifier).Should().Contain("trackEditor"));
+		// Each check releases the held call again, as a release reaches only a call already waiting
+		await Eventually.HoldsAsync(() =>
+		{
+			create.SetVoidResult();
+			_module.Invocations.Select(i => i.Identifier).Should().Contain("trackEditor");
+		});
 		await component.InvokeAsync(() => component.Instance.ShowModelAsync("b", "SELECT 2"));
-		tracking.SetVoidResult();
 
-		await Eventually.HoldsAsync(() => JSInterop.Invocations.Select(i => i.Identifier).Should().Contain(i => i.EndsWith("updateOptions", StringComparison.Ordinal)));
+		await Eventually.HoldsAsync(() =>
+		{
+			tracking.SetVoidResult();
+			JSInterop.Invocations.Select(i => i.Identifier).Should().Contain(i => i.EndsWith("updateOptions", StringComparison.Ordinal));
+		});
 		ModelArguments("showModel").Select(arguments => arguments[0]).Should().Equal("b");
 		component.Instance.ModelKey.Should().Be("b");
 	}
@@ -180,7 +187,11 @@ public partial class PDMonacoEditorTests
 
 		var switched = component.InvokeAsync(() => component.Instance.ShowModelAsync("b", "text of b"));
 		await component.InvokeAsync(() => editor.OnDidChangeModelContent.InvokeAsync(new ModelContentChangedEvent()));
-		switching.SetVoidResult();
+		await Eventually.HoldsAsync(() =>
+		{
+			switching.SetVoidResult();
+			switched.IsCompleted.Should().BeTrue();
+		});
 		await switched;
 
 		reported.Should().Equal(new PDMonacoModelValue("a", "text of a"));
