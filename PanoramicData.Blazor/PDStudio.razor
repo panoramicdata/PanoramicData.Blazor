@@ -47,7 +47,7 @@
 	private RenderFragment MessagesTab => @<button type="button" role="tab" class="@TabCssClass(_messagesTab)" aria-selected="@AriaSelected(_messagesTab)" title="@Options.MessagesTabToolTip" @onclick="() => SelectTab(_messagesTab)">
 		@Options.MessagesTabTitle
 		@if (!string.IsNullOrWhiteSpace(Options.MessagesTabIconCssClass)) { <i class="pd-studio-tab-icon @(Options.MessagesTabIconCssClass)" aria-hidden="true"></i> }
-		@if (_messages.Count > 0)
+		@if (ShownMessages.Count > 0)
 		{
 			<span class="@MessagesBadgeCssClass">@MessagesBadgeText</span>
 		}
@@ -70,19 +70,18 @@
 										 CssClass="@PlayCssClass"
 										 Size="@Options.ButtonSize"
 										 TextCssClass="@Options.ButtonTextCssClass"
-										 ToolTip="@(IsPlayCancel ? Options.CancelButtonText : Options.ExecuteButtonToolTip ?? Options.ExecuteButtonText)"
+										 ToolTip="@PlayToolTip"
 										 IsEnabled="@IsPlayEnabled"
-										 Click="OnPlayCancelClick"
-										 ShortcutKey="@_executeShortcut" />
+										 Click="OnPlayCancelClickSafelyAsync" />
 						@if (ExecuteMenuItems is { Count: > 0 })
 						{
 							<PDToolbarDropdown Key="execute-menu"
 											   CssClass="@ExecuteMenuCssClass"
 											   Size="@Options.ButtonSize"
-											   ToolTip="@(ExecuteMenuToolTip ?? string.Empty)"
+											   ToolTip="@ExecuteMenuToolTipText"
 											   IsEnabled="@IsPlayEnabled"
 											   Items="@ExecuteMenuItems"
-											   Click="ExecuteMenuClick" />
+											   Click="OnExecuteMenuClickAsync" />
 						}
 						@ExecuteGroupContent
 						@if (Options.ShowCancelButton)
@@ -94,7 +93,7 @@
 											 Size="@Options.ButtonSize"
 											 TextCssClass="@Options.ButtonTextCssClass"
 											 ToolTip="@Options.CancelButtonText"
-											 IsEnabled="@_isExecuting"
+											 IsEnabled="@IsShownRunning"
 											 Click="CancelExecution" />
 						}
 					</PDToolbarGroup>
@@ -112,7 +111,7 @@
 											 CssClass="@Options.NewButtonCssClass"
 											 Size="@Options.ButtonSize"
 											 TextCssClass="@Options.ButtonTextCssClass"
-											 Click="NewAsync" />
+											 Click="NewSafelyAsync" />
 						}
 						@if (Options.ShowMenu && CurrentExamples.Count > 0)
 						{
@@ -122,7 +121,7 @@
 											   Size="@Options.ButtonSize"
 											   TextCssClass="@Options.ButtonTextCssClass"
 											   Items="@ExampleMenuItems()"
-											   Click="OnExampleClick" />
+											   Click="OnExampleClickSafelyAsync" />
 						}
 						@MenuGroupContent
 					</PDToolbarGroup>
@@ -139,19 +138,35 @@
 			</PDToolbar>
 		}
 
-		<div class="pd-studio-editor-container" hidden="@(EditorContent is not null)">
+		@if (UsesDocuments)
+		{
+			<PDStudioDocumentTabs Documents="@_documents"
+								  ChosenKey="@ShownDocumentKey"
+								  RunningKey="@ExecutingDocumentKey"
+								  ResultBadges="@ResultBadges"
+								  Options="@Options"
+								  Chosen="OnDocumentChosenAsync"
+								  CloseRequested="@DocumentCloseRequested"
+								  AddRequested="@DocumentAddRequested"
+								  Renamed="@DocumentRenamed"
+								  Moved="@DocumentMoved"
+								  ContextMenu="@DocumentContextMenu" />
+		}
+
+		<div class="pd-studio-editor-container" hidden="@HidesCodeEditor">
 			<PDMonacoEditor @ref="EditorRef"
 							Language="@Options.Language"
 							Theme="@Options.Theme"
 							Value="@_currentCode"
-							ValueChanged="OnCodeChanged"
+							ValueChanged="@EditorValueChanged"
+							ModelValueChanged="@EditorModelValueChanged"
 							InitializeOptions="@GetMonacoInitializer"
 							InitializeCache="@InitializeMethodCache"
 							RegisterLanguages="@RegisterLanguages"
 							InitializeLanguageAsync="@InitializeLanguageAsync"
 							UpdateCacheAsync="@UpdateMethodCacheAsync" />
 
-			@if (_isExecuting && !Options.IsEditingEnabledDuringExecution)
+			@if (IsShownDocumentRunning && !Options.IsEditingEnabledDuringExecution)
 			{
 				<div class="pd-studio-editor-overlay">
 					<div class="spinner-border" role="status">
@@ -161,9 +176,12 @@
 			}
 		</div>
 
+		@* Kept in the page while a document in the code editor shows, so a host's editor is not made again *@
 		@if (EditorContent is not null)
 		{
-			<div class="pd-studio-editor-content">@EditorContent</div>
+			<div class="pd-studio-editor-content" hidden="@(!HidesCodeEditor)">
+				<ErrorBoundary @ref="EditorContentBoundary">@EditorContent</ErrorBoundary>
+			</div>
 		}
 	</div>;
 
@@ -209,10 +227,12 @@
 	{
 		<div class="pd-studio-tab-panel" role="tabpanel" hidden="@(!IsTabActive(_resultsTab))">
 			<PDStudioResults @ref="ResultsRef"
-							 Content="@_resultsContent"
-							 ResultSet="@_resultSet"
+							 Content="@ShownOutput.ResultsContent"
+							 ResultSet="@ShownOutput.ResultSet"
 							 IsExecuting="@_isExecuting"
-							 ExecutionStatus="@_executionStatus"
+							 ExecutionStatus="@ShownStatus"
+							 StatusClick="@RunningStatusClick"
+							 StatusToolTip="@RunningStatusToolTip"
 							 ShowStatusBar="@Options.ShowStatusBar"
 							 IsDark="@Options.Theme.Contains("dark", StringComparison.OrdinalIgnoreCase)"
 							 StyleSheet="@Options.ResultsStyleSheet"
@@ -247,7 +267,7 @@
 				}
 				@if (shown.Count == 0)
 				{
-					<div class="pd-studio-messages-empty">@(_messages.Count == 0 ? "No messages" : "No messages match the filter")</div>
+					<div class="pd-studio-messages-empty">@(ShownMessages.Count == 0 ? "No messages" : "No messages match the filter")</div>
 				}
 			</div>
 		</div>

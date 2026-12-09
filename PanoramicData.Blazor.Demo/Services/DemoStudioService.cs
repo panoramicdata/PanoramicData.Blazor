@@ -260,55 +260,41 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 		var resultBuilder = new StringBuilder();
 		resultBuilder.AppendLine("<div class='ncalc-results'>");
 
-		try
+		var isSleepTest = code.Trim().Contains("sleep(", StringComparison.OrdinalIgnoreCase);
+
+		// Check for special test cases first
+		if (isSleepTest && code.Contains("10"))
 		{
-			var isSleepTest = code.Trim().Contains("sleep(", StringComparison.OrdinalIgnoreCase);
-
-			// Check for special test cases first
-			if (isSleepTest && code.Contains("10"))
-			{
-				// Simulate a long-running operation that will timeout
-				await Task.Delay(10000, cancellationToken); // 10 seconds - will timeout based on configured timeout
-			}
-
-			// Create ExtendedExpression which supports multiline expressions
-			var expression = new ExtendedExpression(code);
-
-			CurrentStatus = StudioExecutionStatus.EvaluatingExpression;
-			OnExecutionEvent(new StudioExecutionEventArgs
-			{
-				EventType = StudioExecutionEventType.Progress,
-				Status = CurrentStatus.ToDisplayString(),
-				Progress = 0.7
-			});
-
-			// Add some common functions and variables for demonstration
-			AddCommonFunctions(expression);
-
-			// Report intermediate progress
-			var intermediateResult = "<div class='success'>Expression parsed successfully</div>";
-			resultsProgress?.Report(intermediateResult);
-
-			// Small delay to show progress (unless it's a timeout test)
-			if (!isSleepTest)
-			{
-				await Task.Delay(50, cancellationToken);
-			}
-
-			// Evaluate the expression
-			AppendEvaluationResult(resultBuilder, expression.Evaluate(), code);
+			// Simulate a long-running operation that will timeout
+			await Task.Delay(10000, cancellationToken); // 10 seconds - will timeout based on configured timeout
 		}
-		catch (Exception ex) when (ex is not OperationCanceledException)
+
+		// Create ExtendedExpression which supports multiline expressions
+		var expression = new ExtendedExpression(code);
+
+		CurrentStatus = StudioExecutionStatus.EvaluatingExpression;
+		OnExecutionEvent(new StudioExecutionEventArgs
 		{
-			// OperationCanceledException is not caught so that it can be handled by the main method
-			// This allows proper timeout detection and status setting
-			resultBuilder.AppendLine($"<div class='error'>❌ Evaluation Error: {System.Net.WebUtility.HtmlEncode(ex.Message)}</div>");
+			EventType = StudioExecutionEventType.Progress,
+			Status = CurrentStatus.ToDisplayString(),
+			Progress = 0.7
+		});
 
-			if (ex.InnerException != null)
-			{
-				resultBuilder.AppendLine($"<div class='error-detail'>Inner Exception: {System.Net.WebUtility.HtmlEncode(ex.InnerException.Message)}</div>");
-			}
+		// Add some common functions and variables for demonstration
+		AddCommonFunctions(expression);
+
+		// Report intermediate progress
+		var intermediateResult = "<div class='success'>Expression parsed successfully</div>";
+		resultsProgress?.Report(intermediateResult);
+
+		// Small delay to show progress (unless it's a timeout test)
+		if (!isSleepTest)
+		{
+			await Task.Delay(50, cancellationToken);
 		}
+
+		// An expression that fails is left to ExecuteCodeAsync, which reports it as an error, so the run fails
+		AppendEvaluationResult(resultBuilder, expression.Evaluate(), code);
 
 		resultBuilder.AppendLine("</div>");
 		return resultBuilder.ToString();

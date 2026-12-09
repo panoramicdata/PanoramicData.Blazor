@@ -93,6 +93,50 @@ public partial class PDContextMenu : IHandleEvent
 		}
 	}
 
+	/// <summary>
+	/// Shows the menu at a point in the page, as a right-click there would, such as for a tab whose right-click a host
+	/// is told about; <see cref="UpdateState"/> is raised first and can cancel it. A disabled menu does not show.
+	/// </summary>
+	/// <remarks>It never throws: a failure, such as the browser's script failing, is passed to <see cref="ExceptionHandler"/>
+	/// when one is given, and logged otherwise.</remarks>
+	/// <param name="clientX">The point's distance from the left of the browser window, in CSS pixels.</param>
+	/// <param name="clientY">The point's distance from the top of the browser window, in CSS pixels.</param>
+	public async Task ShowAsync(double clientX, double clientY)
+	{
+		if (!Enabled)
+		{
+			return;
+		}
+
+		try
+		{
+			await ShowMenuAsync(clientX, clientY).ConfigureAwait(true);
+		}
+		catch (Exception ex)
+		{
+			await ReportShowFailureAsync(ex).ConfigureAwait(true);
+		}
+	}
+
+	// Called from a host's own code, outside any event, so nothing here may throw back into it
+	private async Task ReportShowFailureAsync(Exception ex)
+	{
+		if (!ExceptionHandler.HasDelegate)
+		{
+			Logger.LogWarning(ex, "PDContextMenu could not show its menu");
+			return;
+		}
+
+		try
+		{
+			await ExceptionHandler.InvokeAsync(ex).ConfigureAwait(true);
+		}
+		catch (Exception handlerException)
+		{
+			Logger.LogError(handlerException, "PDContextMenu's ExceptionHandler failed");
+		}
+	}
+
 	private Task OnMouseDownAsync(MouseEventArgs args) => OnMouseButtonAsync(args, isMouseUp: false);
 
 	private Task OnMouseUpAsync(MouseEventArgs args) => OnMouseButtonAsync(args, isMouseUp: true);
@@ -102,20 +146,20 @@ public partial class PDContextMenu : IHandleEvent
 	{
 		if (Enabled && args.Button == 2 && ShowOnMouseUp == isMouseUp)
 		{
-			return ShowMenuAsync(args);
+			return ShowMenuAsync(args.ClientX, args.ClientY);
 		}
 
 		return Task.CompletedTask;
 	}
 
-	private async Task ShowMenuAsync(MouseEventArgs args)
+	private async Task ShowMenuAsync(double clientX, double clientY)
 	{
 		ElementInfo? sourceElement = null;
 		if (_commonModule != null)
 		{
 			try
 			{
-				sourceElement = await _commonModule.InvokeAsync<ElementInfo>("getElementAtPoint", args.ClientX, args.ClientY).ConfigureAwait(true);
+				sourceElement = await _commonModule.InvokeAsync<ElementInfo>("getElementAtPoint", clientX, clientY).ConfigureAwait(true);
 			}
 			catch (JSDisconnectedException)
 			{
@@ -134,7 +178,7 @@ public partial class PDContextMenu : IHandleEvent
 		{
 			try
 			{
-				await _module.InvokeVoidAsync("showMenu", Id, args.ClientX, args.ClientY).ConfigureAwait(true);
+				await _module.InvokeVoidAsync("showMenu", Id, clientX, clientY).ConfigureAwait(true);
 			}
 			catch (JSDisconnectedException)
 			{

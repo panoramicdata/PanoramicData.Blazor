@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging;
 using PanoramicData.Blazor.Models;
+using System.Globalization;
 
 namespace PanoramicData.Blazor.Test.Models;
 
@@ -26,6 +27,35 @@ public class PDStudioOptionsTests
 		options.ExecutionTimeoutSeconds.Should().Be(30);
 		options.CustomProperties.Should().BeEmpty();
 		options.LeftPanelResizeToolTip.Should().Be("Drag to resize the panel, or double-click to give it its usual width");
+	}
+
+	/// <summary>The document strip's texts start in plain English, each a host can replace.</summary>
+	[Fact]
+	public void New_HasTheDocumentStripsTexts()
+	{
+		var options = new PDStudioOptions();
+
+		options.NewDocumentToolTip.Should().Be("New Tab");
+		options.CloseDocumentToolTip.Should().Be("Close");
+		options.UnsavedDocumentToolTip.Should().Be("Unsaved changes");
+		options.ScrollDocumentsBackToolTip.Should().Be("Earlier tabs");
+		options.ScrollDocumentsForwardToolTip.Should().Be("Later tabs");
+		options.RenameDocumentToolTip.Should().Be("Double-click to rename");
+		string.Format(CultureInfo.InvariantCulture, options.RunningElsewhereToolTip, "Query.sql").Should().Be("Query.sql is running");
+	}
+
+	/// <summary>The texts about each document's runs start in plain English, each a host can replace.</summary>
+	[Fact]
+	public void New_HasTheDocumentRunsTexts()
+	{
+		var options = new PDStudioOptions();
+
+		string.Format(CultureInfo.InvariantCulture, options.GoToRunningDocumentToolTip, "Query.sql").Should().Be("Go to Query.sql");
+		options.LastRunSucceededToolTip.Should().Be("Last run succeeded");
+		options.LastRunFailedToolTip.Should().Be("Last run failed");
+		options.LastRunStoppedToolTip.Should().Be("Last run stopped");
+		string.Format(CultureInfo.InvariantCulture, options.ChangedSinceLastRunToolTip, "Last run failed")
+			.Should().Be("Last run failed, before your latest changes");
 	}
 
 	/// <summary>All members round-trip.</summary>

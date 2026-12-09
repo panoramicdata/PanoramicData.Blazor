@@ -184,6 +184,10 @@ public partial class PDStudioTests
 
 		public bool Block { get; set; }
 
+		/// <summary>Holds a run until set, so a test can choose another document while it runs and then let it end.</summary>
+		private TaskCompletionSource? _hold;
+		public TaskCompletionSource? Hold { get => _hold; set => _hold = value; }
+
 		public bool IsExecuting { get; set; }
 
 		public StudioExecutionStatus CurrentStatus { get; set; } = StudioExecutionStatus.Ready;
@@ -211,6 +215,11 @@ public partial class PDStudioTests
 			if (Block)
 			{
 				await Task.Delay(Timeout.Infinite, cancellationToken);
+			}
+
+			if (Hold is { } hold)
+			{
+				await hold.Task.WaitAsync(cancellationToken);
 			}
 
 			cancellationToken.ThrowIfCancellationRequested();

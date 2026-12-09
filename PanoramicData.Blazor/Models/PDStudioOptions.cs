@@ -213,6 +213,51 @@ public class PDStudioOptions
 	/// <summary>Gets or sets how many messages are kept; the oldest are dropped first.</summary>
 	public int MaxMessages { get; set; } = 1000;
 
+	/// <summary>Gets or sets the document strip's + button's tooltip.</summary>
+	public string NewDocumentToolTip { get; set; } = "New Tab";
+
+	/// <summary>Gets or sets a document tab's close button's tooltip.</summary>
+	public string CloseDocumentToolTip { get; set; } = "Close";
+
+	/// <summary>Gets or sets what a document tab's unsaved dot says.</summary>
+	public string UnsavedDocumentToolTip { get; set; } = "Unsaved changes";
+
+	/// <summary>Gets or sets the tooltip of the arrow that scrolls the document strip back.</summary>
+	public string ScrollDocumentsBackToolTip { get; set; } = "Earlier tabs";
+
+	/// <summary>Gets or sets the tooltip of the arrow that scrolls the document strip forward.</summary>
+	public string ScrollDocumentsForwardToolTip { get; set; } = "Later tabs";
+
+	/// <summary>Gets or sets what an untitled document's title says it can do.</summary>
+	public string RenameDocumentToolTip { get; set; } = "Double-click to rename";
+
+	/// <summary>
+	/// Gets or sets Execute's tooltip on a document while another runs, a format given the running document's title, as
+	/// only one document runs at a time.
+	/// </summary>
+	public string RunningElsewhereToolTip { get; set; } = "{0} is running";
+
+	/// <summary>
+	/// Gets or sets the status bar's tooltip while another document runs, a format given the running document's title;
+	/// clicking the status bar then shows that document.
+	/// </summary>
+	public string GoToRunningDocumentToolTip { get; set; } = "Go to {0}";
+
+	/// <summary>Gets or sets the tooltip of a document's result dot after a run that succeeded.</summary>
+	public string LastRunSucceededToolTip { get; set; } = "Last run succeeded";
+
+	/// <summary>Gets or sets the tooltip of a document's result dot after a run that failed.</summary>
+	public string LastRunFailedToolTip { get; set; } = "Last run failed";
+
+	/// <summary>Gets or sets the tooltip of a document's result dot after a run that was stopped.</summary>
+	public string LastRunStoppedToolTip { get; set; } = "Last run stopped";
+
+	/// <summary>
+	/// Gets or sets the tooltip of a result dot whose document has changed since that run, a format given the dot's own
+	/// tooltip.
+	/// </summary>
+	public string ChangedSinceLastRunToolTip { get; set; } = "{0}, before your latest changes";
+
 	/// <summary>
 	/// Gets or sets custom properties for extensibility.
 	/// </summary>

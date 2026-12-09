@@ -83,6 +83,83 @@ public partial class PDContextMenuTests : BunitContext
 	}
 
 	/// <summary>
+	/// Verifies that ShowAsync shows the menu at a given point as a right-click there would, raising UpdateState first
+	/// with the element under that point; cancelling there, or a disabled menu, leaves it hidden.
+	/// </summary>
+	[Fact]
+	public async Task ShowAsync_shows_the_menu_at_a_point_unless_cancelled_or_disabled()
+	{
+		var element = new ElementInfo { Tag = "DIV", Id = "tab" };
+		_commonModule.Setup<ElementInfo>("getElementAtPoint", 40d, 12d).SetResult(element);
+		var cancel = false;
+		MenuItemsEventArgs? raised = null;
+		var component = RenderMenu(null, updateState: args =>
+		{
+			raised = args;
+			args.Cancel = cancel;
+		});
+
+		await component.InvokeAsync(() => component.Instance.ShowAsync(40, 12));
+
+		raised!.SourceElement.Should().BeSameAs(element);
+		_module.VerifyInvoke("showMenu").Arguments.Should().Equal(component.Instance.Id, 40d, 12d);
+
+		cancel = true;
+		await component.InvokeAsync(() => component.Instance.ShowAsync(40, 12));
+		component.Render(parameters => parameters.Add(p => p.Enabled, false));
+		cancel = false;
+		await component.InvokeAsync(() => component.Instance.ShowAsync(40, 12));
+
+		_module.Invocations["showMenu"].Should().ContainSingle();
+	}
+
+	/// <summary>
+	/// Verifies that ShowAsync, called from a host's own code, never throws: a script failure, the page having gone, a
+	/// failing UpdateState and a call after the menu has gone are passed to ExceptionHandler when one is given, and
+	/// otherwise logged.
+	/// </summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task ShowAsync_never_throws(bool withHandler)
+	{
+		var handled = new List<Exception>();
+		_module.SetupVoid("showMenu", _ => true).SetException(new JSException("popper is not defined"));
+		var failUpdate = false;
+		var component = Render<PDContextMenu>(parameters =>
+		{
+			parameters.Add(p => p.Items, [new MenuItem { Key = "close", Text = "Close" }]);
+			parameters.Add(p => p.UpdateState, _ =>
+			{
+				if (failUpdate)
+				{
+					throw new InvalidDataException("The host's handler failed.");
+				}
+			});
+			if (withHandler)
+			{
+				parameters.Add(p => p.ExceptionHandler, ex => handled.Add(ex));
+			}
+		});
+
+		var showing = async () =>
+		{
+			await component.InvokeAsync(() => component.Instance.ShowAsync(1, 2));
+			failUpdate = true;
+			await component.InvokeAsync(() => component.Instance.ShowAsync(1, 2));
+			await component.Instance.DisposeAsync();
+			await component.InvokeAsync(() => component.Instance.ShowAsync(1, 2));
+		};
+
+		await showing.Should().NotThrowAsync();
+		Renderer.UnhandledException.IsCompleted.Should().BeFalse();
+		if (withHandler)
+		{
+			handled.Select(ex => ex.GetType()).Should().Contain([typeof(JSException), typeof(InvalidDataException)]);
+		}
+	}
+
+	/// <summary>
 	/// Verifies that the left button, a release by default, and a disabled menu all leave the menu hidden.
 	/// </summary>
 	[Fact]

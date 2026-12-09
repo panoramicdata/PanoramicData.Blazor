@@ -8,26 +8,26 @@ public partial class PDStudio
 	private const string _resultsTab = "results";
 	private const string _messagesTab = "messages";
 
-	private readonly List<PDStudioMessage> _messages = [];
 	private string _activeTab = _resultsTab;
 	private LogLevel? _messageLevel;
 	private string MessageSearch { get; set; } = string.Empty;
 
 	/// <summary>
-	/// Gets the messages recorded so far, oldest first, whether or not the Messages tab is shown.
+	/// Gets the messages recorded so far, oldest first, whether or not the Messages tab is shown; with documents, the
+	/// shown document's.
 	/// </summary>
-	public IReadOnlyList<PDStudioMessage> Messages => _messages;
+	public IReadOnlyList<PDStudioMessage> Messages => ShownMessages;
 
 	// The filter starts at the options' level; Debug and below show everything.
 	private LogLevel MessageLevel => _messageLevel ?? (Options.DefaultLogLevel <= LogLevel.Debug ? LogLevel.Trace : Options.DefaultLogLevel);
 
 	private string MessageLevelValue => MessageLevel.ToString();
 
-	private IEnumerable<PDStudioMessage> FilteredMessages => _messages.Where(m =>
+	private IEnumerable<PDStudioMessage> FilteredMessages => ShownMessages.Where(m =>
 		m.Level >= MessageLevel
 		&& (MessageSearch.Length == 0 || m.Text.Contains(MessageSearch, StringComparison.OrdinalIgnoreCase)));
 
-	private string MessagesBadgeCssClass => _messages.Any(m => m.Level >= LogLevel.Error)
+	private string MessagesBadgeCssClass => ShownMessages.Exists(m => m.Level >= LogLevel.Error)
 		? "pd-studio-tab-badge pd-studio-tab-badge-error"
 		: "pd-studio-tab-badge";
 
@@ -45,10 +45,10 @@ public partial class PDStudio
 	{
 		get
 		{
-			var errors = _messages.Count(m => m.Level >= LogLevel.Error);
+			var errors = ShownMessages.Count(m => m.Level >= LogLevel.Error);
 			return errors > 0
 				? string.Format(CultureInfo.InvariantCulture, errors == 1 ? "{0} error" : "{0} errors", errors)
-				: _messages.Count.ToString(CultureInfo.InvariantCulture);
+				: ShownMessages.Count.ToString(CultureInfo.InvariantCulture);
 		}
 	}
 
@@ -120,7 +120,7 @@ public partial class PDStudio
 	/// <summary>
 	/// Removes every recorded message.
 	/// </summary>
-	public void ClearMessages() => _messages.Clear();
+	public void ClearMessages() => ShownMessages.Clear();
 
 	private static string LevelCssClass(PDStudioMessage message) => message.Level switch
 	{

@@ -1,0 +1,148 @@
+<div class="pd-studio-tabs-documentation">
+
+	<section id="overview">
+		<h2 class="doc-section">Overview</h2>
+		<p>
+			Give <code>PDStudio</code> a list of <code>Documents</code> and it shows them as tabs between its toolbar and its
+			editor. The host owns the list: it adds, closes, renames and reorders documents in answer to the studio's events,
+			so its own rules (a limit on tabs, asking before an unsaved document is closed, where an opened file goes) stay
+			its own. The studio shows the chosen document, keeps each document's code, undo history, cursor and scroll in a
+			Monaco model of its own, and keeps each document's results, messages, status and result dot.
+		</p>
+		<p>
+			With no documents the studio has no tabs and works as one editor, as it always has.
+		</p>
+	</section>
+
+	<section id="quick-start">
+		<h2 class="doc-section">Quick Start</h2>
+		<DocExample Title="Two Documents" AnchorId="two-documents" Code="@ExampleCode" Language="razor">
+			<Description>
+				<p>
+					Bind <code>ChosenDocumentKey</code>, or set it in <code>ChosenDocumentKeyChanged</code>, for a click on a
+					tab to show its document. Replace a document's record to change it; records with the same key are the
+					same document, so its code and undo history are kept.
+				</p>
+			</Description>
+		</DocExample>
+	</section>
+
+	<section id="parameters">
+		<h2 class="doc-section">PDStudio Parameters and Events</h2>
+		<table class="table table-sm doc-props-table">
+			<thead>
+				<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+			</thead>
+			<tbody>
+				<tr><td><code>Documents</code></td><td><code>IReadOnlyList&lt;PDStudioDocument&gt;</code></td><td>The documents, in tab order; empty for no tabs</td></tr>
+				<tr><td><code>ChosenDocumentKey</code></td><td><code>string?</code></td><td>The document to show; one that names no document shows the first</td></tr>
+				<tr><td><code>ChosenDocumentKeyChanged</code></td><td><code>EventCallback&lt;string&gt;</code></td><td>A tab was chosen, by a click, the keyboard or the status bar</td></tr>
+				<tr><td><code>DocumentAddRequested</code></td><td><code>EventCallback</code></td><td>+, or a double-click on the strip's empty space, asked for a new document</td></tr>
+				<tr><td><code>DocumentCloseRequested</code></td><td><code>EventCallback&lt;string&gt;</code></td><td>A tab's ×, or a middle-click, asked to close its document</td></tr>
+				<tr><td><code>DocumentRenamed</code></td><td><code>EventCallback&lt;PDStudioDocumentRenamedEventArgs&gt;</code></td><td>An untitled document was renamed in its tab (double-click its title)</td></tr>
+				<tr><td><code>DocumentMoved</code></td><td><code>EventCallback&lt;PDStudioDocumentMovedEventArgs&gt;</code></td><td>A tab was dragged onto another's place</td></tr>
+				<tr><td><code>DocumentContextMenu</code></td><td><code>EventCallback&lt;PDStudioDocumentContextMenuEventArgs&gt;</code></td><td>A tab was right-clicked, with the point; while bound the browser's own menu does not show. <code>PDContextMenu.ShowAsync</code> opens a menu there</td></tr>
+				<tr><td><code>DocumentCodeChanged</code></td><td><code>EventCallback&lt;PDStudioDocumentCodeChangedEventArgs&gt;</code></td><td>A document's code changed, shown or not; <code>CodeChanged</code> is raised as well for the document shown</td></tr>
+			</tbody>
+		</table>
+
+		<table class="table table-sm doc-props-table">
+			<thead>
+				<tr><th>Member</th><th>Description</th></tr>
+			</thead>
+			<tbody>
+				<tr><td><code>UsesDocuments</code></td><td>Whether the studio shows documents as tabs</td></tr>
+				<tr><td><code>ShownDocumentKey</code></td><td>The document showing: the chosen one, else the first</td></tr>
+				<tr><td><code>ExecutingDocumentKey</code></td><td>The document running, or null</td></tr>
+				<tr><td><code>GetDocumentCode(key)</code></td><td>A document's code as typed or set, else the code it was given</td></tr>
+				<tr><td><code>SetDocumentCodeAsync(key, code)</code></td><td>Replaces a document's code, shown or not, such as with a file the host has opened</td></tr>
+				<tr><td><code>Code</code>, <code>SetCodeAsync</code>, <code>ResultSet</code>, <code>Messages</code></td><td>Mean the document shown</td></tr>
+			</tbody>
+		</table>
+	</section>
+
+	<section id="document">
+		<h2 class="doc-section">PDStudioDocument</h2>
+		<table class="table table-sm doc-props-table">
+			<thead>
+				<tr><th>Property</th><th>Description</th></tr>
+			</thead>
+			<tbody>
+				<tr><td><code>Key</code>, <code>Title</code></td><td>The document's identity, and its tab's text</td></tr>
+				<tr><td><code>IconCssClass</code></td><td>An icon before the title, such as the file type's</td></tr>
+				<tr><td><code>Folder</code></td><td>A muted hint, shown only while another document has the same title</td></tr>
+				<tr><td><code>ToolTip</code></td><td>The tab's tooltip, such as the full path; the title when null</td></tr>
+				<tr><td><code>IsUntitled</code></td><td>Shown in italics, and renamable in its tab</td></tr>
+				<tr><td><code>IsUnsaved</code></td><td>Shows a dot in place of ×, which turns into × on hover</td></tr>
+				<tr><td><code>Badge</code></td><td>The host's own dot, in place of the last run's result dot</td></tr>
+				<tr><td><code>UsesCodeEditor</code></td><td>False shows the host's <code>EditorContent</code> for this document instead of the code editor</td></tr>
+				<tr><td><code>Language</code></td><td>The document's language, for its editor and its runs; the studio's when null</td></tr>
+				<tr><td><code>InitialCode</code></td><td>The code its model starts with, the first time it shows</td></tr>
+			</tbody>
+		</table>
+	</section>
+
+	<section id="runs">
+		<h2 class="doc-section">Runs</h2>
+		<p>
+			One run at a time, belonging to the document shown as it starts; its results, messages and status stay with that
+			document whichever shows. While it runs, its tab's dot pulses, Execute and its menu are greyed on every other
+			document, Ctrl+Enter there does nothing, and the status bar names the running document and goes to it when
+			clicked. When it ends, its tab keeps a dot: green succeeded, red failed, grey stopped, hollow once the document is
+			changed. A document closed while it runs lets the run end, and any other document can stop it meanwhile; its
+			output goes with it.
+		</p>
+	</section>
+
+	<section id="limits">
+		<h2 class="doc-section">Things to Know</h2>
+		<ul>
+			<li>
+				Each change in the code editor reads the whole document from the browser. On Blazor Server the default largest
+				message is 32 KB, so a host that edits larger documents raises <code>MaximumReceiveMessageSize</code>.
+			</li>
+			<li>
+				<code>EditorContent</code> renders inside an error boundary, so a component in it that fails as it renders shows
+				an error in its place and is tried again when another document is chosen. An event handler written in the
+				host's own page belongs to that page, so its failures are the page's to catch.
+			</li>
+			<li>
+				Keys must be unique. A document whose key repeats an earlier one, or has none, is left out and a warning is
+				logged.
+			</li>
+		</ul>
+	</section>
+
+	<section id="styling">
+		<h2 class="doc-section">Styling</h2>
+		<p>
+			The strip's colours and sizes are CSS custom properties. Unset ones follow PDStudio's own properties, then
+			Bootstrap's, so the strip suits light and dark themes.
+		</p>
+		<table class="table table-sm doc-props-table">
+			<thead>
+				<tr><th>Property</th><th>Default</th></tr>
+			</thead>
+			<tbody>
+				<tr><td><code>--pd-studio-doc-tab-height</code></td><td>1.875rem</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-font-size</code></td><td>0.8125rem</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-bg</code></td><td>transparent</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-border-color</code></td><td><code>--pd-studio-border-color</code></td></tr>
+				<tr><td><code>--pd-studio-doc-tab-color</code></td><td><code>--pd-studio-tab-color</code>, else Bootstrap's <code>--bs-secondary-color</code>, else <code>--bs-secondary</code></td></tr>
+				<tr><td><code>--pd-studio-doc-tab-hover-color</code></td><td><code>--pd-studio-color</code></td></tr>
+				<tr><td><code>--pd-studio-doc-tab-active-color</code></td><td><code>--pd-studio-color</code></td></tr>
+				<tr><td><code>--pd-studio-doc-tab-underline-color</code></td><td><code>--pd-studio-tab-underline-color</code>, the accent</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-separator</code></td><td>1px solid a faint grey</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-folder-color</code></td><td><code>--pd-studio-muted-color</code>, else as a tab's title</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-unsaved-color</code></td><td><code>--pd-studio-color</code></td></tr>
+				<tr><td><code>--pd-studio-doc-tab-running-color</code></td><td><code>--pd-studio-accent</code></td></tr>
+				<tr><td><code>--pd-studio-doc-tab-button-hover-bg</code></td><td>a faint grey</td></tr>
+			</tbody>
+		</table>
+		<p>
+			The texts are on <code>PDStudioOptions</code>, such as <code>NewDocumentToolTip</code>,
+			<code>RunningElsewhereToolTip</code> and <code>LastRunFailedToolTip</code>.
+		</p>
+	</section>
+
+</div>

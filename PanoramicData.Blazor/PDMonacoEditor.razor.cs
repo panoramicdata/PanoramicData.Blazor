@@ -42,6 +42,8 @@ public partial class PDMonacoEditor : IAsyncDisposable
 	[Inject]
 	public IJSRuntime? JSRuntime { get; set; }
 
+	[Inject] private ILogger<PDMonacoEditor> Logger { get; set; } = null!;
+
 	/// <summary>
 	/// Gets or sets the unique identifier for the editor.
 	/// </summary>
@@ -366,14 +368,23 @@ public partial class PDMonacoEditor : IAsyncDisposable
 	}
 
 	private Task OnMonacoEditorBlurAsync()
-		=> UpdateValueOnBlur ? ReportValueAsync() : Task.CompletedTask;
+		=> UpdateValueOnBlur ? ReportValuesAsync() : Task.CompletedTask;
 
 	private Task OnMonacoEditorContentChangedAsync()
-		=> UpdateValueOnBlur ? Task.CompletedTask : ReportValueAsync();
+		=> UpdateValueOnBlur ? Task.CompletedTask : ReportValuesAsync();
 
+	private async Task ReportValuesAsync()
+	{
+		// Taken before any await: the document the change was made in
+		var key = ModelKey;
+		await ReportValueAsync().ConfigureAwait(true);
+		await ReportModelValueAsync(key).ConfigureAwait(true);
+	}
+
+	// Read only when someone listens: each read sends the whole text from the browser
 	private async Task ReportValueAsync()
 	{
-		if (_monacoEditor is null)
+		if (_monacoEditor is null || !ValueChanged.HasDelegate)
 		{
 			return;
 		}
@@ -388,7 +399,20 @@ public partial class PDMonacoEditor : IAsyncDisposable
 			return;
 		}
 
-		await ValueChanged.InvokeAsync(value);
+		await InvokeHostSafelyAsync(() => ValueChanged.InvokeAsync(value), nameof(ValueChanged)).ConfigureAwait(true);
+	}
+
+	// A host's handler failing must not end the circuit: it is logged and the editor carries on
+	private async Task InvokeHostSafelyAsync(Func<Task> callback, string what)
+	{
+		try
+		{
+			await callback().ConfigureAwait(true);
+		}
+		catch (Exception ex)
+		{
+			Logger.LogError(ex, "PDMonacoEditor's {What} handler failed", what);
+		}
 	}
 
 	private Task OnMonacoEditorSelectionChangeAsync(CursorSelectionChangedEvent evt)
@@ -425,6 +449,7 @@ public partial class PDMonacoEditor : IAsyncDisposable
 	{
 		_isEditorInitialised = true;
 		await RunOnModuleAsync("trackEditor", _editorKey, Id).ConfigureAwait(true);
+		await ShowPendingModelAsync().ConfigureAwait(true);
 
 		var pending = _pendingOptions.ToList();
 		_pendingOptions.Clear();
