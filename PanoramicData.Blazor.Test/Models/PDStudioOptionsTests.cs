@@ -44,6 +44,20 @@ public class PDStudioOptionsTests
 		string.Format(CultureInfo.InvariantCulture, options.RunningElsewhereToolTip, "Query.sql").Should().Be("Query.sql is running");
 	}
 
+	/// <summary>The texts about each document's runs start in plain English, each a host can replace.</summary>
+	[Fact]
+	public void New_HasTheDocumentRunsTexts()
+	{
+		var options = new PDStudioOptions();
+
+		string.Format(CultureInfo.InvariantCulture, options.GoToRunningDocumentToolTip, "Query.sql").Should().Be("Go to Query.sql");
+		options.LastRunSucceededToolTip.Should().Be("Last run succeeded");
+		options.LastRunFailedToolTip.Should().Be("Last run failed");
+		options.LastRunStoppedToolTip.Should().Be("Last run stopped");
+		string.Format(CultureInfo.InvariantCulture, options.ChangedSinceLastRunToolTip, "Last run failed")
+			.Should().Be("Last run failed, before your latest changes");
+	}
+
 	/// <summary>All members round-trip.</summary>
 	[Fact]
 	public void SettableMembers_RoundTrip()

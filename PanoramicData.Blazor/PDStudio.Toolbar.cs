@@ -43,7 +43,22 @@ public partial class PDStudio
 
 	// The menu takes Execute's colour, which is Cancel's while Execute is Cancel
 	// Execute gives way to its own Cancel button while running, and its menu goes with it
-	private bool IsPlayEnabled => !(Options.ShowCancelButton && _isExecuting);
+	private bool IsPlayEnabled => !IsRunningElsewhere && !(Options.ShowCancelButton && _isExecuting);
+
+	private string PlayToolTip
+	{
+		get
+		{
+			if (IsRunningElsewhere)
+			{
+				return RunningElsewhereToolTipText;
+			}
+
+			return IsPlayCancel ? Options.CancelButtonText : Options.ExecuteButtonToolTip ?? Options.ExecuteButtonText;
+		}
+	}
+
+	private string ExecuteMenuToolTipText => IsRunningElsewhere ? RunningElsewhereToolTipText : ExecuteMenuToolTip ?? string.Empty;
 
 	private string ExecuteMenuCssClass
 		=> $"pd-studio-execute-menu {(IsPlayCancel ? Options.CancelButtonCssClass : Options.ExecuteButtonCssClass)}";
@@ -58,12 +73,12 @@ public partial class PDStudio
 		=> (Options.ShowMenu && (Options.ShowNewButton || CurrentExamples.Count > 0)) || MenuGroupContent != null;
 
 	// Without a Cancel button of its own, Execute turns into Cancel while code runs.
-	private bool IsPlayCancel => _isExecuting && !Options.ShowCancelButton;
+	private bool IsPlayCancel => IsShownRunning && !Options.ShowCancelButton;
 
 	// One width for Execute and Cancel only matters when the one button is both.
 	private string PlayCssClass => Options.ShowCancelButton
 		? Options.ExecuteButtonCssClass
-		: $"pd-studio-execute {(_isExecuting ? Options.CancelButtonCssClass : Options.ExecuteButtonCssClass)}";
+		: $"pd-studio-execute {(IsShownRunning ? Options.CancelButtonCssClass : Options.ExecuteButtonCssClass)}";
 
 	/// <summary>
 	/// Gets or sets content shown in a bar along the bottom of the studio, such as the cursor position.

@@ -238,6 +238,27 @@ public class PDStudioOptions
 	public string RunningElsewhereToolTip { get; set; } = "{0} is running";
 
 	/// <summary>
+	/// Gets or sets the status bar's tooltip while another document runs, a format given the running document's title;
+	/// clicking the status bar then shows that document.
+	/// </summary>
+	public string GoToRunningDocumentToolTip { get; set; } = "Go to {0}";
+
+	/// <summary>Gets or sets the tooltip of a document's result dot after a run that succeeded.</summary>
+	public string LastRunSucceededToolTip { get; set; } = "Last run succeeded";
+
+	/// <summary>Gets or sets the tooltip of a document's result dot after a run that failed.</summary>
+	public string LastRunFailedToolTip { get; set; } = "Last run failed";
+
+	/// <summary>Gets or sets the tooltip of a document's result dot after a run that was stopped.</summary>
+	public string LastRunStoppedToolTip { get; set; } = "Last run stopped";
+
+	/// <summary>
+	/// Gets or sets the tooltip of a result dot whose document has changed since that run, a format given the dot's own
+	/// tooltip.
+	/// </summary>
+	public string ChangedSinceLastRunToolTip { get; set; } = "{0}, before your latest changes";
+
+	/// <summary>
 	/// Gets or sets custom properties for extensibility.
 	/// </summary>
 	public Dictionary<string, object> CustomProperties { get; set; } = [];

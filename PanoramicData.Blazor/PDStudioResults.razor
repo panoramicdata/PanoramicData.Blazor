@@ -6,7 +6,12 @@
 	<!-- Status Bar -->
 	@if (ShowStatusBar)
 	{
-		<div class="pd-studio-results-status">
+		<div class="@StatusCssClass"
+			 role="@(StatusClick.HasDelegate ? "button" : null)"
+			 tabindex="@(StatusClick.HasDelegate ? "0" : null)"
+			 title="@StatusToolTip"
+			 @onclick="OnStatusClickAsync"
+			 @onkeydown="OnStatusKeyDownAsync">
 			<div class="d-flex align-items-center">
 				@if (IsExecuting)
 				{

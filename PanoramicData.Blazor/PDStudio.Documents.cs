@@ -18,8 +18,6 @@ public partial class PDStudio
 	// The document whose code _currentCode holds
 	private string? _codeKey;
 
-	private static readonly IReadOnlyDictionary<string, PDStudioTabBadge> _noResultBadges = new Dictionary<string, PDStudioTabBadge>();
-
 	/// <summary>
 	/// Gets or sets the documents shown as tabs above the editor, in order; empty, the studio has no tabs and works as one
 	/// editor, as it always has.
@@ -145,6 +143,7 @@ public partial class PDStudio
 	private async Task TakeDocumentCodeAsync(string key, string code)
 	{
 		_documentCode[key] = code;
+		MarkChangedSinceRun(key);
 		if (key == ShownDocumentKey)
 		{
 			_currentCode = code;
@@ -182,6 +181,7 @@ public partial class PDStudio
 		}
 
 		ForgetGoneDocumentCode();
+		ForgetGoneOutputs();
 	}
 
 	private void ForgetGoneDocumentCode()

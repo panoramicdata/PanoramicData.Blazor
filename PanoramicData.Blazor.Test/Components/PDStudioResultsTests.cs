@@ -8,7 +8,7 @@ namespace PanoramicData.Blazor.Test.Components;
 /// placeholder or a sandboxed results frame, and raises <see cref="PDStudioResults.ContentChanged"/> when its
 /// content is changed through its methods.
 /// </summary>
-public class PDStudioResultsTests : BunitContext
+public partial class PDStudioResultsTests : BunitContext
 {
 	/// <summary>Sets up the rendering context.</summary>
 	public PDStudioResultsTests() => JSInterop.Mode = JSRuntimeMode.Loose;

@@ -10,16 +10,15 @@ public partial class PDStudio : PDComponentBase, IDisposable
 	private CancellationTokenSource? _cancellationTokenSource;
 	private readonly EventHandler<KeyboardInfo> _onGlobalKeyDown;
 
+	// One run at a time, whichever document it belongs to; what it leaves is per document (PDStudio.DocumentRuns.cs)
 	private bool _isExecuting;
-	private string _executionStatus = StudioExecutionStatus.Ready.ToDisplayString();
-	private string _resultsContent = string.Empty;
 	private string _currentCode = string.Empty;
-	private PDStudioResultSet? _resultSet;
 
 	/// <summary>
-	/// Gets the tabular results of the last execution, when the service returned them, for example to download.
+	/// Gets the tabular results of the last execution, when the service returned them, for example to download; with
+	/// documents, the shown document's.
 	/// </summary>
-	public PDStudioResultSet? ResultSet => _resultSet;
+	public PDStudioResultSet? ResultSet => ShownOutput.ResultSet;
 
 	// Shortcut key for execute functionality
 	private readonly ShortcutKey _executeShortcut = ShortcutKey.Create("ctrl-enter");
@@ -185,7 +184,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		{
 			_stateTakenFrom = StudioService;
 			_isExecuting = StudioService.IsExecuting;
-			_executionStatus = StudioService.CurrentStatus.ToDisplayString();
+			RunOutput.ExecutionStatus = StudioService.CurrentStatus.ToDisplayString();
 		}
 
 		TakeLeftPanelWidth();
@@ -249,9 +248,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		switch (e.EventType)
 		{
 			case StudioExecutionEventType.Started:
-				_isExecuting = true;
-				_executionStatus = e.Status;
-				LogInformation("Execution started: {0}", e.Status);
+				TakeStarted(e);
 				break;
 
 			case StudioExecutionEventType.UpdateOutput:
@@ -259,7 +256,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 				break;
 
 			case StudioExecutionEventType.Progress:
-				_executionStatus = e.Status;
+				RunOutput.ExecutionStatus = e.Status;
 				break;
 
 			case StudioExecutionEventType.Log:
@@ -281,6 +278,19 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		}
 	}
 
+	private void TakeStarted(StudioExecutionEventArgs e)
+	{
+		// A run the service started itself belongs to the document shown
+		if (!_isExecuting)
+		{
+			StartRun();
+		}
+
+		_isExecuting = true;
+		RunOutput.ExecutionStatus = e.Status;
+		LogInformation("Execution started: {0}", e.Status);
+	}
+
 	private async Task ShowOutputAsync(StudioExecutionEventArgs e)
 	{
 		await ShowResultsAsync(e.Output);
@@ -288,16 +298,17 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		// If we have a specific status (like timeout), keep it instead of overriding
 		if (!string.IsNullOrWhiteSpace(e.Status))
 		{
-			_executionStatus = e.Status;
+			RunOutput.ExecutionStatus = e.Status;
 		}
 	}
 
 	private async Task EndExecutionWithErrorAsync(StudioExecutionEventArgs e)
 	{
 		_isExecuting = false; // End execution on error
+		EndRun(PDStudioTabBadgeKind.Error);
 
 		// For timeout errors, use the specific timeout message
-		_executionStatus = e.Status.Contains("Timed out after") ? e.Status : $"Error: {e.Status}";
+		RunOutput.ExecutionStatus = e.Status.Contains("Timed out after") ? e.Status : $"Error: {e.Status}";
 
 		LogError("Execution error: {0}", e.Status);
 
@@ -307,7 +318,8 @@ public partial class PDStudio : PDComponentBase, IDisposable
 	private async Task EndExecutionAsync(StudioExecutionEventArgs e)
 	{
 		_isExecuting = false;
-		_executionStatus = e.EventType == StudioExecutionEventType.Completed ?
+		EndRun(e.EventType == StudioExecutionEventType.Completed ? PDStudioTabBadgeKind.Success : PDStudioTabBadgeKind.Neutral);
+		RunOutput.ExecutionStatus = e.EventType == StudioExecutionEventType.Completed ?
 			StudioExecutionStatus.Complete.ToDisplayString() :
 			StudioExecutionStatus.Cancelled.ToDisplayString();
 		if (e.EventType == StudioExecutionEventType.Completed)
@@ -337,12 +349,13 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		}
 	}
 
-	// Shows output in the results pane, replacing whatever it held.
+	// Gives the run's document its output, replacing whatever it held, and shows it when that document shows
 	private async Task ShowResultsAsync(string output)
 	{
-		_resultsContent = output;
-		_resultSet = null;
-		if (ResultsRef != null)
+		var run = RunOutput;
+		run.ResultsContent = output;
+		run.ResultSet = null;
+		if (ResultsRef != null && run == ShownOutput)
 		{
 			await ResultsRef.UpdateResults(output);
 		}
@@ -350,6 +363,12 @@ public partial class PDStudio : PDComponentBase, IDisposable
 
 	private async Task OnPlayCancelClick()
 	{
+		// Another document's run is neither stopped nor joined from here, Ctrl+Enter included
+		if (IsRunningElsewhere)
+		{
+			return;
+		}
+
 		if (_isExecuting)
 		{
 			await CancelExecution();
@@ -371,23 +390,27 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		try
 		{
 			_cancellationTokenSource = new CancellationTokenSource();
+			StartRun();
 			_isExecuting = true;
-			_executionStatus = StudioExecutionStatus.Starting.ToDisplayString();
+			RunOutput.ExecutionStatus = StudioExecutionStatus.Starting.ToDisplayString();
 
 			await NotifyExecutionStateChangedAsync();
 
 			StateHasChanged();
 
 			await RunCodeAsync(StudioService, code, _cancellationTokenSource.Token);
+			EndRun(PDStudioTabBadgeKind.Success);
 		}
 		catch (OperationCanceledException)
 		{
-			_executionStatus = StudioExecutionStatus.Cancelled.ToDisplayString();
+			EndRun(PDStudioTabBadgeKind.Neutral);
+			RunOutput.ExecutionStatus = StudioExecutionStatus.Cancelled.ToDisplayString();
 			LogInformation("Code execution was cancelled");
 		}
 		catch (Exception ex)
 		{
-			_executionStatus = $"Error: {ex.Message}";
+			EndRun(PDStudioTabBadgeKind.Error);
+			RunOutput.ExecutionStatus = $"Error: {ex.Message}";
 			LogError("Error executing code: {0}", ex.Message);
 		}
 		finally
@@ -403,13 +426,13 @@ public partial class PDStudio : PDComponentBase, IDisposable
 	// Clears the previous results, executes the code with the timeout from the options, and shows what it returns.
 	private async Task RunCodeAsync(IPDStudioService studioService, string code, CancellationToken cancellationToken)
 	{
-		await ClearResultsAsync();
+		await ClearResultsAsync(RunOutput);
 
 		if (studioService is IPDStudioResultSetService tabular
-			&& await tabular.ExecuteResultSetAsync(code, Options.Language, Options.ExecutionTimeoutSeconds, cancellationToken) is { } resultSet)
+			&& await tabular.ExecuteResultSetAsync(code, RunLanguage, Options.ExecutionTimeoutSeconds, cancellationToken) is { } resultSet)
 		{
-			_resultSet = resultSet;
-			_executionStatus = StudioExecutionStatus.Complete.ToDisplayString();
+			RunOutput.ResultSet = resultSet;
+			RunOutput.ExecutionStatus = StudioExecutionStatus.Complete.ToDisplayString();
 			await NotifyCodeExecutedAsync(code);
 			LogSuccess(resultSet.DurationText is { } duration
 				? $"{resultSet.RowCountText} returned in {duration}"
@@ -419,7 +442,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 
 		var result = await studioService.ExecuteCodeAsync(
 			code,
-			Options.Language,
+			RunLanguage,
 			null,
 			Options.ExecutionTimeoutSeconds,
 			cancellationToken);
@@ -438,11 +461,11 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		}
 	}
 
-	private async Task ClearResultsAsync()
+	private async Task ClearResultsAsync(PDStudioDocumentOutput output)
 	{
-		_resultsContent = string.Empty;
-		_resultSet = null;
-		if (ResultsRef != null)
+		output.ResultsContent = string.Empty;
+		output.ResultSet = null;
+		if (ResultsRef != null && output == ShownOutput)
 		{
 			await ResultsRef.ClearResults();
 		}
@@ -454,7 +477,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		{
 			// show "Cancelling..." before cancelling: the cancellation can complete the execution, which sets
 			// "Cancelled", and writing "Cancelling..." afterwards would overwrite it (issue #176)
-			_executionStatus = StudioExecutionStatus.Cancelling.ToDisplayString();
+			RunOutput.ExecutionStatus = StudioExecutionStatus.Cancelling.ToDisplayString();
 			await _cancellationTokenSource.CancelAsync();
 			await Task.Delay(100); // Brief delay to show cancelling status
 		}
@@ -501,9 +524,9 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		}
 
 		await SetCodeAsync(string.Empty);
-		await ClearResultsAsync();
+		await ClearResultsAsync(ShownOutput);
 
-		LogInformation("New document created");
+		LogToShown("New document created");
 	}
 
 	private async Task OnExampleClick(string key)
@@ -519,34 +542,38 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		var example = examples[index];
 		await SetCodeAsync(example.Code);
 
-		LogInformation("Example loaded: {0}", example.Name);
+		LogToShown($"Example loaded: {example.Name}");
 	}
 
 	/// <summary>
-	/// Logs a message to the standard logger and the Messages tab.
+	/// Logs a message about the run to the standard logger and the run's Messages tab.
 	/// </summary>
 	private void LogToComponent(LogLevel level, string message, params object[] args)
 	{
 		// Without arguments the message is plain text, such as a service's status, and may contain braces.
-		AddMessage(level, args.Length == 0 ? message : string.Format(CultureInfo.InvariantCulture, message, args), false);
+		AddMessage(RunOutput, level, args.Length == 0 ? message : string.Format(CultureInfo.InvariantCulture, message, args), false);
 	}
 
 	// A successful outcome: Information to the logger and the level filter, styled as a success on the tab.
-	private void LogSuccess(string text) => AddMessage(LogLevel.Information, text, true);
+	private void LogSuccess(string text) => AddMessage(RunOutput, LogLevel.Information, text, true);
 
-	private void AddMessage(LogLevel level, string text, bool isSuccess)
+	// Something done to the document shown, such as New, whatever else is running
+	private void LogToShown(string text) => AddMessage(ShownOutput, LogLevel.Information, text, false);
+
+	private void AddMessage(PDStudioDocumentOutput output, LogLevel level, string text, bool isSuccess)
 	{
 		if (Logger.IsEnabled(level))
 		{
 			Logger.Log(level, "{Message}", text);
 		}
 
-		while (_messages.Count >= Math.Max(1, Options.MaxMessages))
+		var messages = output.Messages;
+		while (messages.Count >= Math.Max(1, Options.MaxMessages))
 		{
-			_messages.RemoveAt(0);
+			messages.RemoveAt(0);
 		}
 
-		_messages.Add(new PDStudioMessage(DateTime.UtcNow, level, text) { IsSuccess = isSuccess });
+		messages.Add(new PDStudioMessage(DateTime.UtcNow, level, text) { IsSuccess = isSuccess });
 	}
 
 	/// <summary>

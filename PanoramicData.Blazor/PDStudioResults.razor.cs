@@ -9,6 +9,43 @@ public partial class PDStudioResults : PDComponentBase
 
 	[Inject] private IJSRuntime JSRuntime { get; set; } = null!;
 
+	[Inject] private ILogger<PDStudioResults> Logger { get; set; } = null!;
+
+	/// <summary>
+	/// Raised when the status bar is clicked, or Enter or Space pressed on it; while bound, the status bar is a button.
+	/// </summary>
+	[Parameter] public EventCallback StatusClick { get; set; }
+
+	/// <summary>Gets or sets the status bar's tooltip, such as where clicking it goes; null for none.</summary>
+	[Parameter] public string? StatusToolTip { get; set; }
+
+	private string StatusCssClass => StatusClick.HasDelegate
+		? "pd-studio-results-status pd-studio-results-status-clickable"
+		: "pd-studio-results-status";
+
+	private Task OnStatusClickAsync() => RaiseStatusClickAsync();
+
+	private Task OnStatusKeyDownAsync(KeyboardEventArgs args)
+		=> args.Key is "Enter" or " " ? RaiseStatusClickAsync() : Task.CompletedTask;
+
+	// A host's handler failing must not end the circuit
+	private async Task RaiseStatusClickAsync()
+	{
+		if (!StatusClick.HasDelegate)
+		{
+			return;
+		}
+
+		try
+		{
+			await StatusClick.InvokeAsync();
+		}
+		catch (Exception ex)
+		{
+			Logger.LogError(ex, "PDStudioResults' StatusClick handler failed");
+		}
+	}
+
 	/// <summary>
 	/// Gets or sets the HTML content to display in the results iframe.
 	/// </summary>
