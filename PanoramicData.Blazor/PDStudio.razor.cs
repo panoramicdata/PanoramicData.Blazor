@@ -121,9 +121,9 @@ public partial class PDStudio : PDComponentBase, IDisposable
 	[Parameter] public Func<string>? EditorContentCode { get; set; }
 
 	// What Execute runs: the host's editor's text while it shows in the code editor's place, otherwise the code editor's
-	private string CodeToRun => EditorContent is not null && EditorContentCode is not null ? EditorContentCode() : _currentCode;
+	private string CodeToRun => HidesCodeEditor && EditorContentCode is not null ? EditorContentCode() : _currentCode;
 
-	// Whether the last render showed EditorContent, so the code editor can be laid out again once it is back
+	// Whether the last render hid the code editor, so it can be laid out again once it is back
 	private bool _editorContentShown;
 
 	/// <inheritdoc />
@@ -155,6 +155,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 			await LeaveEditorKeysAloneAsync();
 		}
 
+		await SwitchDocumentAsync();
 		await RelayOutEditorIfBackAsync();
 		await ReportActiveTabAsync();
 		await InitializeLeftPanelHandleAsync();
@@ -167,12 +168,12 @@ public partial class PDStudio : PDComponentBase, IDisposable
 	// Hidden, the code editor had no size to lay out to
 	private async Task RelayOutEditorIfBackAsync()
 	{
-		if (_editorContentShown && EditorContent is null)
+		if (_editorContentShown && !HidesCodeEditor)
 		{
 			await RefreshEditorLayoutAsync();
 		}
 
-		_editorContentShown = EditorContent is not null;
+		_editorContentShown = HidesCodeEditor;
 	}
 
 	/// <inheritdoc />
@@ -189,6 +190,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 
 		TakeLeftPanelWidth();
 		TakeMainSplitSizes();
+		TakeShownDocumentCode();
 		base.OnParametersSet();
 	}
 
@@ -464,10 +466,16 @@ public partial class PDStudio : PDComponentBase, IDisposable
 	}
 
 	/// <summary>
-	/// Replaces the code in the editor, for example with a file the host has opened.
+	/// Replaces the code in the editor, for example with a file the host has opened; with documents, the shown document's.
 	/// </summary>
 	public async Task SetCodeAsync(string code)
 	{
+		if (ShownDocumentKey is { } key)
+		{
+			await SetDocumentCodeAsync(key, code);
+			return;
+		}
+
 		_currentCode = code;
 		await CodeChanged.InvokeAsync(code);
 		await RunOnEditorAsync(e => e.SetMonacoValueAsync(code), "set the code");

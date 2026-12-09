@@ -205,6 +205,10 @@
 	flex-direction: column;
 }
 
+.pd-studio-editor-content[hidden] {
+	display: none;
+}
+
 .pd-studio-editor-overlay {
 	position: absolute;
 	inset: 0;

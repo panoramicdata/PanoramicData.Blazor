@@ -139,12 +139,27 @@
 			</PDToolbar>
 		}
 
-		<div class="pd-studio-editor-container" hidden="@(EditorContent is not null)">
+		@if (UsesDocuments)
+		{
+			<PDStudioDocumentTabs Documents="@Documents"
+								  ChosenKey="@ShownDocumentKey"
+								  ResultBadges="@_noResultBadges"
+								  Options="@Options"
+								  Chosen="OnDocumentChosenAsync"
+								  CloseRequested="@DocumentCloseRequested"
+								  AddRequested="@DocumentAddRequested"
+								  Renamed="@DocumentRenamed"
+								  Moved="@DocumentMoved"
+								  ContextMenu="@DocumentContextMenu" />
+		}
+
+		<div class="pd-studio-editor-container" hidden="@HidesCodeEditor">
 			<PDMonacoEditor @ref="EditorRef"
 							Language="@Options.Language"
 							Theme="@Options.Theme"
 							Value="@_currentCode"
-							ValueChanged="OnCodeChanged"
+							ValueChanged="@EditorValueChanged"
+							ModelValueChanged="@EditorModelValueChanged"
 							InitializeOptions="@GetMonacoInitializer"
 							InitializeCache="@InitializeMethodCache"
 							RegisterLanguages="@RegisterLanguages"
@@ -161,9 +176,12 @@
 			}
 		</div>
 
+		@* Kept in the page while a document in the code editor shows, so a host's editor is not made again *@
 		@if (EditorContent is not null)
 		{
-			<div class="pd-studio-editor-content">@EditorContent</div>
+			<div class="pd-studio-editor-content" hidden="@(!HidesCodeEditor)">
+				<ErrorBoundary>@EditorContent</ErrorBoundary>
+			</div>
 		}
 	</div>;
 
