@@ -275,14 +275,56 @@ function toMonacoKeybinding(monaco, binding) {
 	);
 }
 
-// A do-nothing command of Monaco's own takes the key's place in the editor (Ctrl+Enter is its Insert Line Below),
-// and the key still reaches the page's shortcuts, such as PDStudio's Run. Monaco now takes typing on a native edit
-// context rather than its textarea, so catching the key on the textarea no longer stops it. A key Monaco cannot be
-// given is caught there all the same.
+// Whether a disabled key can be given a keybinding of Monaco's own in this editor
+function canBindInEditor(monaco, editor) {
+	return Boolean(
+		monaco?.editor?.addKeybindingRule &&
+			monaco.editor.registerCommand &&
+			editor.createContextKey,
+	);
+}
+
+// The command a disabled key runs in the editor, in place of the editor's own (Ctrl+Enter is its Insert Line Below)
+const _leaveKeyCommandId = "pdLeaveKeyToPage";
+let _leaveKeyCommandRegistered = false;
+const _leaveKeyContextNames = new Set();
+
+// "^" lets the key go on after the command: without it Monaco stops the key, and the page's shortcuts, such as
+// PDStudio's Ctrl+Enter, never hear it
+function leaveKeyToPage(monaco, keybinding, contextName) {
+	if (!_leaveKeyCommandRegistered) {
+		monaco.editor.registerCommand(_leaveKeyCommandId, () => {});
+		_leaveKeyCommandRegistered = true;
+	}
+
+	if (!_leaveKeyContextNames.has(contextName)) {
+		_leaveKeyContextNames.add(contextName);
+		monaco.editor.addKeybindingRule({
+			keybinding,
+			command: `^${_leaveKeyCommandId}`,
+			when: contextName,
+		});
+	}
+}
+
+// A key that goes on keeps its default, which would type it in the editor or take Tab out of it
+function preventDefaultWhileDisabled(editor, binding, contextKey) {
+	editor.getDomNode()?.addEventListener("keydown", (event) => {
+		if (contextKey.get() && matchesBinding(event, binding)) {
+			event.preventDefault();
+		}
+	});
+}
+
+// A do-nothing command of Monaco's own takes the key's place in the editor, and the key still reaches the page.
+// Monaco takes typing on a native edit context rather than its textarea, so catching the key on the textarea does not
+// stop it; a key Monaco cannot be given is caught there all the same.
 function disableInEditor(editor, binding, keyId) {
 	const monaco = getMonaco();
-	const keybinding = monaco ? toMonacoKeybinding(monaco, binding) : null;
-	if (keybinding === null || !editor.addCommand || !editor.createContextKey) {
+	const keybinding = canBindInEditor(monaco, editor)
+		? toMonacoKeybinding(monaco, binding)
+		: null;
+	if (keybinding === null) {
 		interceptKeyboardEvent(editor, binding, keyId);
 		return;
 	}
@@ -300,8 +342,9 @@ function disableInEditor(editor, binding, keyId) {
 	}
 
 	const contextName = `pdDisabled_${keyId.replaceAll("-", "_")}`;
+	leaveKeyToPage(monaco, keybinding, contextName);
 	const contextKey = editor.createContextKey(contextName, true);
-	editor.addCommand(keybinding, () => {}, contextName);
+	preventDefaultWhileDisabled(editor, binding, contextKey);
 	contexts.set(editor, contextKey);
 	editor.onDidDispose(() => contexts.delete(editor));
 }
@@ -314,15 +357,18 @@ function findEditorInputElement(domNode) {
 	);
 }
 
+function matchesBinding(event, binding) {
+	return (
+		event.keyCode === binding.keyCode &&
+		event.ctrlKey === binding.ctrlKey &&
+		event.altKey === binding.altKey &&
+		event.shiftKey === binding.shiftKey
+	);
+}
+
 function createKeyEventHandler(binding, keyId) {
 	return function (event) {
-		const matches =
-			event.keyCode === binding.keyCode &&
-			event.ctrlKey === binding.ctrlKey &&
-			event.altKey === binding.altKey &&
-			event.shiftKey === binding.shiftKey;
-
-		if (matches) {
+		if (matchesBinding(event, binding)) {
 			console.log(`Intercepted disabled key combination: ${keyId}`);
 			event.preventDefault();
 			event.stopPropagation();
