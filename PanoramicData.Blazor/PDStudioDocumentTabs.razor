@@ -91,8 +91,10 @@
 	}
 	<button type="button"
 			class="pd-studio-doc-tabs-add"
-			title="@Options.NewDocumentToolTip"
-			aria-label="@Options.NewDocumentToolTip"
+			title="@AddToolTip"
+			aria-label="@AddToolTip"
+			aria-disabled="@AddAriaDisabled"
+			disabled="@IsAddRefused"
 			@onclick="AddAsync">
 		<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
 	</button>

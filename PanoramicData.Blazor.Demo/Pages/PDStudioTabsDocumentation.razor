@@ -38,6 +38,7 @@
 				<tr><td><code>ChosenDocumentKey</code></td><td><code>string?</code></td><td>The document to show; one that names no document shows the first</td></tr>
 				<tr><td><code>ChosenDocumentKeyChanged</code></td><td><code>EventCallback&lt;string&gt;</code></td><td>A tab was chosen, by a click, the keyboard or the status bar</td></tr>
 				<tr><td><code>DocumentAddRequested</code></td><td><code>EventCallback</code></td><td>+, or a double-click on the strip's empty space, asked for a new document</td></tr>
+				<tr><td><code>DocumentAddRefusal</code></td><td><code>string?</code></td><td>Why no document can be added now, such as at the host's limit on tabs: while set, + is greyed with this text as its tooltip and neither it nor a double-click on the strip's empty space raises <code>DocumentAddRequested</code></td></tr>
 				<tr><td><code>DocumentCloseRequested</code></td><td><code>EventCallback&lt;string&gt;</code></td><td>A tab's ×, or a middle-click, asked to close its document</td></tr>
 				<tr><td><code>DocumentRenamed</code></td><td><code>EventCallback&lt;PDStudioDocumentRenamedEventArgs&gt;</code></td><td>An untitled document was renamed in its tab (double-click its title)</td></tr>
 				<tr><td><code>DocumentMoved</code></td><td><code>EventCallback&lt;PDStudioDocumentMovedEventArgs&gt;</code></td><td>A tab was dragged onto another's place</td></tr>

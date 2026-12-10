@@ -62,7 +62,50 @@ public partial class PDStudioDocumentTabsTests
 		TabOf(component, "a").QuerySelector(".pd-studio-doc-tab-title")!.DoubleClick();
 
 		added.Should().Be(2);
-		component.Find(".pd-studio-doc-tabs-add").GetAttribute("title").Should().Be("New Tab");
+		var plus = component.Find(".pd-studio-doc-tabs-add");
+		plus.GetAttribute("title").Should().Be("New Tab");
+		plus.HasAttribute("disabled").Should().BeFalse();
+		plus.HasAttribute("aria-disabled").Should().BeFalse();
+	}
+
+	/// <summary>While the host refuses new documents, + is disabled with the reason as its tooltip, and neither it nor a
+	/// double-click on the strip's empty space asks for one.</summary>
+	[Fact]
+	public void A_refusal_disables_plus_with_its_reason_and_nothing_asks_for_a_new_document()
+	{
+		const string refusal = "You have 3 tabs open. Close one to open another.";
+		var added = 0;
+		var component = RenderStrip(_three, p => p.Add(x => x.AddRequested, () => added++).Add(x => x.AddRefusal, refusal));
+
+		var plus = component.Find(".pd-studio-doc-tabs-add");
+		plus.HasAttribute("disabled").Should().BeTrue();
+		plus.GetAttribute("aria-disabled").Should().Be("true");
+		plus.GetAttribute("title").Should().Be(refusal);
+		plus.GetAttribute("aria-label").Should().Be(refusal);
+		plus.Click();
+		component.Find(".pd-studio-doc-tabs-space").DoubleClick();
+
+		added.Should().Be(0);
+	}
+
+	/// <summary>Once the refusal is withdrawn, or when it is blank, + and a double-click on empty strip space ask again.</summary>
+	[Theory]
+	[InlineData(null)]
+	[InlineData(" ")]
+	public void Withdrawing_the_refusal_lets_plus_and_a_double_click_ask_again(string? withdrawn)
+	{
+		var added = 0;
+		var component = RenderStrip(_three, p => p.Add(x => x.AddRequested, () => added++).Add(x => x.AddRefusal, "Refused"));
+
+		component.Render(p => p.Add(x => x.AddRefusal, withdrawn));
+		component.Find(".pd-studio-doc-tabs-add").Click();
+		component.Find(".pd-studio-doc-tabs-space").DoubleClick();
+
+		added.Should().Be(2);
+		var plus = component.Find(".pd-studio-doc-tabs-add");
+		plus.HasAttribute("disabled").Should().BeFalse();
+		plus.HasAttribute("aria-disabled").Should().BeFalse();
+		plus.GetAttribute("title").Should().Be("New Tab");
 	}
 
 	/// <summary>Dragging a tab onto another asks to move its document to that one's place.</summary>

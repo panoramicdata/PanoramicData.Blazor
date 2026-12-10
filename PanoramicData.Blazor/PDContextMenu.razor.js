@@ -28,14 +28,19 @@ export function showMenu(menuId, x, y) {
 		};
 		menuEl.classList.add("show");
 		popper = window.Popper.createPopper(reference, menuEl, options); // this is popper v2.4.4 syntax
-		document.addEventListener("mousedown", documentMouseDown);
+		// Capture phase, so a script that stops the event bubbling cannot keep it open
+		document.addEventListener("mousedown", documentMouseDown, true);
+		document.addEventListener("keydown", documentKeyDown, true);
+		window.addEventListener("blur", windowBlur);
 	}
 }
 
 export function hideMenu() {
 	if (menuEl) {
 		menuEl.classList.remove("show");
-		document.removeEventListener("mousedown", documentMouseDown);
+		document.removeEventListener("mousedown", documentMouseDown, true);
+		document.removeEventListener("keydown", documentKeyDown, true);
+		window.removeEventListener("blur", windowBlur);
 		if (popper) {
 			popper.destroy();
 		}
@@ -49,4 +54,17 @@ export function documentMouseDown(event) {
 			hideMenu();
 		}
 	}
+}
+
+// Escape closes only the menu, not a dialog or editor beneath it
+export function documentKeyDown(event) {
+	if (event.key === "Escape" && menuEl && popper) {
+		event.stopPropagation();
+		hideMenu();
+	}
+}
+
+// A click in a frame, such as a rich-text editor's, raises no mousedown here
+export function windowBlur() {
+	hideMenu();
 }
