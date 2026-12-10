@@ -76,6 +76,29 @@ test.describe("PDFader: horizontal orientation (#456)", () => {
 		expect(Math.abs((gripBox.x + (gripBox.width / 2)) - (box.x + 75))).toBeLessThan(2);
 	});
 
+	test("a fader without the keyboard enabled is not a tab stop and ignores keys", async ({ page }) => {
+		await page.goto("/pdfader", { waitUntil: "commit", timeout: 90000 });
+		const enabled = page.getByRole("slider", { name: "Left", exact: true });
+		const fader = page.getByRole("slider", { name: "Right", exact: true });
+		await fader.waitFor({ timeout: 90000 });
+		await expect(fader).toHaveAttribute("aria-orientation", "vertical");
+		await expect(fader).not.toHaveAttribute("tabindex", /.*/);
+
+		// Once the page is interactive (the keyboard-enabled fader answers), a key at the other fader changes nothing
+		await expect(async () => {
+			await enabled.focus();
+			await enabled.press("Home");
+			await expect(enabled).toHaveAttribute("aria-valuenow", "-10", { timeout: 2000 });
+		}).toPass({ timeout: 90000 });
+		await enabled.press("End");
+		await expect(fader).toHaveAttribute("aria-valuenow", "10");
+		await fader.focus();
+		await expect(fader).not.toBeFocused();
+		await fader.dispatchEvent("keydown", { key: "Home" });
+		await page.waitForTimeout(1000);
+		await expect(fader).toHaveAttribute("aria-valuenow", "10");
+	});
+
 	test("a vertical fader is a vertical slider that the up arrow raises", async ({ page }) => {
 		await page.goto("/pdfader", { waitUntil: "commit", timeout: 90000 });
 		const fader = page.getByRole("slider", { name: "Left", exact: true });

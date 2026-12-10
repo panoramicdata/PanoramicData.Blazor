@@ -369,7 +369,8 @@ public class PDFaderTests : BunitContext
 		svg.GetAttribute("width").Should().Be("60");
 		svg.GetAttribute("height").Should().Be("150");
 		svg.GetAttribute("role").Should().Be("slider");
-		svg.GetAttribute("tabindex").Should().Be("0");
+		svg.HasAttribute("tabindex").Should().BeFalse("the keyboard is opt-in, so a fader is not a tab stop by default");
+		component.Instance.IsKeyboardEnabled.Should().BeFalse();
 		svg.GetAttribute("aria-orientation").Should().Be("vertical");
 		svg.GetAttribute("aria-valuemin").Should().Be("-10");
 		svg.GetAttribute("aria-valuemax").Should().Be("10");
@@ -529,12 +530,59 @@ public class PDFaderTests : BunitContext
 		var values = new List<double>();
 		var component = Render<PDFader>(parameters => parameters
 			.Add(p => p.Orientation, orientation)
+			.Add(p => p.IsKeyboardEnabled, true)
 			.Add(p => p.Value, 0.5)
 			.Add(p => p.ValueChanged, v => values.Add(v)));
 
+		component.Find("svg").GetAttribute("tabindex").Should().Be("0");
 		await component.InvokeAsync(() => component.Find("svg").KeyDownAsync(new KeyboardEventArgs { Key = key }));
 
 		values.Should().ContainSingle().Which.Should().BeApproximately(expected, 0.0001);
+	}
+
+	/// <summary>
+	/// Verifies that, without the keyboard enabled, a fader in either orientation is not a tab stop, ignores every key
+	/// and does not hand its container to the script, while it is still described as a slider.
+	/// </summary>
+	[Theory]
+	[InlineData(PDFaderOrientation.Vertical)]
+	[InlineData(PDFaderOrientation.Horizontal)]
+	public async Task Without_the_keyboard_enabled_keys_are_ignored(PDFaderOrientation orientation)
+	{
+		var module = JSInterop.SetupModule(ModulePath);
+		var values = new List<double>();
+		var component = Render<PDFader>(parameters => parameters
+			.Add(p => p.Orientation, orientation)
+			.Add(p => p.Value, 0.5)
+			.Add(p => p.ValueChanged, v => values.Add(v)));
+
+		var svg = component.Find("svg");
+		svg.HasAttribute("tabindex").Should().BeFalse();
+		svg.GetAttribute("role").Should().Be("slider");
+		svg.GetAttribute("aria-orientation").Should().Be(orientation == PDFaderOrientation.Horizontal ? "horizontal" : "vertical");
+		svg.GetAttribute("aria-valuenow").Should().Be("5");
+		foreach (var key in new[] { "ArrowUp", "ArrowRight", "PageUp", "Home", "End" })
+		{
+			await component.InvokeAsync(() => component.Find("svg").KeyDownAsync(new KeyboardEventArgs { Key = key }));
+		}
+
+		values.Should().BeEmpty();
+		module.Invocations["registerFaderKeys"].Should().BeEmpty();
+	}
+
+	/// <summary>
+	/// Verifies that enabling the keyboard after the first render makes the fader a tab stop and registers its keys.
+	/// </summary>
+	[Fact]
+	public void Enabling_the_keyboard_later_makes_the_fader_a_tab_stop()
+	{
+		var module = JSInterop.SetupModule(ModulePath);
+		var component = Render<PDFader>();
+
+		component.Render(parameters => parameters.Add(p => p.IsKeyboardEnabled, true));
+
+		component.Find("svg").GetAttribute("tabindex").Should().Be("0");
+		module.Invocations["registerFaderKeys"].Should().ContainSingle();
 	}
 
 	/// <summary>
@@ -547,6 +595,7 @@ public class PDFaderTests : BunitContext
 		var values = new List<double>();
 		var component = Render<PDFader>(parameters => parameters
 			.Add(p => p.SnapPoints, 0)
+			.Add(p => p.IsKeyboardEnabled, true)
 			.Add(p => p.Value, 0.95)
 			.Add(p => p.ValueChanged, v => values.Add(v)));
 		var svg = component.Find("svg");
@@ -568,6 +617,7 @@ public class PDFaderTests : BunitContext
 	{
 		var values = new List<double>();
 		var component = Render<PDFader>(parameters => parameters
+			.Add(p => p.IsKeyboardEnabled, true)
 			.Add(p => p.Value, 0.5)
 			.Add(p => p.ValueChanged, v => values.Add(v)));
 
@@ -590,7 +640,8 @@ public class PDFaderTests : BunitContext
 	public void The_container_is_registered_for_keys_once()
 	{
 		var module = JSInterop.SetupModule(ModulePath);
-		var component = Render<PDFader>();
+		var component = Render<PDFader>(parameters => parameters
+			.Add(p => p.IsKeyboardEnabled, true));
 
 		component.Render(parameters => parameters.Add(p => p.Orientation, PDFaderOrientation.Horizontal));
 

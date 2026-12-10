@@ -86,6 +86,16 @@ public partial class PDFader : PDAudioControl
 	[Parameter] public PDFaderOrientation Orientation { get; set; } = PDFaderOrientation.Vertical;
 
 	/// <summary>
+	/// Gets or sets whether the fader can be focused and moved from the keyboard: the arrow keys by one step (up and
+	/// right increase it), Page Up and Page Down by a larger step, and Home and End to the ends. False by default, in
+	/// either orientation, so a fader is not a tab stop and never takes a key unless the host asks for it.
+	/// </summary>
+	/// <remarks>
+	/// The fader is described to assistive technology as a slider (its role, orientation and value) either way.
+	/// </remarks>
+	[Parameter] public bool IsKeyboardEnabled { get; set; }
+
+	/// <summary>
 	/// Gets the JavaScript module path used by this control.
 	/// </summary>
 	protected override string JsFileName => "./_content/PanoramicData.Blazor/PDFader.razor.js";
@@ -233,12 +243,13 @@ public partial class PDFader : PDAudioControl
 
 
 	/// <summary>
-	/// Hands the fader's container to its script once, which stops the keys the fader moves on from also scrolling.
+	/// Hands the fader's container to its script once the keyboard is enabled, which stops the keys the fader moves on
+	/// from also scrolling.
 	/// </summary>
 	/// <param name="firstRender">True on the first render; otherwise false.</param>
 	protected override async Task OnAfterRenderAsync(bool firstRender)
 	{
-		if (!_keysRegistered)
+		if (IsKeyboardEnabled && !_keysRegistered)
 		{
 			_keysRegistered = true;
 			await RegisterKeysAsync().ConfigureAwait(true);
@@ -268,13 +279,13 @@ public partial class PDFader : PDAudioControl
 	/// <summary>
 	/// Moves the value from the keyboard: the arrow keys by one step (up and right increase it, down and left decrease
 	/// it, so the arrow along the track moves the grip that way), Page Up and Page Down by a larger step, and Home and End
-	/// to the minimum and maximum.
+	/// to the minimum and maximum. Only when <see cref="IsKeyboardEnabled"/> is set.
 	/// </summary>
 	/// <param name="e">The key event.</param>
 	/// <returns>An update task.</returns>
 	private async Task OnKeyDownAsync(KeyboardEventArgs e)
 	{
-		if (!IsEnabled)
+		if (!IsEnabled || !IsKeyboardEnabled)
 		{
 			return;
 		}

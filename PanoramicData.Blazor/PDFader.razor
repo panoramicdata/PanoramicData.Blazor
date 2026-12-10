@@ -17,7 +17,7 @@
 	{
 		<svg width="@HorizontalLength" height="@HorizontalDepth"
 			 role="slider"
-			 tabindex="@(IsEnabled ? "0" : null)"
+			 tabindex="@(IsEnabled && IsKeyboardEnabled ? "0" : null)"
 			 aria-orientation="@AriaOrientation"
 			 aria-valuemin="@MinValue"
 			 aria-valuemax="@MaxValue"
@@ -74,7 +74,7 @@
 	{
 		<svg width="@ControlWidth" height="@Height"
 			 role="slider"
-			 tabindex="@(IsEnabled ? "0" : null)"
+			 tabindex="@(IsEnabled && IsKeyboardEnabled ? "0" : null)"
 			 aria-orientation="@AriaOrientation"
 			 aria-valuemin="@MinValue"
 			 aria-valuemax="@MaxValue"

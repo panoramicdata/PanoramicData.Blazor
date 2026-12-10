@@ -12,7 +12,7 @@
 
 <div class="row">
 	<div class="col-md-2">
-		<PDFader @bind-Value="_faderValue" MinValue="-10" MaxValue="10" FaderLabelPosition="PDFaderLabelPosition.Left" FaderColor="@FaderColor" Label="Left" SnapPoints="@(Snap ? 21 : 0)" />
+		<PDFader @bind-Value="_faderValue" MinValue="-10" MaxValue="10" FaderLabelPosition="PDFaderLabelPosition.Left" FaderColor="@FaderColor" Label="Left" IsKeyboardEnabled="true" SnapPoints="@(Snap ? 21 : 0)" />
 	</div>
 	<div class="col-md-2">
 		<PDFader @bind-Value="_faderValue" MinValue="-10" MaxValue="10" FaderLabelPosition="PDFaderLabelPosition.Right" FaderColor="@FaderColor" Label="Right" SnapPoints="@(Snap ? 21 : 0)" />
@@ -66,8 +66,8 @@
 	<div class="col-md-12">
 		<h5>Horizontal</h5>
 		<div class="d-flex flex-column gap-3" id="fader-horizontal-examples">
-			<PDFader @bind-Value="_faderValue" Orientation="PDFaderOrientation.Horizontal" MinValue="-10" MaxValue="10" FaderColor="@FaderColor" Label="Horizontal" SnapPoints="@(Snap ? 21 : 0)" />
-			<PDFader @bind-Value="_faderValue" Orientation="PDFaderOrientation.Horizontal" Width="400" Height="50" MinValue="-10" MaxValue="10" FaderLabelPosition="PDFaderLabelPosition.Right" FaderColor="@FaderColor" Label="Wide, labels below" SnapPoints="@(Snap ? 21 : 0)" />
+			<PDFader @bind-Value="_faderValue" Orientation="PDFaderOrientation.Horizontal" IsKeyboardEnabled="true" MinValue="-10" MaxValue="10" FaderColor="@FaderColor" Label="Horizontal" SnapPoints="@(Snap ? 21 : 0)" />
+			<PDFader @bind-Value="_faderValue" Orientation="PDFaderOrientation.Horizontal" IsKeyboardEnabled="true" Width="400" Height="50" MinValue="-10" MaxValue="10" FaderLabelPosition="PDFaderLabelPosition.Right" FaderColor="@FaderColor" Label="Wide, labels below" SnapPoints="@(Snap ? 21 : 0)" />
 		</div>
 	</div>
 </div>
