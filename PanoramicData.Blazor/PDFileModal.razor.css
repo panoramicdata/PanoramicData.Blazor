@@ -1,0 +1,10 @@
+/* ==============================================
+   PDFileModal
+   --pd-file-modal-refusal-color  why a Save As name was refused  (Bootstrap's --bs-danger)
+   ============================================== */
+
+.pdfilemodal-refusal {
+	padding: 0.375rem 1rem;
+	border-top: 1px solid var(--bs-border-color, #dee2e6);
+	color: var(--pd-file-modal-refusal-color, var(--bs-danger, #dc3545));
+}
