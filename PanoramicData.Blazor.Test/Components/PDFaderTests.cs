@@ -226,6 +226,90 @@ public class PDFaderTests : BunitContext
 	}
 
 	/// <summary>
+	/// Verifies that a fader which does not set its width is drawn 60 px wide with a 30 px grip, as it always has been.
+	/// </summary>
+	[Fact]
+	public void Without_a_width_the_fader_is_drawn_at_its_original_size()
+	{
+		var component = Render<PDFader>(parameters => parameters
+			.Add(p => p.FaderColor, "#123456"));
+
+		component.Instance.Width.Should().Be(40);
+		component.Find(".pd-fader").GetAttribute("style").Should().Contain("width:60px");
+		component.Find("svg").GetAttribute("width").Should().Be("60");
+		component.Find("rect[fill='#222']").GetAttribute("width").Should().Be("60");
+		var grip = component.Find("rect[fill='#123456']");
+		grip.GetAttribute("x").Should().Be("15");
+		grip.GetAttribute("width").Should().Be("30");
+	}
+
+	/// <summary>
+	/// Verifies that the width sizes the whole control, its track, markings and grip (issue #452).
+	/// </summary>
+	[Fact]
+	public void The_width_sizes_the_control_and_its_parts()
+	{
+		var component = Render<PDFader>(parameters => parameters
+			.Add(p => p.Width, 100)
+			.Add(p => p.Height, 300)
+			.Add(p => p.FaderColor, "#123456"));
+
+		component.Find(".pd-fader").GetAttribute("style").Should().Contain("width:100px");
+		var svg = component.Find("svg");
+		svg.GetAttribute("width").Should().Be("100");
+		svg.GetAttribute("height").Should().Be("300");
+		component.Find("rect[fill='#222']").GetAttribute("width").Should().Be("100");
+		var track = component.Find("rect[fill='#555']");
+		track.GetAttribute("x").Should().Be("30");
+		track.GetAttribute("width").Should().Be("40");
+		component.FindAll("line[y1='10']").Should().Contain(l => l.GetAttribute("x2") == "100", "a marking spans the control");
+		var grip = component.Find("rect[fill='#123456']");
+		grip.GetAttribute("x").Should().Be("12.5");
+		grip.GetAttribute("width").Should().Be("75");
+	}
+
+	/// <summary>
+	/// Verifies that a fader which does not set a marking colour draws its markings in the themed default.
+	/// </summary>
+	[Fact]
+	public void Without_a_marking_colour_the_markings_keep_the_themed_default()
+	{
+		var component = Render<PDFader>(parameters => parameters
+			.Add(p => p.FaderLabelPosition, PDFaderLabelPosition.None));
+
+		var markings = component.FindAll("line[stroke-width='1']").Where(l => l.GetAttribute("x1") == "0").ToList();
+		markings.Should().HaveCount(11);
+		markings.Should().OnlyContain(l => l.GetAttribute("stroke") == "#aaa" && !l.HasAttribute("style"));
+	}
+
+	/// <summary>
+	/// Verifies that the marking colour is applied to the marking lines, ahead of the theme's colour (issue #452).
+	/// </summary>
+	[Fact]
+	public void The_marking_colour_is_applied_to_the_markings()
+	{
+		var component = Render<PDFader>(parameters => parameters
+			.Add(p => p.MarkingColor, "#f00"));
+
+		var markings = component.FindAll("line[stroke='#f00']");
+		markings.Should().HaveCount(11);
+		markings.Should().OnlyContain(l => l.GetAttribute("style") == "stroke:#f00");
+		component.FindAll("line[stroke='#aaa']").Should().BeEmpty();
+	}
+
+	/// <summary>
+	/// Verifies that an empty marking colour falls back to the themed default.
+	/// </summary>
+	[Fact]
+	public void An_empty_marking_colour_keeps_the_themed_default()
+	{
+		var component = Render<PDFader>(parameters => parameters
+			.Add(p => p.MarkingColor, string.Empty));
+
+		component.FindAll("line[stroke='#aaa']").Should().HaveCount(11);
+	}
+
+	/// <summary>
 	/// A fader that exposes its protected geometry.
 	/// </summary>
 	private sealed class GeometryFader : PDFader
