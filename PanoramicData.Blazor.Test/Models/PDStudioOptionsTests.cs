@@ -51,6 +51,7 @@ public class PDStudioOptionsTests
 		var options = new PDStudioOptions();
 
 		string.Format(CultureInfo.InvariantCulture, options.GoToRunningDocumentToolTip, "Query.sql").Should().Be("Go to Query.sql");
+		string.Format(CultureInfo.InvariantCulture, options.StopRunningElsewhereToolTip, "Query.sql").Should().Be("Stop Query.sql");
 		options.LastRunSucceededToolTip.Should().Be("Last run succeeded");
 		options.LastRunFailedToolTip.Should().Be("Last run failed");
 		options.LastRunStoppedToolTip.Should().Be("Last run stopped");

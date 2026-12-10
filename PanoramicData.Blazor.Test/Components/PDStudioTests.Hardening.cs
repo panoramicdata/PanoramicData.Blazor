@@ -47,10 +47,11 @@ public partial class PDStudioTests
 		var options = new PDStudioOptions
 		{
 			RunningElsewhereToolTip = "{doc} is running",
+			StopRunningElsewhereToolTip = "Stop {doc}",
 			GoToRunningDocumentToolTip = "Go to {1}",
 			ChangedSinceLastRunToolTip = "Changed {"
 		};
-		var studio = RenderDocuments(options, _ => { });
+		var studio = RenderDocuments(options, p => p.Add(x => x.ExecuteMenuItems, [new MenuItem { Key = "explain", Text = "Explain" }]));
 		await PlayButton(studio).ClickAsync(new MouseEventArgs());
 		studio.WaitForAssertion(() => DotOf(studio, "q").Should().NotBeNull());
 		await studio.InvokeAsync(() => studio.Instance.SetDocumentCodeAsync("q", "SELECT 11"));
@@ -59,7 +60,8 @@ public partial class PDStudioTests
 		Choose(studio, "o");
 
 		Renderer.UnhandledException.IsCompleted.Should().BeFalse("a host's option text must not end the circuit");
-		PlayButtonComponent(studio).ToolTip.Should().Be("{doc} is running");
+		PlayButtonComponent(studio).ToolTip.Should().Be("Stop {doc}");
+		studio.FindComponents<PDToolbarDropdown>().Single(d => d.Instance.Key == "execute-menu").Instance.ToolTip.Should().Be("{doc} is running");
 		studio.Find(".pd-studio-results-status").GetAttribute("title").Should().Be("Go to {1}");
 		hold.SetResult();
 		studio.WaitForAssertion(() => studio.Instance.ExecutingDocumentKey.Should().BeNull());

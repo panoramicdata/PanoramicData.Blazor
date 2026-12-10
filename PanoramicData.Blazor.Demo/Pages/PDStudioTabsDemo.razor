@@ -15,9 +15,10 @@
 		</p>
 		<ul class="pd-studio-tabs-demo-tries">
 			<li>Scroll <strong>Long Query.sql</strong> and put the cursor somewhere, switch away and back: it is where you left it.</li>
-			<li>Run a tab, then switch tabs while it runs: Execute is greyed on the others, and the status bar names the run and takes you back to it.</li>
+			<li>Run a tab, then switch tabs while it runs: Execute is Cancel on the others too, naming the run it stops, and the status bar names the run and takes you back to it.</li>
 			<li>Run <strong>Broken.ncalc</strong> for a red dot, then edit it: the dot turns hollow.</li>
 			<li>Type in a tab, then close it: the page asks first. Right-click a tab for Close, Close Others and Close All.</li>
+			<li>Close every tab: the page opens an <em>Untitled</em> one, which has no &times; until you type in it, as the page keeps at least one tab.</li>
 			<li>Double-click an <em>Untitled</em> tab's title to rename it, drag tabs to reorder them, and add tabs until they overflow. At ten tabs + is greyed, with the reason as its tooltip.</li>
 		</ul>
 
@@ -29,7 +30,7 @@
 		<div class="pd-studio-tabs-demo-container">
 			<PDStudio StudioService="@StudioService"
 					  Options="@StudioOptions"
-					  Documents="@_documents"
+					  Documents="@StudioDocuments"
 					  @bind-ChosenDocumentKey="ChosenKey"
 					  @bind-ChosenDocumentKey:after="OnChosenKeyChanged"
 					  DocumentAddRequested="AddDocument"

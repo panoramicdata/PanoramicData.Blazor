@@ -23,6 +23,13 @@ public sealed record PDStudioDocument(string Key, string Title)
 	/// <summary>Gets whether the document has unsaved changes, shown as a dot in its close slot.</summary>
 	public bool IsUnsaved { get; init; }
 
+	/// <summary>
+	/// Gets whether the document's tab can be closed. False hides the tab's × and ignores a middle-click on it, so
+	/// <see cref="PDStudio.DocumentCloseRequested"/> is never raised for it, such as for a host's only, untouched tab; true,
+	/// the default, changes nothing.
+	/// </summary>
+	public bool CanClose { get; init; } = true;
+
 	/// <summary>Gets the host's own dot for the tab, in place of the studio's result dot; null for the studio's.</summary>
 	public PDStudioTabBadge? Badge { get; init; }
 

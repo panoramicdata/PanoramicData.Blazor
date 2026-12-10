@@ -10,7 +10,7 @@ namespace PanoramicData.Blazor.Test.Components;
 
 /// <summary>
 /// Each document keeps its own run output: a run belongs to the document shown as it starts, whichever shows while it
-/// runs; another document can neither run nor stop it; the status bar follows it; and it leaves a result dot.
+/// runs; another document cannot run, though it can stop it; the status bar follows it; and it leaves a result dot.
 /// </summary>
 public partial class PDStudioTests
 {
@@ -89,22 +89,24 @@ public partial class PDStudioTests
 		studio.Instance.Messages.Should().BeEmpty();
 	}
 
-	/// <summary>While a document runs, Execute and its menu are greyed on another, naming the one running, and Stop shows
-	/// only on that one.</summary>
+	/// <summary>While a document runs, Execute is Cancel on another too, naming the run it stops, while Execute's menu is
+	/// greyed there, naming the one running.</summary>
 	[Fact]
-	public void While_a_document_runs_Execute_is_greyed_on_another_naming_it()
+	public void While_a_document_runs_Execute_is_Cancel_on_another_naming_it_and_its_menu_is_greyed()
 	{
 		var studio = RenderDocuments(new PDStudioOptions(), p => p.Add(x => x.ExecuteMenuItems, [new MenuItem { Key = "explain", Text = "Explain" }]));
 		var hold = StartHeldRun(studio);
 
 		PlayButton(studio).TextContent.Should().Contain("Cancel");
+		PlayButtonComponent(studio).ToolTip.Should().Be(CancelWithShortcut);
 
 		Choose(studio, "o");
 
 		var play = PlayButtonComponent(studio);
-		play.IsEnabled.Should().BeFalse();
-		play.ToolTip.Should().Be("Query.sql is running");
-		PlayButton(studio).TextContent.Should().Contain("Execute");
+		play.IsEnabled.Should().BeTrue();
+		play.ToolTip.Should().Be("Stop Query.sql", "Ctrl+Enter here stops nothing, so no shortcut is offered");
+		PlayButton(studio).TextContent.Should().Contain("Cancel");
+		PlayButton(studio).ClassList.Should().Contain("btn-danger");
 		var menu = studio.FindComponents<PDToolbarDropdown>().Single(d => d.Instance.Key == "execute-menu").Instance;
 		menu.IsEnabled.Should().BeFalse();
 		menu.ToolTip.Should().Be("Query.sql is running");
@@ -113,6 +115,7 @@ public partial class PDStudioTests
 
 		PlayButton(studio).TextContent.Should().Contain("Cancel");
 		PlayButtonComponent(studio).IsEnabled.Should().BeTrue();
+		PlayButtonComponent(studio).ToolTip.Should().Be(CancelWithShortcut);
 		hold.SetResult();
 	}
 

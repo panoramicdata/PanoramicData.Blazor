@@ -238,6 +238,12 @@ public class PDStudioOptions
 	public string RunningElsewhereToolTip { get; set; } = "{0} is running";
 
 	/// <summary>
+	/// Gets or sets Cancel's tooltip on a document while another runs, a format given the running document's title, as
+	/// Cancel there stops that run.
+	/// </summary>
+	public string StopRunningElsewhereToolTip { get; set; } = "Stop {0}";
+
+	/// <summary>
 	/// Gets or sets the status bar's tooltip while another document runs, a format given the running document's title;
 	/// clicking the status bar then shows that document.
 	/// </summary>

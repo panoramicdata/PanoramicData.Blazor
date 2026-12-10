@@ -45,7 +45,10 @@ public partial class PDStudio
 	/// <summary>Raised with a document's key when its tab is chosen.</summary>
 	[Parameter] public EventCallback<string> ChosenDocumentKeyChanged { get; set; }
 
-	/// <summary>Raised with a document's key when its tab's × or a middle-click asks to close it; the host decides.</summary>
+	/// <summary>
+	/// Raised with a document's key when its tab's × or a middle-click asks to close it; the host decides. Never raised for a
+	/// document whose <see cref="PDStudioDocument.CanClose"/> is false.
+	/// </summary>
 	[Parameter] public EventCallback<string> DocumentCloseRequested { get; set; }
 
 	/// <summary>Raised when + or a double-click on the strip's empty space asks for a new document; the host decides.</summary>

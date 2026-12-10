@@ -65,15 +65,18 @@
 					{
 						<span class="pd-studio-doc-tab-unsaved-dot" aria-hidden="true"></span>
 					}
-					<button type="button"
-							class="pd-studio-doc-tab-close"
-							tabindex="-1"
-							title="@Options.CloseDocumentToolTip"
-							aria-label="@CloseLabel(document)"
-							@onclick="() => CloseAsync(key)"
-							@onclick:stopPropagation>
-						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
-					</button>
+					@if (document.CanClose)
+					{
+						<button type="button"
+								class="pd-studio-doc-tab-close"
+								tabindex="-1"
+								title="@Options.CloseDocumentToolTip"
+								aria-label="@CloseLabel(document)"
+								@onclick="() => CloseAsync(key)"
+								@onclick:stopPropagation>
+							<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+						</button>
+					}
 				</span>
 			</div>
 		}

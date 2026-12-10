@@ -176,7 +176,8 @@
 	display: inline-flex;
 }
 
-.pd-studio-doc-tab.pd-studio-doc-tab-unsaved:hover .pd-studio-doc-tab-unsaved-dot {
+/* A tab that cannot be closed has no × to take its dot's place */
+.pd-studio-doc-tab.pd-studio-doc-tab-unsaved:not(.pd-studio-doc-tab-no-close):hover .pd-studio-doc-tab-unsaved-dot {
 	display: none;
 }
 

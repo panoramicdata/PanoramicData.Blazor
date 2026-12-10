@@ -62,7 +62,10 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 	/// <summary>Raised with a document's key when its tab is clicked or chosen from the keyboard.</summary>
 	[Parameter] public EventCallback<string> Chosen { get; set; }
 
-	/// <summary>Raised with a document's key when its × or a middle-click asks to close it; the host decides.</summary>
+	/// <summary>
+	/// Raised with a document's key when its × or a middle-click asks to close it; the host decides. Never raised for a
+	/// document whose <see cref="PDStudioDocument.CanClose"/> is false.
+	/// </summary>
 	[Parameter] public EventCallback<string> CloseRequested { get; set; }
 
 	/// <summary>Raised when + or a double-click on the strip's empty space asks for a new document; the host decides.</summary>
@@ -195,7 +198,15 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 
 	private Task ChooseAsync(string key) => RaiseAsync(() => Chosen.InvokeAsync(key), nameof(Chosen));
 
-	private Task CloseAsync(string key) => RaiseAsync(() => CloseRequested.InvokeAsync(key), nameof(CloseRequested));
+	private Task CloseAsync(string key)
+		=> IsClosable(key) ? RaiseAsync(() => CloseRequested.InvokeAsync(key), nameof(CloseRequested)) : Task.CompletedTask;
+
+	// A document the host says cannot be closed has no ×, and a middle-click on its tab asks nothing
+	private bool IsClosable(string key)
+	{
+		var index = IndexOf(key);
+		return index < 0 || _documents[index].CanClose;
+	}
 
 	private Task AddAsync() => IsAddRefused ? Task.CompletedTask : RaiseAsync(() => AddRequested.InvokeAsync(), nameof(AddRequested));
 
@@ -308,7 +319,8 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 			"pd-studio-doc-tab",
 			IsChosen(document) ? "active" : null,
 			document.IsUntitled ? "pd-studio-doc-tab-untitled" : null,
-			document.IsUnsaved ? "pd-studio-doc-tab-unsaved" : null
+			document.IsUnsaved ? "pd-studio-doc-tab-unsaved" : null,
+			document.CanClose ? null : "pd-studio-doc-tab-no-close"
 		}.Where(cssClass => cssClass is not null));
 
 	private string TabToolTip(PDStudioDocument document)
