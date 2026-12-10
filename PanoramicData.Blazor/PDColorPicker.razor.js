@@ -1,9 +1,15 @@
 // PDToolbarColorPicker JavaScript module
 const colorPickers = new Map();
 
+// Open popups placed in the viewport, by picker id, with the listeners that keep them in place
+const placedPopups = new Map();
+
+// The smallest gap kept between a placed popup and the edge of the viewport, in pixels
+const viewportMargin = 4;
+
 export function initialize(id, dotNetRef) {
 	if (colorPickers.has(id)) {
-		dispose(id);
+		releaseOutsideClick(id);
 	}
 
 	const handler = (e) => {
@@ -18,11 +24,84 @@ export function initialize(id, dotNetRef) {
 	colorPickers.set(id, { handler, dotNetRef });
 }
 
-export function dispose(id) {
+function releaseOutsideClick(id) {
 	const data = colorPickers.get(id);
 	if (data) {
 		document.removeEventListener("mousedown", data.handler, true);
 		colorPickers.delete(id);
+	}
+}
+
+export function dispose(id) {
+	releaseOutsideClick(id);
+	releasePopup(id);
+}
+
+// Draws the open popup with position: fixed, so a scrolling or clipping ancestor (such as PDMixingDesk) does not cut it
+// off (issue #455). It opens where it always has, below the picker and aligned to its left edge, and only moves when
+// that would leave the viewport: to the picker's right edge, then above the picker. It follows the picker as any
+// ancestor scrolls or the window resizes, until the popup closes.
+export function placePopup(id) {
+	if (!placedPopups.has(id)) {
+		const reposition = () => positionPopup(id);
+		// Capture, because the scroll of an ancestor such as the desk does not bubble
+		window.addEventListener("scroll", reposition, true);
+		window.addEventListener("resize", reposition);
+		placedPopups.set(id, reposition);
+	}
+
+	positionPopup(id);
+}
+
+export function releasePopup(id) {
+	const reposition = placedPopups.get(id);
+	if (reposition) {
+		window.removeEventListener("scroll", reposition, true);
+		window.removeEventListener("resize", reposition);
+		placedPopups.delete(id);
+	}
+}
+
+function positionPopup(id) {
+	const container = document.getElementById(id);
+	const popup = container?.querySelector(".pd-color-picker-popup");
+	if (!popup) {
+		return;
+	}
+
+	// The popup was placed against the container: top 100%, left 0, then its own top margin
+	const anchor = container.getBoundingClientRect();
+	const marginTop = parseFloat(getComputedStyle(popup).marginTop) || 0;
+	const viewportWidth = document.documentElement.clientWidth;
+	const viewportHeight = document.documentElement.clientHeight;
+	const width = popup.offsetWidth;
+	const height = popup.offsetHeight;
+
+	let left = anchor.left;
+	if (left + width > viewportWidth - viewportMargin) {
+		left = anchor.right - width;
+	}
+	left = Math.max(viewportMargin, Math.min(left, viewportWidth - viewportMargin - width));
+
+	// The top is the margin box's top, so the margin still opens the gap below the picker
+	let top = anchor.bottom;
+	const roomAbove = anchor.top - marginTop - height;
+	if (top + marginTop + height > viewportHeight - viewportMargin && roomAbove >= viewportMargin) {
+		top = roomAbove - marginTop;
+	}
+
+	popup.style.position = "fixed";
+	popup.style.left = `${left}px`;
+	popup.style.top = `${top}px`;
+
+	// An ancestor with a transform, filter or containment makes position: fixed relative to that ancestor instead of
+	// the viewport, so correct by however far the popup actually landed from where it was meant to go
+	const placed = popup.getBoundingClientRect();
+	const offsetX = placed.left - left;
+	const offsetY = placed.top - (top + marginTop);
+	if (Math.abs(offsetX) > 0.5 || Math.abs(offsetY) > 0.5) {
+		popup.style.left = `${left - offsetX}px`;
+		popup.style.top = `${top - offsetY}px`;
 	}
 }
 

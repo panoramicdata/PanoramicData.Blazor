@@ -337,6 +337,24 @@
 	<hr class="my-4" />
 
 	<div class="mb-3">
+		<h3>Popups Inside a Scrolling Desk</h3>
+		<span class="text-muted small">Colour pickers in strips open above the desk, so its horizontal scroll does not clip them, and the last strip's picker opens leftwards to stay on screen</span>
+	</div>
+
+	<PDMixingDesk CssClass="demo-popup-desk">
+		@foreach (var strip in PopupStrips)
+		{
+			<div class="d-flex flex-column align-items-center gap-2 demo-popup-strip">
+				<strong>@strip.Name</strong>
+				<PDColorPicker @bind-Value="strip.Colour" Size="ButtonSizes.Small" CssClass="btn-outline-secondary" />
+				<PDFader @bind-Value="strip.Level" FaderColor="@strip.Colour" FaderLabelPosition="PDFaderLabelPosition.None" />
+			</div>
+		}
+	</PDMixingDesk>
+
+	<hr class="my-4" />
+
+	<div class="mb-3">
 		<h3>Disabled Channels</h3>
 		<span class="text-muted small">Some channels can be disabled - note the diagonal hash overlay</span>
 	</div>
