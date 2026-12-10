@@ -5,6 +5,19 @@ namespace PanoramicData.Blazor.Demo.Pages;
 public partial class PDContextMenuPage
 {
 	private readonly List<MenuItem> _items = [];
+
+	// Looks for the second menu: each a class in the page's stylesheet that sets the menu's variables, Default none
+	private static readonly (string Name, string CssClass)[] _looks =
+	[
+		("Default", string.Empty),
+		("Gear Pop-up", "demo-look-gear"),
+		("Soft Shadow", "demo-look-soft"),
+		("Large Corners", "demo-look-large")
+	];
+
+	private string _lookCssClass = "demo-look-gear";
+	private bool _darkBackground = true;
+
 	protected bool ShowOnMouseUp { get; set; }
 
 	[CascadingParameter] protected EventManager? EventManager { get; set; }

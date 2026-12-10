@@ -16,3 +16,55 @@
 	background-color: var(--bs-secondary-bg, #2b2f33);
 	border-color: var(--bs-border-color, #495057);
 }
+
+/* The switches for the second menu's look and background */
+.demo-look-options {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.75rem;
+	margin-bottom: 0.75rem;
+}
+
+/* Labels, not text to copy */
+.demo-look-label {
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+/* Light or dark from data-bs-theme on the wrapper, which the menu's separators take their colour from too */
+.demo-look {
+	color: var(--bs-body-color);
+}
+
+.demo-look-area {
+	height: 250px;
+}
+
+/* The menu's light colours, which are its defaults: in a dark page the library's dark ones would apply */
+.demo-look-light {
+	--pd-contextmenu-bg: #fff;
+	--pd-contextmenu-color: #212529;
+	--pd-contextmenu-hover-bg: #eee;
+	--pd-contextmenu-border-color: rgba(0, 0, 0, 0.125);
+	--pd-contextmenu-disabled-color: #6c757d;
+}
+
+/* Magic Suite's gear pop-ups: an edge from the text colour, larger corners and a shadow deep enough to show on dark */
+.demo-look-gear {
+	--pd-contextmenu-border-color: color-mix(in srgb, currentColor 22%, transparent);
+	--pd-contextmenu-border-radius: 0.5rem;
+	--pd-contextmenu-box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.45);
+}
+
+/* A light shadow, as Bootstrap's drop-down menus have */
+.demo-look-soft {
+	--pd-contextmenu-border-radius: 0.375rem;
+	--pd-contextmenu-box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+/* Corners rounder than the items' padding, to show the end items' backgrounds stay inside them */
+.demo-look-large {
+	--pd-contextmenu-border-radius: 0.875rem;
+	--pd-contextmenu-box-shadow: 0 0.375rem 1.5rem rgba(0, 0, 0, 0.3);
+}

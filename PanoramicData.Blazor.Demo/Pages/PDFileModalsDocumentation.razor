@@ -14,12 +14,13 @@
 				<tr><td><code>CancelButtonText</code></td><td><code>string</code></td><td>Text of the Cancel button, such as Skip while saving several files in turn; No keeps its own. Defaults to Cancel</td></tr>
 				<tr><td><code>CancelAllButtonText</code></td><td><code>string?</code></td><td>Text of a second dismissing button after Cancel, such as Skip All; choosing it gives <code>PDFileModal.CancelAllResult</code> rather than an empty string. Null, the default, shows no such button</td></tr>
 				<tr><td><code>CancelAllButtonIconCssClass</code></td><td><code>string</code></td><td>Icon of that button. Defaults to <code>fas fa-fw fa-times</code></td></tr>
-				<tr><td><code>SaveAsRefusal</code></td><td><code>Func&lt;string, string?&gt;?</code></td><td>Called with the full path when a name is confirmed in Save mode. Text keeps the dialog open showing it, without asking whether to overwrite, until the name or the folder changes; null carries on as usual. The colour is <code>--pd-file-modal-refusal-color</code>, Bootstrap's danger colour by default</td></tr>
+				<tr><td><code>SaveAsRefusal</code></td><td><code>Func&lt;string, string?&gt;?</code></td><td>Called with the full path when a name is confirmed in Save mode. Text keeps the dialog open showing it, without asking whether to overwrite, until the name or the folder changes; null carries on as usual. The colour is <code>--pd-file-modal-refusal-color</code>, Bootstrap's danger colour by default. The text cannot be selected</td></tr>
+				<tr><td><code>SaveAsRefusalIconCssClass</code></td><td><code>string?</code></td><td>Icon before that text, in its colour, such as <code>fa-regular fa-fw fa-circle-xmark</code>, and hidden from screen readers. The gap after it is <code>--pd-file-modal-refusal-icon-gap</code>, 0.375rem by default. Null, the default, shows no icon</td></tr>
 			</tbody>
 		</table>
 		<p>
-			The Cancel texts and icons are also taken each time the dialog is shown, so a host may set them on the instance
-			just before showing it. <code>ModalHidden</code>, <code>ShowOpenAndWaitResultAsync</code> and
+			The Cancel texts and icons are also taken each time the dialog is shown, and the refusal's icon each time its text
+			is, so a host may set them on the instance just before showing it. <code>ModalHidden</code>, <code>ShowOpenAndWaitResultAsync</code> and
 			<code>ShowSaveAsAndWaitResultAsync</code> give the chosen path, an empty string for Cancel, or
 			<code>PDFileModal.CancelAllResult</code>, which never starts with "/", for the second dismissing button.
 		</p>
