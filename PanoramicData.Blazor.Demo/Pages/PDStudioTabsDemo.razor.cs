@@ -72,6 +72,10 @@ public partial class PDStudioTabsDemo
 
 	private bool ChosenIsUnsaved => _documents.Find(d => d.Key == ChosenKey)?.IsUnsaved == true;
 
+	// The page keeps at least one tab, so closing a lone Untitled tab with nothing typed in it would do nothing useful
+	private IReadOnlyList<PDStudioDocument> StudioDocuments
+		=> _documents is [{ IsUntitled: true, IsUnsaved: false } only] ? [only with { CanClose = false }] : _documents;
+
 	// The host's own limit, given to the studio so + is greyed with the reason while it holds
 	private string? AddRefusal
 		=> _documents.Count >= _maxDocuments ? $"You have {_maxDocuments} tabs open. Close one to open another." : null;
@@ -214,10 +218,12 @@ public partial class PDStudioTabsDemo
 	private Task CloseDocumentAsync(string key) => CloseDocumentsAsync([key]);
 
 	// Asks once when any document closing has unsaved changes, then chooses the tab before the chosen one if it went
-	private async Task CloseDocumentsAsync(IReadOnlyCollection<string> keys)
+	private async Task CloseDocumentsAsync(IReadOnlyCollection<string> requested)
 	{
+		// The page's own menu leaves alone a tab that cannot be closed, as the strip does
+		var keys = StudioDocuments.Where(d => d.CanClose && requested.Contains(d.Key)).Select(d => d.Key).ToHashSet();
 		var closing = _documents.Where(d => keys.Contains(d.Key)).ToList();
-		if (!await ConfirmCloseAsync(closing))
+		if (closing.Count == 0 || !await ConfirmCloseAsync(closing))
 		{
 			return;
 		}

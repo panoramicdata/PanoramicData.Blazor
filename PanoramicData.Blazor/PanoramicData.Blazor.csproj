@@ -27,7 +27,7 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>PDContextMenu now closes wherever you click outside it. A click inside a frame, such as a rich-text editor's, or on an element whose script stops the click from reaching the page, used to leave the menu open until an item was chosen. Pressing Escape closes it too, without passing the key on to the editor or dialog beneath. PDStudio gains DocumentAddRefusal: while a host sets it, such as at its own limit on tabs, the document strip's + is disabled and faded with that text as its tooltip, and neither + nor a double-click on the strip's empty space raises DocumentAddRequested. Left unset, nothing changes.</PackageReleaseNotes>
+    <PackageReleaseNotes>PDStudio: while a document runs, Cancel stays enabled on every other document tab, so the run can be stopped from wherever you are, and its tooltip there names the document it stops, from the new PDStudioOptions.StopRunningElsewhereToolTip ("Stop {0}" by default). Without a Cancel button of its own, Execute turns into that Cancel on every tab. Execute's menu, and Execute itself beside its own Cancel button, stay greyed on the other tabs, and Ctrl+Enter there still does nothing. Without documents, nothing changes. PDStudioDocument gains CanClose: false hides the tab's close button and ignores a middle-click on it, so DocumentCloseRequested is never raised for it, for example for a host's only, untouched tab. Left true, the default, nothing changes.</PackageReleaseNotes>
   </PropertyGroup>
   <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="/" />

@@ -75,6 +75,7 @@
 				<tr><td><code>ToolTip</code></td><td>The tab's tooltip, such as the full path; the title when null</td></tr>
 				<tr><td><code>IsUntitled</code></td><td>Shown in italics, and renamable in its tab</td></tr>
 				<tr><td><code>IsUnsaved</code></td><td>Shows a dot in place of ×, which turns into × on hover</td></tr>
+				<tr><td><code>CanClose</code></td><td>False hides the tab's × and ignores a middle-click on it, so <code>DocumentCloseRequested</code> is never raised for it; true by default</td></tr>
 				<tr><td><code>Badge</code></td><td>The host's own dot, in place of the last run's result dot</td></tr>
 				<tr><td><code>UsesCodeEditor</code></td><td>False shows the host's <code>EditorContent</code> for this document instead of the code editor</td></tr>
 				<tr><td><code>Language</code></td><td>The document's language, for its editor and its runs; the studio's when null</td></tr>
@@ -87,8 +88,9 @@
 		<h2 class="doc-section">Runs</h2>
 		<p>
 			One run at a time, belonging to the document shown as it starts; its results, messages and status stay with that
-			document whichever shows. While it runs, its tab's dot pulses, Execute and its menu are greyed on every other
-			document, Ctrl+Enter there does nothing, and the status bar names the running document and goes to it when
+			document whichever shows. While it runs, its tab's dot pulses; on every other document Cancel stays enabled, its
+			tooltip naming the run it stops, while Execute's menu, and Execute itself when Cancel has its own button, are
+			greyed; Ctrl+Enter there does nothing; and the status bar names the running document and goes to it when
 			clicked. When it ends, its tab keeps a dot: green succeeded, red failed, grey stopped, hollow once the document is
 			changed. A document closed while it runs lets the run end, and any other document can stop it meanwhile; its
 			output goes with it.
@@ -142,7 +144,7 @@
 		</table>
 		<p>
 			The texts are on <code>PDStudioOptions</code>, such as <code>NewDocumentToolTip</code>,
-			<code>RunningElsewhereToolTip</code> and <code>LastRunFailedToolTip</code>.
+			<code>RunningElsewhereToolTip</code>, <code>StopRunningElsewhereToolTip</code> and <code>LastRunFailedToolTip</code>.
 		</p>
 	</section>
 
