@@ -9,6 +9,25 @@
 	overflow: auto !important;
 }
 
+/* The menu draws its whole outline, so no item's state can break it, and a border colour given with currentColor
+   resolves once, against the menu's text. Its corners clip the items and its shadow follows them. :where() keeps all
+   of this below a host's own rule on the menu */
+:where(.pdcontextmenu) {
+	overflow: hidden;
+	border: 1px solid var(--pd-contextmenu-border-color, rgba(0,0,0,.125));
+	border-radius: var(--pd-contextmenu-border-radius, .25rem);
+	background-color: var(--pd-contextmenu-bg, #fff);
+	color: var(--pd-contextmenu-color, inherit);
+	box-shadow: var(--pd-contextmenu-box-shadow, none);
+}
+
+/* Dark mode support for Bootstrap 5.3+; the same variables still win when a host sets them */
+:where([data-bs-theme="dark"] .pdcontextmenu) {
+	border-color: var(--pd-contextmenu-border-color, rgba(255, 255, 255, 0.15));
+	background-color: var(--pd-contextmenu-bg, #2b2f33);
+	color: var(--pd-contextmenu-color, #e9ecef);
+}
+
 /* Above what it opens over, such as a sticky table header: Bootstrap's drop-down level, unless the application sets its own */
 .pdcontextmenu {
 	-webkit-user-select: none; /* Chrome/Safari */
@@ -29,8 +48,6 @@
 	background-color: var(--pd-contextmenu-bg, #fff);
 	color: var(--pd-contextmenu-color, inherit);
 	padding: .25rem .50rem;
-	border-left: 1px solid var(--pd-contextmenu-border-color, rgba(0,0,0,.125));
-	border-right: 1px solid var(--pd-contextmenu-border-color, rgba(0,0,0,.125));
 	cursor: pointer;
 }
 
@@ -44,18 +61,6 @@
 	background-color: var(--pd-contextmenu-bg, #fff);
 }
 
-.pdcontextmenuitem:first-child {
-	border-top: 1px solid var(--pd-contextmenu-border-color, rgba(0,0,0,.125));
-	border-top-left-radius: .25rem;
-	border-top-right-radius: .25rem;
-}
-
-.pdcontextmenuitem:last-child {
-	border-bottom: 1px solid var(--pd-contextmenu-border-color, rgba(0,0,0,.125));
-	border-bottom-left-radius: .25rem;
-	border-bottom-right-radius: .25rem;
-}
-
 .pdcontextmenuitem:hover {
 	background-color: var(--pd-contextmenu-hover-bg, #eee);
 }
@@ -63,14 +68,11 @@
 .pdcontextmenuseparator {
 	background-color: var(--pd-contextmenu-bg, #fff);
 	border-bottom: 1px solid var(--pd-contextmenu-border-color, rgba(0,0,0,.125));
-	border-left: 1px solid var(--pd-contextmenu-border-color, rgba(0,0,0,.125));
-	border-right: 1px solid var(--pd-contextmenu-border-color, rgba(0,0,0,.125));
 }
 
-/* Dark mode support for Bootstrap 5.3+; the same variables still win when a host sets them */
+/* The items' dark colours, for Bootstrap 5.3+ */
 [data-bs-theme="dark"] .pdcontextmenuitem {
 	background-color: var(--pd-contextmenu-bg, #2b2f33);
-	border-color: var(--pd-contextmenu-border-color, rgba(255, 255, 255, 0.15));
 	color: var(--pd-contextmenu-color, #e9ecef);
 }
 
@@ -81,14 +83,6 @@
 
 [data-bs-theme="dark"] .pdcontextmenu.disabled:hover {
 	background-color: var(--pd-contextmenu-bg, #2b2f33);
-}
-
-[data-bs-theme="dark"] .pdcontextmenuitem:first-child {
-	border-top-color: var(--pd-contextmenu-border-color, rgba(255, 255, 255, 0.15));
-}
-
-[data-bs-theme="dark"] .pdcontextmenuitem:last-child {
-	border-bottom-color: var(--pd-contextmenu-border-color, rgba(255, 255, 255, 0.15));
 }
 
 [data-bs-theme="dark"] .pdcontextmenuitem:hover {

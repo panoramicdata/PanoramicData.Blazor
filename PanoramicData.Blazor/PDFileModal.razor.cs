@@ -161,6 +161,13 @@ public partial class PDFileModal
 	[Parameter] public Func<string, string?>? SaveAsRefusal { get; set; }
 
 	/// <summary>
+	/// Gets or sets the icon shown before the text from <see cref="SaveAsRefusal"/>, in the same colour, such as
+	/// "fa-regular fa-fw fa-circle-xmark"; null or blank, the default, shows no icon. Read whenever the text is shown, so it
+	/// may be set on the instance just before the dialog is.
+	/// </summary>
+	[Parameter] public string? SaveAsRefusalIconCssClass { get; set; }
+
+	/// <summary>
 	/// Gets or sets whether the modal should hide when the background is clicked.
 	/// </summary>
 	[Parameter] public bool HideOnBackgroundClick { get; set; }

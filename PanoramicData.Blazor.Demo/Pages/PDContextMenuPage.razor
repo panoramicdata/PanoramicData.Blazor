@@ -3,7 +3,7 @@
 <h1>PDContextMenu</h1>
 <p class="text-muted">The PDContextMenu component requires inclusion of the <a href="https://popper.js.org/">popper.js</a> library (see source code for _Host.cshtml for example).</p>
 
-<DemoSourceView SourceFiles="Pages/PDContextMenuPage.razor, Pages/PDContextMenuPage.razor.cs">
+<DemoSourceView SourceFiles="Pages/PDContextMenuPage.razor, Pages/PDContextMenuPage.razor.cs, Pages/PDContextMenuPage.razor.css">
 <DocumentationContent>
 <PDContextMenuDocumentation />
 </DocumentationContent>
@@ -39,6 +39,45 @@
 		</div>
 
 	</PDContextMenu>
+
+	<h4 class="mt-4">Corners and Shadow</h4>
+	<p class="text-muted">
+		A host can round the menu with <code>--pd-contextmenu-border-radius</code> and lift it with
+		<code>--pd-contextmenu-box-shadow</code>, which follows the corners. Each look below is a CSS class that sets the
+		variables on an ancestor of the menu; Default sets none, so the menu looks as it always has.
+	</p>
+
+	<div class="demo-look-options">
+		<span class="demo-look-label">Look</span>
+		<div class="btn-group btn-group-sm" role="group" aria-label="Look">
+			@foreach (var look in _looks)
+			{
+				<button type="button"
+						class="btn @(look.CssClass == LookCssClass ? "btn-primary" : "btn-secondary")"
+						@onclick="() => LookCssClass = look.CssClass">@look.Name</button>
+			}
+		</div>
+		<span class="demo-look-label">Background</span>
+		<div class="btn-group btn-group-sm" role="group" aria-label="Background">
+			<button type="button" class="btn @(DarkBackground ? "btn-secondary" : "btn-primary")" @onclick="() => DarkBackground = false">Light</button>
+			<button type="button" class="btn @(DarkBackground ? "btn-primary" : "btn-secondary")" @onclick="() => DarkBackground = true">Dark</button>
+		</div>
+	</div>
+
+	<div class="demo-look @LookCssClass @(DarkBackground ? string.Empty : "demo-look-light")"
+		 data-bs-theme="@(DarkBackground ? "dark" : "light")">
+		<PDContextMenu Items="_items"
+					   UpdateState="OnUpdateState"
+					   ItemClick="OnItemClick">
+
+			<div class="demo-context-area demo-look-area"
+				 @oncontextmenu:preventDefault
+				 @oncontextmenu="() => { }">
+				<span class="demo-look-label">Right-Click Here</span>
+			</div>
+
+		</PDContextMenu>
+	</div>
 
 	<EventView />
 

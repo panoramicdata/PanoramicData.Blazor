@@ -4,7 +4,7 @@
 		<h2 class="doc-section">Overview</h2>
 		<p>
 			<code>PDContextMenu</code> is a right-click context menu component with support for
-			icons, nested menus, separators, and keyboard navigation.
+			icons, separators and disabled items. Escape closes it.
 		</p>
 	</section>
 
@@ -60,11 +60,15 @@
 	</section>
 
 	<section id="colours">
-		<h2 class="doc-section">Colours</h2>
+		<h2 class="doc-section">Colours, Corners and Shadow</h2>
 		<p>
-			The menu's colours come from CSS variables, so a host can set them on <code>:root</code> or on a theme class.
-			Without them the menu is light, or dark under Bootstrap 5.3's <code>data-bs-theme="dark"</code>; a host's
-			variables win in both.
+			The menu's colours, corners and shadow come from CSS variables, so a host can set them on <code>:root</code> or
+			on a theme class. Without them the menu is light, or dark under Bootstrap 5.3's <code>data-bs-theme="dark"</code>;
+			a host's variables win in both. The menu draws its whole outline and clips its items to its corners, so the
+			outline stays unbroken whatever an item's state, and its shadow follows the corners. The menu takes the items'
+			text colour, so an edge colour given with <code>currentColor</code> follows that. These are applied at the lowest
+			specificity, so a host's own rule on <code>.pdcontextmenu</code> still wins. The demo shows several looks, on
+			light and dark backgrounds.
 		</p>
 		<table class="table table-sm doc-props-table">
 			<thead><tr><th>Variable</th><th>Default</th><th>Description</th></tr></thead>
@@ -72,8 +76,10 @@
 				<tr><td><code>--pd-contextmenu-bg</code></td><td><code>#fff</code></td><td>The items' and separators' background</td></tr>
 				<tr><td><code>--pd-contextmenu-color</code></td><td><code>inherit</code></td><td>The items' text</td></tr>
 				<tr><td><code>--pd-contextmenu-hover-bg</code></td><td><code>#eee</code></td><td>The item under the pointer</td></tr>
-				<tr><td><code>--pd-contextmenu-border-color</code></td><td><code>rgba(0,0,0,.125)</code></td><td>The menu's edges and the separator lines</td></tr>
+				<tr><td><code>--pd-contextmenu-border-color</code></td><td><code>rgba(0,0,0,.125)</code></td><td>The menu's outline and the separator lines</td></tr>
 				<tr><td><code>--pd-contextmenu-disabled-color</code></td><td><code>#6c757d</code></td><td>A disabled item's text</td></tr>
+				<tr><td><code>--pd-contextmenu-border-radius</code></td><td><code>.25rem</code></td><td>The menu's corners</td></tr>
+				<tr><td><code>--pd-contextmenu-box-shadow</code></td><td><code>none</code></td><td>The menu's shadow, such as <code>0 0.25rem 1rem rgba(0, 0, 0, 0.45)</code> to stand out on a dark page</td></tr>
 			</tbody>
 		</table>
 	</section>

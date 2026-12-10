@@ -1,0 +1,61 @@
+using System.Text.RegularExpressions;
+using AwesomeAssertions;
+
+namespace PanoramicData.Blazor.Test.Components;
+
+/// <summary>
+/// Guards that PDContextMenu's outline is drawn once, by the menu, so no item's state can break it, and that a host can
+/// round its corners and give it a shadow while a host that sets neither sees the menu as before.
+/// </summary>
+public partial class PDContextMenuStyleTests
+{
+	private const string Stylesheet = "PDContextMenu.razor.css";
+	private const string Outline = "1px solid var(--pd-contextmenu-border-color, rgba(0,0,0,.125));";
+
+	private static IEnumerable<string> Lines() => ComponentStylesheet.Read(Stylesheet).Split('\n').Select(line => line.Trim());
+
+	/// <summary>
+	/// The menu draws the outline, clips its items to its corners and casts the shadow, all from variables whose defaults
+	/// are the original look, under :where() so a host's own rule on the menu, such as a theme's, still wins. It also
+	/// takes the menu's text colour, so a border colour given with currentColor resolves once, against that.
+	/// </summary>
+	[Fact]
+	public void The_menu_draws_the_outline_below_a_hosts_rule()
+		=> ComponentStylesheet.Declarations(Stylesheet, ":where(.pdcontextmenu)").Should().Equal(
+			"overflow: hidden;",
+			$"border: {Outline}",
+			"border-radius: var(--pd-contextmenu-border-radius, .25rem);",
+			"background-color: var(--pd-contextmenu-bg, #fff);",
+			"color: var(--pd-contextmenu-color, inherit);",
+			"box-shadow: var(--pd-contextmenu-box-shadow, none);");
+
+	/// <summary>Under Bootstrap's dark theme the menu takes the items' dark colours, still below a host's own rule.</summary>
+	[Fact]
+	public void The_menu_takes_the_dark_colours_below_a_hosts_rule()
+		=> ComponentStylesheet.Declarations(Stylesheet, ":where([data-bs-theme=\"dark\"] .pdcontextmenu)").Should().Equal(
+			"border-color: var(--pd-contextmenu-border-color, rgba(255, 255, 255, 0.15));",
+			"background-color: var(--pd-contextmenu-bg, #2b2f33);",
+			"color: var(--pd-contextmenu-color, #e9ecef);");
+
+	/// <summary>
+	/// Only the menu draws edges, and the separators their lines; an item drawing its own share of the outline would
+	/// show a break wherever its state changes the colour, such as a disabled item's text under currentColor.
+	/// </summary>
+	[Fact]
+	public void Only_the_menu_draws_the_outline()
+		=> Lines().Where(line => EdgeRegex().IsMatch(line)).Should().Equal($"border: {Outline}", $"border-bottom: {Outline}");
+
+	/// <summary>Only the menu has corners; it clips the items to them.</summary>
+	[Fact]
+	public void Only_the_menu_has_corners()
+		=> Lines().Count(line => line.Contains("radius:", StringComparison.Ordinal)).Should().Be(1);
+
+	/// <summary>Only the menu as a whole casts a shadow, not each item.</summary>
+	[Fact]
+	public void Only_the_menu_casts_a_shadow()
+		=> Lines().Count(line => line.StartsWith("box-shadow:", StringComparison.Ordinal)).Should().Be(1);
+
+	// A declaration that draws an edge: border, or one side of it, but not its colour or corners alone
+	[GeneratedRegex(@"^border(-(top|right|bottom|left))?:")]
+	private static partial Regex EdgeRegex();
+}
