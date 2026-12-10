@@ -1,7 +1,7 @@
 <div class="pd-fader-documentation">
 	<section id="overview">
 		<h2 class="doc-section">Overview</h2>
-		<p><code>PDFader</code> is a vertical slider control similar to audio mixing faders.</p>
+		<p><code>PDFader</code> is a slider control similar to audio mixing faders, vertical by default or horizontal.</p>
 	</section>
 	<section id="parameters">
 		<h2 class="doc-section">Parameters</h2>
@@ -14,7 +14,12 @@
 				<tr><td><code>Width</code></td><td><code>int</code></td><td>Width of the control in pixels; the grip is three quarters of it. Unset, the control is 60 px wide.</td></tr>
 				<tr><td><code>MarkingColor</code></td><td><code>string</code></td><td>Colour of the scale's marking lines. Unset, they follow the theme's border colour.</td></tr>
 				<tr><td><code>CenterLineColor</code></td><td><code>string</code></td><td>Colour of the line down the middle of the track. Unset, it follows the theme's text colour.</td></tr>
+				<tr><td><code>Orientation</code></td><td><code>PDFaderOrientation</code></td><td><code>Vertical</code> (default, bottom to top) or <code>Horizontal</code> (left to right). A horizontal fader is <code>Width</code> long and <code>Height</code> deep, 150 by 60 px when unset; <code>Left</code> labels go above the track and <code>Right</code> labels below.</td></tr>
 			</tbody>
 		</table>
+	</section>
+	<section id="keyboard">
+		<h2 class="doc-section">Keyboard</h2>
+		<p>The fader is a focusable slider. The arrow keys move it by one step (up and right increase it), Page Up and Page Down by a larger step, and Home and End to the minimum and maximum.</p>
 	</section>
 </div>

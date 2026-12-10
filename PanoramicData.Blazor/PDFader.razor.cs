@@ -3,7 +3,7 @@ using PanoramicData.Blazor.Enums;
 namespace PanoramicData.Blazor;
 
 /// <summary>
-/// Vertical audio fader control with configurable value range, labels, and styling.
+/// Audio fader control, vertical or horizontal, with configurable value range, labels, and styling.
 /// </summary>
 public partial class PDFader : PDAudioControl
 {
@@ -75,6 +75,17 @@ public partial class PDFader : PDAudioControl
 	[Parameter] public PDFaderLabelPosition FaderLabelPosition { get; set; } = PDFaderLabelPosition.Both;
 
 	/// <summary>
+	/// Gets or sets the direction the track runs in: <see cref="PDFaderOrientation.Vertical"/> (the default), from bottom
+	/// to top, or <see cref="PDFaderOrientation.Horizontal"/>, from left to right.
+	/// </summary>
+	/// <remarks>
+	/// A horizontal fader is <see cref="Width"/> long and <see cref="Height"/> deep, drawn 150 by 60 px when they are not
+	/// set. Its <see cref="PDFaderLabelPosition.Left"/> labels are drawn above the track and its
+	/// <see cref="PDFaderLabelPosition.Right"/> labels below it.
+	/// </remarks>
+	[Parameter] public PDFaderOrientation Orientation { get; set; } = PDFaderOrientation.Vertical;
+
+	/// <summary>
 	/// Gets the JavaScript module path used by this control.
 	/// </summary>
 	protected override string JsFileName => "./_content/PanoramicData.Blazor/PDFader.razor.js";
@@ -128,6 +139,171 @@ public partial class PDFader : PDAudioControl
 	/// </summary>
 	protected record Mark(double Y, string Label);
 
+	// Horizontal geometry. A horizontal fader that does not set Width and Height is drawn 150 px long and 60 px deep,
+	// the vertical fader's default height and drawn width.
+	private const int _defaultHorizontalLength = 150;
+	private const int _defaultHorizontalDepth = 60;
+
+	// The smallest gap, in pixels, between the centres of a horizontal fader's labels, so that they do not overlap
+	private const double _minimumLabelSpacing = 24;
+
+	// Set once the consumer supplies Height; Width is tracked with the colours above
+	private bool _isHeightSet;
+	private ElementReference _faderRef;
+	private bool _keysRegistered;
+
+	private bool IsHorizontal => Orientation == PDFaderOrientation.Horizontal;
+
+	/// <inheritdoc />
+	protected override bool IsHorizontalDrag => IsHorizontal;
+
+	/// <summary>
+	/// Gets how far the pointer moves to take the value across its range. A horizontal grip follows the pointer along
+	/// its track; a vertical fader keeps the 150 px it has always used.
+	/// </summary>
+	protected override double DragSensitivity => IsHorizontal ? Math.Max(1, HorizontalTravel) : base.DragSensitivity;
+
+	private double HorizontalLength => _isWidthSet ? Width : _defaultHorizontalLength;
+
+	private double HorizontalDepth => _isHeightSet ? Height : _defaultHorizontalDepth;
+
+	// The grip is GripHeight long along the track, as the vertical grip is GripHeight tall
+	private double HorizontalTravel => HorizontalLength - GripHeight;
+
+	private double HorizontalGripX => HorizontalTravel * Value;
+
+	private double HorizontalGripDepth => HorizontalDepth * 0.5;
+
+	private double HorizontalGripY => (HorizontalDepth - HorizontalGripDepth) / 2.0;
+
+	private double HorizontalCenterLineX => HorizontalGripX + (GripHeight / 2.0);
+
+	private string AriaOrientation => IsHorizontal ? "horizontal" : "vertical";
+
+	private string AriaValueNow => (MinValue + (Math.Clamp(Value, 0, 1) * (MaxValue - MinValue))).ToString("0.##", CultureInfo.InvariantCulture);
+
+	/// <summary>
+	/// A mark along a horizontal fader: its X position, its label, and whether the label is drawn, and where.
+	/// </summary>
+	private sealed record HorizontalMark(double X, string Label, bool IsLabelled)
+	{
+		/// <summary>Gets the X position the label is anchored at.</summary>
+		public double LabelX { get; init; } = X;
+
+		/// <summary>Gets the label's text anchor: the end labels are drawn inwards, so they are not cut off.</summary>
+		public string LabelAnchor { get; init; } = "middle";
+	}
+
+	/// <summary>
+	/// Builds the marks along a horizontal fader, from the minimum at the left to the maximum at the right. Every mark
+	/// gets a line; labels are thinned out so that they do not overlap on a short track.
+	/// </summary>
+	private List<HorizontalMark> GetHorizontalMarkings()
+	{
+		var marks = new List<HorizontalMark>();
+		var range = MaxValue - MinValue;
+		if (range <= 0)
+		{
+			return marks;
+		}
+
+		var step = CalculateMarkingStep(range);
+		var spacing = HorizontalTravel * step / range;
+		var labelEvery = spacing > 0 ? Math.Max(1, (int)Math.Ceiling(_minimumLabelSpacing / spacing)) : 1;
+		var index = 0;
+		for (var i = MinValue; i <= MaxValue; i += step)
+		{
+			var x = (HorizontalTravel * (i - MinValue) / range) + (GripHeight / 2.0);
+			marks.Add(new HorizontalMark(x, i.ToString(CultureInfo.InvariantCulture), index % labelEvery == 0));
+			index++;
+		}
+
+		marks[0] = marks[0] with { LabelX = 1, LabelAnchor = "start" };
+		if (marks.Count > 1 && marks[^1].IsLabelled)
+		{
+			marks[^1] = marks[^1] with { LabelX = HorizontalLength - 1, LabelAnchor = "end" };
+		}
+
+		return marks;
+	}
+
+
+	/// <summary>
+	/// Hands the fader's container to its script once, which stops the keys the fader moves on from also scrolling.
+	/// </summary>
+	/// <param name="firstRender">True on the first render; otherwise false.</param>
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (!_keysRegistered)
+		{
+			_keysRegistered = true;
+			await RegisterKeysAsync().ConfigureAwait(true);
+		}
+
+		await base.OnAfterRenderAsync(firstRender).ConfigureAwait(true);
+	}
+
+	private async Task RegisterKeysAsync()
+	{
+		var module = await GetJsModuleAsync().ConfigureAwait(true);
+		if (module is null)
+		{
+			return;
+		}
+
+		try
+		{
+			await module.InvokeVoidAsync("registerFaderKeys", _faderRef).ConfigureAwait(true);
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, so there is nothing left to do.
+		}
+	}
+
+	/// <summary>
+	/// Moves the value from the keyboard: the arrow keys by one step (up and right increase it, down and left decrease
+	/// it, so the arrow along the track moves the grip that way), Page Up and Page Down by a larger step, and Home and End
+	/// to the minimum and maximum.
+	/// </summary>
+	/// <param name="e">The key event.</param>
+	/// <returns>An update task.</returns>
+	private async Task OnKeyDownAsync(KeyboardEventArgs e)
+	{
+		if (!IsEnabled)
+		{
+			return;
+		}
+
+		var step = SnapIncrement > 0 ? SnapIncrement : 0.01;
+		var largeStep = Math.Max(step * 2, 0.1);
+		double? target = e.Key switch
+		{
+			"ArrowUp" or "ArrowRight" => Value + step,
+			"ArrowDown" or "ArrowLeft" => Value - step,
+			"PageUp" => Value + largeStep,
+			"PageDown" => Value - largeStep,
+			"Home" => 0,
+			"End" => 1,
+			_ => null
+		};
+		if (target is null)
+		{
+			return;
+		}
+
+		var newValue = Math.Clamp(target.Value, 0, 1);
+		if (SnapIncrement > 0)
+		{
+			newValue = Math.Clamp(Math.Round(newValue / SnapIncrement) * SnapIncrement, 0, 1);
+		}
+
+		if (Math.Abs(newValue - Value) > 0.0001)
+		{
+			await ValueChanged.InvokeAsync(newValue).ConfigureAwait(true);
+		}
+	}
+
 	/// <summary>
 	/// Gets the width the control is drawn at, in pixels.
 	/// </summary>
@@ -167,6 +343,11 @@ public partial class PDFader : PDAudioControl
 		if (parameters.TryGetValue<int>(nameof(Width), out _))
 		{
 			_isWidthSet = true;
+		}
+
+		if (parameters.TryGetValue<int>(nameof(Height), out _))
+		{
+			_isHeightSet = true;
 		}
 
 		if (parameters.TryGetValue<string>(nameof(MarkingColor), out _))
