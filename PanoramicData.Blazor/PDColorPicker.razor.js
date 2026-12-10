@@ -75,7 +75,18 @@ function positionPopup(id) {
 	const viewportWidth = document.documentElement.clientWidth;
 	const viewportHeight = document.documentElement.clientHeight;
 
-	// A popup taller than the viewport scrolls inside a capped height, as a fixed popup no longer extends the page
+	capPopupHeight(popup, viewportHeight, marginTop);
+	const left = popupLeft(anchor, popup.offsetWidth, viewportWidth);
+	const top = popupTop(anchor, popup.offsetHeight, marginTop, viewportHeight);
+
+	popup.style.position = "fixed";
+	popup.style.left = `${left}px`;
+	popup.style.top = `${top}px`;
+	correctForContainingBlock(popup, left, top, marginTop);
+}
+
+// A popup taller than the viewport scrolls inside a capped height, as a fixed popup no longer extends the page
+function capPopupHeight(popup, viewportHeight, marginTop) {
 	const availableHeight = Math.max(
 		0,
 		viewportHeight - 2 * viewportMargin - marginTop,
@@ -86,39 +97,40 @@ function positionPopup(id) {
 		popup.style.maxHeight = `${availableHeight}px`;
 		popup.style.overflowY = "auto";
 	}
+}
 
-	const width = popup.offsetWidth;
-	const height = popup.offsetHeight;
-
+// Left-aligned to the picker, or right-aligned when that would leave the viewport, and clamped to it
+function popupLeft(anchor, width, viewportWidth) {
 	let left = anchor.left;
 	if (left + width > viewportWidth - viewportMargin) {
 		left = anchor.right - width;
 	}
-	left = Math.max(
+	return Math.max(
 		viewportMargin,
 		Math.min(left, viewportWidth - viewportMargin - width),
 	);
+}
 
-	// The top is the margin box's top, so the margin still opens the gap below the picker
-	let top = anchor.bottom;
-	const roomAbove = anchor.top - marginTop - height;
+// The top of the margin box, so the margin still opens the gap below the picker: below it, or above it when there is
+// no room below. When it fits on neither side it moves up to keep its bottom edge (and its buttons) on screen
+function popupTop(anchor, height, marginTop, viewportHeight) {
 	const bottomLimit = viewportHeight - viewportMargin;
-	if (top + marginTop + height > bottomLimit) {
-		if (roomAbove >= viewportMargin) {
-			top = roomAbove - marginTop;
-		} else {
-			// It fits neither below nor above, so keep its bottom edge (and its buttons) on screen
-			const lowest = bottomLimit - height - marginTop;
-			top = Math.max(viewportMargin - marginTop, lowest);
-		}
+	if (anchor.bottom + marginTop + height <= bottomLimit) {
+		return anchor.bottom;
 	}
 
-	popup.style.position = "fixed";
-	popup.style.left = `${left}px`;
-	popup.style.top = `${top}px`;
+	const roomAbove = anchor.top - marginTop - height;
+	if (roomAbove >= viewportMargin) {
+		return roomAbove - marginTop;
+	}
 
-	// An ancestor with a transform, filter or containment makes position: fixed relative to that ancestor instead of
-	// the viewport, so correct by however far the popup actually landed from where it was meant to go
+	const lowest = bottomLimit - height - marginTop;
+	return Math.max(viewportMargin - marginTop, lowest);
+}
+
+// An ancestor with a transform, filter or containment makes position: fixed relative to that ancestor instead of
+// the viewport, so correct by however far the popup actually landed from where it was meant to go
+function correctForContainingBlock(popup, left, top, marginTop) {
 	const placed = popup.getBoundingClientRect();
 	const offsetX = placed.left - left;
 	const offsetY = placed.top - (top + marginTop);
