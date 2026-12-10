@@ -152,7 +152,7 @@ public partial class PDFader : PDAudioControl
 	/// <summary>
 	/// Gets or sets the fader's container element, set by the component markup.
 	/// </summary>
-	private ElementReference FaderElement { get; set; }
+	internal ElementReference FaderElement { get; set; }
 
 	private bool _keysRegistered;
 
