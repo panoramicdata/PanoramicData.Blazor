@@ -41,17 +41,21 @@ public partial class PDStudio
 	/// </summary>
 	[Parameter] public string? ExecuteMenuToolTip { get; set; }
 
-	// The menu takes Execute's colour, which is Cancel's while Execute is Cancel
-	// Execute gives way to its own Cancel button while running, and its menu goes with it
-	private bool IsPlayEnabled => !IsRunningElsewhere && !(Options.ShowCancelButton && _isExecuting);
+	// Execute gives way to its own Cancel button while running
+	private bool IsPlayEnabled => !(Options.ShowCancelButton && _isExecuting);
+
+	// The menu takes Execute's colour, which is Cancel's while Execute is Cancel; it runs, so it is greyed while another
+	// document runs, and while Execute gives way to its own Cancel button
+	private bool IsExecuteMenuEnabled => IsPlayEnabled && !IsRunningElsewhere;
 
 	private string PlayToolTip
 	{
 		get
 		{
+			// Ctrl+Enter does nothing here, so no hint
 			if (IsRunningElsewhere)
 			{
-				return RunningElsewhereToolTipText;
+				return IsPlayCancel ? CancelToolTip : RunningElsewhereToolTipText;
 			}
 
 			// The studio handles Ctrl+Enter itself, so the hint is added here rather than by the button's own shortcut
@@ -73,13 +77,13 @@ public partial class PDStudio
 	private bool HasMenuButtons
 		=> (Options.ShowMenu && (Options.ShowNewButton || CurrentExamples.Count > 0)) || MenuGroupContent != null;
 
-	// Without a Cancel button of its own, Execute turns into Cancel while code runs.
-	private bool IsPlayCancel => IsShownRunning && !Options.ShowCancelButton;
+	// Without a Cancel button of its own, Execute turns into Cancel while code runs, whichever document shows.
+	private bool IsPlayCancel => _isExecuting && !Options.ShowCancelButton;
 
 	// One width for Execute and Cancel only matters when the one button is both.
 	private string PlayCssClass => Options.ShowCancelButton
 		? Options.ExecuteButtonCssClass
-		: $"pd-studio-execute {(IsShownRunning ? Options.CancelButtonCssClass : Options.ExecuteButtonCssClass)}";
+		: $"pd-studio-execute {(IsPlayCancel ? Options.CancelButtonCssClass : Options.ExecuteButtonCssClass)}";
 
 	/// <summary>
 	/// Gets or sets content shown in a bar along the bottom of the studio, such as the cursor position.

@@ -27,12 +27,9 @@ public partial class PDStudio
 	// A run that is not the shown document's: the status bar follows it
 	private bool IsRunOfAnotherDocument => _isExecuting && UsesDocuments && _runKey != ShownDocumentKey;
 
-	// Another document is running, so this one can neither run nor stop it; once that document has been closed, any
-	// document can stop its run, as there is nowhere else to stop it from
+	// Another document is running, so this one cannot run, and its Cancel names the run it stops; once that document has
+	// been closed, Cancel is the plain one and Ctrl+Enter stops the run too, as there is nowhere else to stop it from
 	private bool IsRunningElsewhere => IsRunOfAnotherDocument && FindDocument(_runKey) is not null;
-
-	// Execute is Cancel, here
-	private bool IsShownRunning => _isExecuting && !IsRunningElsewhere;
 
 	// The busy overlay covers only the document running
 	private bool IsShownDocumentRunning => _isExecuting && !IsRunOfAnotherDocument;
@@ -44,6 +41,10 @@ public partial class PDStudio
 
 	private string RunningElsewhereToolTipText
 		=> PDStudioDocumentList.Format(Options.RunningElsewhereToolTip, RunningTitle);
+
+	private string CancelToolTip => IsRunningElsewhere
+		? PDStudioDocumentList.Format(Options.StopRunningElsewhereToolTip, RunningTitle)
+		: Options.CancelButtonText;
 
 	// The status bar follows the run, naming its document while another shows
 	private string ShownStatus

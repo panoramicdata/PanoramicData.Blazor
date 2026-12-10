@@ -79,11 +79,12 @@
 											   CssClass="@ExecuteMenuCssClass"
 											   Size="@Options.ButtonSize"
 											   ToolTip="@ExecuteMenuToolTipText"
-											   IsEnabled="@IsPlayEnabled"
+											   IsEnabled="@IsExecuteMenuEnabled"
 											   Items="@ExecuteMenuItems"
 											   Click="OnExecuteMenuClickAsync" />
 						}
 						@ExecuteGroupContent
+						@* Any document can stop the one run *@
 						@if (Options.ShowCancelButton)
 						{
 							<PDToolbarButton Key="cancel"
@@ -92,8 +93,8 @@
 											 CssClass="@Options.CancelButtonCssClass"
 											 Size="@Options.ButtonSize"
 											 TextCssClass="@Options.ButtonTextCssClass"
-											 ToolTip="@Options.CancelButtonText"
-											 IsEnabled="@IsShownRunning"
+											 ToolTip="@CancelToolTip"
+											 IsEnabled="@_isExecuting"
 											 Click="CancelExecution" />
 						}
 					</PDToolbarGroup>

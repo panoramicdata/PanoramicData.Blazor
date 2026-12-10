@@ -202,7 +202,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		if (_executeShortcut.IsMatch(keyboardInfo.Key, keyboardInfo.Code, keyboardInfo.AltKey, keyboardInfo.CtrlKey, keyboardInfo.ShiftKey))
 		{
 			// Trigger execution asynchronously
-			InvokeAsync(() => RunSafelyAsync(OnPlayCancelClick, "run the code"));
+			InvokeAsync(() => RunSafelyAsync(OnExecuteShortcutAsync, "run the code"));
 		}
 	}
 
@@ -375,14 +375,12 @@ public partial class PDStudio : PDComponentBase, IDisposable
 
 	private Task OnExecuteMenuClickAsync(string key) => RunSafelyAsync(() => ExecuteMenuClick.InvokeAsync(key), "handle the Execute menu");
 
+	// Ctrl+Enter runs or stops the shown document, so it neither stops nor joins another document's run
+	private Task OnExecuteShortcutAsync() => IsRunningElsewhere ? Task.CompletedTask : OnPlayCancelClick();
+
+	// While code runs, Execute is Cancel on every document (or disabled beside its own Cancel), so it stops the one run
 	private async Task OnPlayCancelClick()
 	{
-		// Another document's run is neither stopped nor joined from here, Ctrl+Enter included
-		if (IsRunningElsewhere)
-		{
-			return;
-		}
-
 		if (_isExecuting)
 		{
 			await CancelExecution();
