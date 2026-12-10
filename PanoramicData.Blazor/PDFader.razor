@@ -17,7 +17,7 @@
 		<rect x="0" y="0" width="@ControlWidth" height="@Height" fill="#222" />
 		<!-- Fader track (centered, narrower) -->
 		<rect x="@TrackX" y="0" width="@TrackWidth" height="@Height" fill="#555" />
-		<line x1="@CenterX" y1="0" x2="@CenterX" y2="@Height" stroke="#fff" stroke-width="1" />
+		<line x1="@CenterX" y1="0" x2="@CenterX" y2="@Height" stroke="@CenterLineStroke" stroke-width="1" style="@CenterLineStyle" />
 
 		<!-- Markings (lines first, then text so text appears on top) -->
 		@foreach (var mark in Markings)

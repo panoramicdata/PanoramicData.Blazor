@@ -13,9 +13,14 @@ public partial class PDFader : PDAudioControl
 	// The marking lines were always drawn in the theme's border colour whatever MarkingColor said (issue #452)
 	private const string _defaultMarkingStroke = "#aaa";
 
-	// Set once the consumer supplies Width or MarkingColor, so a fader that does not set them looks as it always has
+	// The track's centre line was always drawn in the theme's text colour whatever CenterLineColor said
+	private const string _defaultCenterLineStroke = "#fff";
+
+	// Set once the consumer supplies Width, MarkingColor or CenterLineColor, so a fader that does not set them looks as
+	// it always has
 	private bool _isWidthSet;
 	private bool _isMarkingColorSet;
+	private bool _isCenterLineColorSet;
 
 	/// <summary>
 	/// Gets or sets the width of the fader control, in pixels. The grip is three quarters of this width.
@@ -37,8 +42,12 @@ public partial class PDFader : PDAudioControl
 	[Parameter] public string FaderColor { get; set; } = "#888";
 
 	/// <summary>
-	/// Gets or sets the color of the center line.
+	/// Gets or sets the color of the track's center line.
 	/// </summary>
+	/// <remarks>
+	/// When it is not set, or set empty, the line is drawn in the theme's text colour, as it always has been, and the
+	/// property reports its default of "#fff". The line across the grip is not affected.
+	/// </remarks>
 	[Parameter] public string CenterLineColor { get; set; } = "#fff";
 
 	/// <summary>
@@ -138,6 +147,20 @@ public partial class PDFader : PDAudioControl
 
 	private bool HasMarkingColor => _isMarkingColorSet && !string.IsNullOrWhiteSpace(MarkingColor);
 
+	/// <summary>
+	/// Gets the stroke the track's centre line is drawn with. The default is restyled to the theme's text colour by the
+	/// component's CSS.
+	/// </summary>
+	private string CenterLineStroke => HasCenterLineColor ? CenterLineColor : _defaultCenterLineStroke;
+
+	/// <summary>
+	/// Gets the inline style for the track's centre line, which puts a supplied colour ahead of the theme's, or null when
+	/// none has been supplied.
+	/// </summary>
+	private string? CenterLineStyle => HasCenterLineColor ? $"stroke:{CenterLineColor}" : null;
+
+	private bool HasCenterLineColor => _isCenterLineColorSet && !string.IsNullOrWhiteSpace(CenterLineColor);
+
 	/// <inheritdoc />
 	public override Task SetParametersAsync(ParameterView parameters)
 	{
@@ -149,6 +172,11 @@ public partial class PDFader : PDAudioControl
 		if (parameters.TryGetValue<string>(nameof(MarkingColor), out _))
 		{
 			_isMarkingColorSet = true;
+		}
+
+		if (parameters.TryGetValue<string>(nameof(CenterLineColor), out _))
+		{
+			_isCenterLineColorSet = true;
 		}
 
 		return base.SetParametersAsync(parameters);

@@ -310,6 +310,49 @@ public class PDFaderTests : BunitContext
 	}
 
 	/// <summary>
+	/// Verifies that a fader which does not set a centre line colour draws the track's centre line in the themed default.
+	/// </summary>
+	[Fact]
+	public void Without_a_centre_line_colour_the_centre_line_keeps_the_themed_default()
+	{
+		var component = Render<PDFader>(parameters => parameters
+			.Add(p => p.Height, 150));
+
+		var centreLine = component.Find("line[x1='30'][y1='0'][y2='150']");
+		centreLine.GetAttribute("stroke").Should().Be("#fff");
+		centreLine.HasAttribute("style").Should().BeFalse();
+	}
+
+	/// <summary>
+	/// Verifies that the centre line colour is applied to the track's centre line only, ahead of the theme's colour.
+	/// </summary>
+	[Fact]
+	public void The_centre_line_colour_is_applied_to_the_track_centre_line()
+	{
+		var component = Render<PDFader>(parameters => parameters
+			.Add(p => p.Height, 150)
+			.Add(p => p.CenterLineColor, "#0f0"));
+
+		var centreLine = component.Find("line[x1='30'][y1='0'][y2='150']");
+		centreLine.GetAttribute("stroke").Should().Be("#0f0");
+		centreLine.GetAttribute("style").Should().Be("stroke:#0f0");
+		component.FindAll("line[stroke='#0f0']").Should().ContainSingle("the line across the grip keeps its colour");
+	}
+
+	/// <summary>
+	/// Verifies that an empty centre line colour falls back to the themed default.
+	/// </summary>
+	[Fact]
+	public void An_empty_centre_line_colour_keeps_the_themed_default()
+	{
+		var component = Render<PDFader>(parameters => parameters
+			.Add(p => p.Height, 150)
+			.Add(p => p.CenterLineColor, " "));
+
+		component.Find("line[x1='30'][y1='0'][y2='150']").GetAttribute("stroke").Should().Be("#fff");
+	}
+
+	/// <summary>
 	/// A fader that exposes its protected geometry.
 	/// </summary>
 	private sealed class GeometryFader : PDFader
