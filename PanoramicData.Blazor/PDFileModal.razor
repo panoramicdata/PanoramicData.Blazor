@@ -34,7 +34,13 @@
 	@* Just above the file name, which is in the dialog's foot *@
 	@if (_saveAsRefusalText is { } refusal)
 	{
-		<div class="pdfilemodal-refusal" role="alert">@refusal</div>
+		<div class="pdfilemodal-refusal" role="alert">
+			@if (!string.IsNullOrWhiteSpace(SaveAsRefusalIconCssClass))
+			{
+				<i class="pdfilemodal-refusal-icon @SaveAsRefusalIconCssClass" aria-hidden="true"></i>
+			}
+			@refusal
+		</div>
 	}
 </PDModal>
 

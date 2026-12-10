@@ -1,10 +1,19 @@
 /* ==============================================
    PDFileModal
-   --pd-file-modal-refusal-color  why a Save As name was refused  (Bootstrap's --bs-danger)
+   --pd-file-modal-refusal-color     why a Save As name was refused  (Bootstrap's --bs-danger)
+   --pd-file-modal-refusal-icon-gap  between its icon and its text   (0.375rem)
    ============================================== */
 
+/* A message, not text to copy, like the dialog's other labels */
 .pdfilemodal-refusal {
 	padding: 0.375rem 1rem;
 	border-top: 1px solid var(--bs-border-color, #dee2e6);
 	color: var(--pd-file-modal-refusal-color, var(--bs-danger, #dc3545));
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+/* The message's colour, inherited */
+.pdfilemodal-refusal-icon {
+	margin-right: var(--pd-file-modal-refusal-icon-gap, 0.375rem);
 }
