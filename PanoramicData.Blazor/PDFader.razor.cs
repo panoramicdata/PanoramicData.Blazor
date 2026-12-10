@@ -149,7 +149,11 @@ public partial class PDFader : PDAudioControl
 
 	// Set once the consumer supplies Height; Width is tracked with the colours above
 	private bool _isHeightSet;
-	private ElementReference _faderRef;
+	/// <summary>
+	/// Gets or sets the fader's container element, set by the component markup.
+	/// </summary>
+	private ElementReference FaderElement { get; set; }
+
 	private bool _keysRegistered;
 
 	private bool IsHorizontal => Orientation == PDFaderOrientation.Horizontal;
@@ -253,7 +257,7 @@ public partial class PDFader : PDAudioControl
 
 		try
 		{
-			await module.InvokeVoidAsync("registerFaderKeys", _faderRef).ConfigureAwait(true);
+			await module.InvokeVoidAsync("registerFaderKeys", FaderElement).ConfigureAwait(true);
 		}
 		catch (JSDisconnectedException)
 		{

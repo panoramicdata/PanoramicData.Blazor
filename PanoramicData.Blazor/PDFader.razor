@@ -12,7 +12,7 @@
 	private double TrackY => (HorizontalDepth - TrackDepth) / 2.0;
 }
 
-<div class="pd-fader @(IsEnabled ? "" : "disabled") @(IsHorizontal ? "pd-fader-horizontal" : "")" style="display:inline-block; width:@($"{OuterWidth.ToString(CultureInfo.InvariantCulture)}px"); touch-action:none; user-select:none;" @ref="_faderRef">
+<div class="pd-fader @(IsEnabled ? "" : "disabled") @(IsHorizontal ? "pd-fader-horizontal" : "")" style="display:inline-block; width:@($"{OuterWidth.ToString(CultureInfo.InvariantCulture)}px"); touch-action:none; user-select:none;" @ref="FaderElement">
 	@if (IsHorizontal)
 	{
 		<svg width="@HorizontalLength" height="@HorizontalDepth"
