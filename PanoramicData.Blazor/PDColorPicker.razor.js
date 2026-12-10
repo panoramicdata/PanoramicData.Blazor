@@ -74,6 +74,19 @@ function positionPopup(id) {
 	const marginTop = parseFloat(getComputedStyle(popup).marginTop) || 0;
 	const viewportWidth = document.documentElement.clientWidth;
 	const viewportHeight = document.documentElement.clientHeight;
+
+	// A popup taller than the viewport scrolls inside a capped height, as a fixed popup no longer extends the page
+	const availableHeight = Math.max(
+		0,
+		viewportHeight - 2 * viewportMargin - marginTop,
+	);
+	popup.style.maxHeight = "";
+	popup.style.overflowY = "";
+	if (popup.offsetHeight > availableHeight) {
+		popup.style.maxHeight = `${availableHeight}px`;
+		popup.style.overflowY = "auto";
+	}
+
 	const width = popup.offsetWidth;
 	const height = popup.offsetHeight;
 
@@ -81,13 +94,23 @@ function positionPopup(id) {
 	if (left + width > viewportWidth - viewportMargin) {
 		left = anchor.right - width;
 	}
-	left = Math.max(viewportMargin, Math.min(left, viewportWidth - viewportMargin - width));
+	left = Math.max(
+		viewportMargin,
+		Math.min(left, viewportWidth - viewportMargin - width),
+	);
 
 	// The top is the margin box's top, so the margin still opens the gap below the picker
 	let top = anchor.bottom;
 	const roomAbove = anchor.top - marginTop - height;
-	if (top + marginTop + height > viewportHeight - viewportMargin && roomAbove >= viewportMargin) {
-		top = roomAbove - marginTop;
+	const bottomLimit = viewportHeight - viewportMargin;
+	if (top + marginTop + height > bottomLimit) {
+		if (roomAbove >= viewportMargin) {
+			top = roomAbove - marginTop;
+		} else {
+			// It fits neither below nor above, so keep its bottom edge (and its buttons) on screen
+			const lowest = bottomLimit - height - marginTop;
+			top = Math.max(viewportMargin - marginTop, lowest);
+		}
 	}
 
 	popup.style.position = "fixed";

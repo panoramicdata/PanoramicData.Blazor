@@ -35,7 +35,8 @@ async function isFullyShown(page: Page, element: Locator) {
 // rather than for its load event
 async function openDesk(page: Page) {
 	await page.goto("/pdmixingdesk", { waitUntil: "commit", timeout: 90000 });
-	await page.locator(".demo-popup-desk").waitFor({ timeout: 90000 });
+	// The page streams in, so wait for every strip before measuring the desk
+	await expect(page.locator(".demo-popup-desk .pd-color-picker-container")).toHaveCount(16, { timeout: 90000 });
 }
 
 test.describe("PDMixingDesk: popups inside a scrolling desk (#455)", () => {
@@ -80,6 +81,29 @@ test.describe("PDMixingDesk: popups inside a scrolling desk (#455)", () => {
 		expect(Math.abs(box.y - (anchor.y + anchor.height + gap))).toBeLessThan(1);
 		expect(await isFullyShown(page, popup)).toBe(true);
 	});
+
+	for (const height of [450, 260]) {
+		test(`in a ${height} px high window the popup stays on screen with its buttons reachable`, async ({ page }) => {
+			await page.setViewportSize({ width: 1200, height });
+			await openDesk(page);
+			const desk = page.locator(".demo-popup-desk");
+			await desk.scrollIntoViewIfNeeded();
+			const picker = desk.locator(".pd-color-picker-container").first();
+			const popup = await openPicker(picker);
+
+			const box = (await popup.boundingBox())!;
+			expect(box.y).toBeGreaterThanOrEqual(0);
+			expect(box.y + box.height).toBeLessThanOrEqual(height);
+			expect(await isFullyShown(page, popup)).toBe(true);
+
+			// When the popup is taller than the window it scrolls inside itself
+			const ok = popup.getByRole("button", { name: "OK" });
+			await ok.scrollIntoViewIfNeeded();
+			const okBox = (await ok.boundingBox())!;
+			expect(okBox.y).toBeGreaterThanOrEqual(box.y);
+			expect(okBox.y + okBox.height).toBeLessThanOrEqual(box.y + box.height + 1);
+		});
+	}
 
 	test("an open popup follows its picker as the desk scrolls", async ({ page }) => {
 		await openDesk(page);
