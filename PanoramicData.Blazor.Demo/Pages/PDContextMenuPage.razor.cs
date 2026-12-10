@@ -15,8 +15,9 @@ public partial class PDContextMenuPage
 		("Large Corners", "demo-look-large")
 	];
 
-	private string _lookCssClass = "demo-look-gear";
-	private bool _darkBackground = true;
+	private string LookCssClass { get; set; } = "demo-look-gear";
+
+	private bool DarkBackground { get; set; } = true;
 
 	protected bool ShowOnMouseUp { get; set; }
 

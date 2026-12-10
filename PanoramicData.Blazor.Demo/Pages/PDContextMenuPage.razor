@@ -53,19 +53,19 @@
 			@foreach (var look in _looks)
 			{
 				<button type="button"
-						class="btn @(look.CssClass == _lookCssClass ? "btn-primary" : "btn-secondary")"
-						@onclick="() => _lookCssClass = look.CssClass">@look.Name</button>
+						class="btn @(look.CssClass == LookCssClass ? "btn-primary" : "btn-secondary")"
+						@onclick="() => LookCssClass = look.CssClass">@look.Name</button>
 			}
 		</div>
 		<span class="demo-look-label">Background</span>
 		<div class="btn-group btn-group-sm" role="group" aria-label="Background">
-			<button type="button" class="btn @(_darkBackground ? "btn-secondary" : "btn-primary")" @onclick="() => _darkBackground = false">Light</button>
-			<button type="button" class="btn @(_darkBackground ? "btn-primary" : "btn-secondary")" @onclick="() => _darkBackground = true">Dark</button>
+			<button type="button" class="btn @(DarkBackground ? "btn-secondary" : "btn-primary")" @onclick="() => DarkBackground = false">Light</button>
+			<button type="button" class="btn @(DarkBackground ? "btn-primary" : "btn-secondary")" @onclick="() => DarkBackground = true">Dark</button>
 		</div>
 	</div>
 
-	<div class="demo-look @_lookCssClass @(_darkBackground ? string.Empty : "demo-look-light")"
-		 data-bs-theme="@(_darkBackground ? "dark" : "light")">
+	<div class="demo-look @LookCssClass @(DarkBackground ? string.Empty : "demo-look-light")"
+		 data-bs-theme="@(DarkBackground ? "dark" : "light")">
 		<PDContextMenu Items="_items"
 					   UpdateState="OnUpdateState"
 					   ItemClick="OnItemClick">

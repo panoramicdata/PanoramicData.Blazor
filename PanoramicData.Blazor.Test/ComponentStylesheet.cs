@@ -5,9 +5,9 @@ namespace PanoramicData.Blazor.Test;
 /// </summary>
 internal static class ComponentStylesheet
 {
-	/// <summary>Gets the whole stylesheet, such as "PDContextMenu.razor.css".</summary>
+	/// <summary>Gets the whole stylesheet, such as "PDContextMenu.razor.css", from the library's own folder.</summary>
 	public static string Read(string stylesheet)
-		=> File.ReadAllText(Path.Combine(PackagingGuardTests.RepositoryRoot, "PanoramicData.Blazor", stylesheet));
+		=> File.ReadAllText(Path.Combine(PackagingGuardTests.RepositoryRoot, "PanoramicData.Blazor", Path.GetFileName(stylesheet)));
 
 	/// <summary>Gets the trimmed lines of the first rule written as the selector followed by " {".</summary>
 	public static string[] Declarations(string stylesheet, string selector)
