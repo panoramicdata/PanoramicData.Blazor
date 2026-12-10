@@ -7,8 +7,9 @@ public partial class PDFileModalsPage
 	protected PDFileModal ExcludedPathsModal { get; set; } = null!;
 	protected PDFileModal ReadOnlyModal { get; set; } = null!;
 	protected PDFileModal LargeModal { get; set; } = null!;
+	protected PDFileModal SaveSeveralModal { get; set; } = null!;
 
-	// The path chosen in each example ("open", "saveAs", "custom", "excluded", "readOnly" and "large")
+	// The path chosen in each example ("open", "saveAs", "custom", "several", "excluded", "readOnly" and "large")
 	private readonly Dictionary<string, string> _results = [];
 
 	private readonly IDataProviderService<FileExplorerItem> _dataProvider = new TestFileSystemDataProvider();
@@ -73,6 +74,34 @@ public partial class PDFileModalsPage
 		var path = await modalResult.ConfigureAwait(true);
 		_results[example] = path;
 		LogEvent(eventName, "Path", path);
+	}
+
+	// The demo takes example.md to be open in another tab, as a host would know
+	private static string? RefuseOpenFile(string path)
+		=> FileExplorerItem.GetNameFromPath(path) == "example.md"
+			? "example.md is open in another tab, so it cannot be saved over. Choose another name."
+			: null;
+
+	// Asks for a name for each file in turn: Skip moves on to the next, Skip All stops asking
+	private async Task SaveSeveralAsync()
+	{
+		var saved = new List<string>();
+		foreach (var name in new[] { "Report 1.md", "Report 2.md", "Report 3.md" })
+		{
+			var path = await SaveSeveralModal.ShowSaveAsAndWaitResultAsync(name).ConfigureAwait(true);
+			if (path == PDFileModal.CancelAllResult)
+			{
+				break;
+			}
+
+			if (path.Length > 0)
+			{
+				saved.Add(path);
+			}
+		}
+
+		_results["several"] = saved.Count == 0 ? "Nothing" : string.Join(", ", saved);
+		LogEvent("SaveSeveral", "Saved", _results["several"]);
 	}
 
 	private async Task ShowFileOpenModal()

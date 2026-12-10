@@ -89,6 +89,34 @@
 	</div>
 
 	<hr />
+	<h4>Saving Several Files</h4>
+	<p class="text-muted">
+		Use <code>CancelButtonText</code> and <code>CancelAllButtonText</code> when asking for several names in turn: Skip
+		moves on to the next file, and Skip All, which gives <code>PDFileModal.CancelAllResult</code>, stops asking.
+		<code>SaveAsRefusal</code> turns a name down before any overwrite question: below, <strong>example.md</strong>
+		(under Users, Alice) is taken to be open in another tab, so saving as it shows why, in the dialog.
+	</p>
+	<PDToolbar>
+		<PDToolbarButton Text="Save Three Files"
+						 CssClass="btn-secondary"
+						 ToolTip="Ask for a name for each of three files in turn"
+						 Click="SaveSeveralAsync" />
+	</PDToolbar>
+
+	<PDFileModal @ref="SaveSeveralModal"
+				 CancelAllButtonIconCssClass="fas fa-fw fa-fast-forward"
+				 CancelAllButtonText="Skip All"
+				 CancelButtonIconCssClass="fas fa-fw fa-forward"
+				 CancelButtonText="Skip"
+				 DataProvider="_dataProvider"
+				 SaveAsRefusal="RefuseOpenFile"
+				 SaveTitle="Save Report As" />
+
+	<div class="mt-3">
+		<div><span class="text-muted">Saved:</span> <strong>@GetResult("several")</strong></div>
+	</div>
+
+	<hr />
 	<h4>Excluded Paths</h4>
 	<p class="text-muted">
 		Use <code>ExcludedPaths</code> to hide specific folders from the tree. The <code>/Library</code> and <code>/Temp</code> paths are excluded below.

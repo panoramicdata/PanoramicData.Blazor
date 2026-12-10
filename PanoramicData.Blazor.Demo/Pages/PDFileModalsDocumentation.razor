@@ -11,7 +11,17 @@
 				<tr><td><code>DataProvider</code></td><td><code>IFileExplorerDataProvider</code></td><td>File system provider</td></tr>
 				<tr><td><code>ButtonSize</code></td><td><code>ButtonSizes</code></td><td>Size of every button in the dialog: the explorer's toolbar, the foot of the dialog and its overwrite confirmation. Defaults to Medium</td></tr>
 				<tr><td><code>CancelButtonIconCssClass</code></td><td><code>string</code></td><td>Icon on the Cancel button, and on No when asked whether to overwrite. Defaults to <code>fas fa-fw fa-times</code></td></tr>
+				<tr><td><code>CancelButtonText</code></td><td><code>string</code></td><td>Text of the Cancel button, such as Skip while saving several files in turn; No keeps its own. Defaults to Cancel</td></tr>
+				<tr><td><code>CancelAllButtonText</code></td><td><code>string?</code></td><td>Text of a second dismissing button after Cancel, such as Skip All; choosing it gives <code>PDFileModal.CancelAllResult</code> rather than an empty string. Null, the default, shows no such button</td></tr>
+				<tr><td><code>CancelAllButtonIconCssClass</code></td><td><code>string</code></td><td>Icon of that button. Defaults to <code>fas fa-fw fa-times</code></td></tr>
+				<tr><td><code>SaveAsRefusal</code></td><td><code>Func&lt;string, string?&gt;?</code></td><td>Called with the full path when a name is confirmed in Save mode. Text keeps the dialog open showing it, without asking whether to overwrite, until the name or the folder changes; null carries on as usual. The colour is <code>--pd-file-modal-refusal-color</code>, Bootstrap's danger colour by default</td></tr>
 			</tbody>
 		</table>
+		<p>
+			The Cancel texts and icons are also taken each time the dialog is shown, so a host may set them on the instance
+			just before showing it. <code>ModalHidden</code>, <code>ShowOpenAndWaitResultAsync</code> and
+			<code>ShowSaveAsAndWaitResultAsync</code> give the chosen path, an empty string for Cancel, or
+			<code>PDFileModal.CancelAllResult</code>, which never starts with "/", for the second dismissing button.
+		</p>
 	</section>
 </div>

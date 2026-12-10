@@ -31,6 +31,11 @@
 						SelectionChanged="OnSelectionChanged"
 						TreeSort="TreeSort" />
 	</div>
+	@* Just above the file name, which is in the dialog's foot *@
+	@if (_saveAsRefusalText is { } refusal)
+	{
+		<div class="pdfilemodal-refusal" role="alert">@refusal</div>
+	}
 </PDModal>
 
 <PDModal @ref="ModalConfirm"

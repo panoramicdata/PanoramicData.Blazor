@@ -10,6 +10,9 @@ public partial class PDFileModal
 	/// </summary>
 	public PDModal Modal { get; private set; } = null!;
 
+	private const string _cancelKey = "Cancel";
+	private const string _cancelAllKey = "CancelAll";
+
 	private bool _showOpen;
 	private bool _showFiles = true;
 	private bool _folderSelect;
@@ -17,10 +20,14 @@ public partial class PDFileModal
 	private FileExplorerItem? _currentFolderItem;
 	private PDModal ModalConfirm { get; set; } = null!;
 	private string _modalTitle = string.Empty;
+
+	// Why SaveAsRefusal turned the name down, shown until the name or the folder changes
+	private string? _saveAsRefusalText;
 	private PDFileExplorer FileExplorer { get; set; } = null!;
 	private readonly List<ToolbarItem> _toolbarItems = [];
 	private readonly ToolbarTextBox _filenameTextbox = new() { Key = "Filename", Label = "File name", Width = "100%" };
-	private readonly ToolbarButton _cancelButton = new() { Key = "Cancel", Text = "Cancel", CssClass = "btn-secondary", IconCssClass = "fas fa-fw fa-times" };
+	private readonly ToolbarButton _cancelButton = new() { Key = _cancelKey, Text = "Cancel", CssClass = "btn-secondary", IconCssClass = "fas fa-fw fa-times" };
+	private readonly ToolbarButton _cancelAllButton = new() { Key = _cancelAllKey, CssClass = "btn-secondary", IsVisible = false };
 	private readonly ToolbarButton _okButton = new() { Key = "OK", Text = "OK", CssClass = "btn-primary", ShiftRight = true, IsEnabled = false };
 	private readonly List<ToolbarItem> _confirmToolbarItems = [];
 	private readonly ToolbarButton _overwriteButton = new() { Key = "Yes", Text = "Yes - Overwrite", CssClass = "btn-danger", IconCssClass = "fas fa-fw fa-save", ShiftRight = true };
@@ -113,8 +120,45 @@ public partial class PDFileModal
 
 	/// <summary>
 	/// Gets or sets the icon on the buttons that dismiss the dialog: Cancel, and No when asked whether to overwrite.
+	/// Also taken when the dialog is shown, so it may be set on the instance just before.
 	/// </summary>
 	[Parameter] public string CancelButtonIconCssClass { get; set; } = "fas fa-fw fa-times";
+
+	/// <summary>
+	/// Gets or sets the text of the dialog's Cancel button, such as "Skip" while saving several files one after another;
+	/// No, when asked whether to overwrite, keeps its own. Also taken when the dialog is shown, so it may be set on the
+	/// instance just before.
+	/// </summary>
+	[Parameter] public string CancelButtonText { get; set; } = "Cancel";
+
+	/// <summary>
+	/// Gets or sets the text of a second dismissing button, after Cancel, that a host can tell apart from it, such as
+	/// "Skip All" to stop asking about the files still to save; null or blank, the default, shows no such button. Choosing
+	/// it gives <see cref="CancelAllResult"/>. Also taken when the dialog is shown, so it may be set on the instance just
+	/// before.
+	/// </summary>
+	[Parameter] public string? CancelAllButtonText { get; set; }
+
+	/// <summary>
+	/// Gets or sets the icon of the button set by <see cref="CancelAllButtonText"/>. Also taken when the dialog is shown,
+	/// so it may be set on the instance just before.
+	/// </summary>
+	[Parameter] public string CancelAllButtonIconCssClass { get; set; } = "fas fa-fw fa-times";
+
+	/// <summary>
+	/// Gets the result given to <see cref="ModalHidden"/>, and returned by the methods that wait for the user, when the
+	/// button set by <see cref="CancelAllButtonText"/> is chosen. Cancel gives an empty string instead. It never starts
+	/// with "/", so it can never be a path.
+	/// </summary>
+	public static string CancelAllResult { get; } = "<cancel-all>";
+
+	/// <summary>
+	/// Gets or sets a check made when a name is confirmed in Save mode, given the full path the dialog would return. Text,
+	/// such as why that file cannot be used, keeps the dialog open showing it beside the file name, without asking whether
+	/// to overwrite, until the name or the folder changes; null or blank carries on as usual. Null, the default, checks
+	/// nothing.
+	/// </summary>
+	[Parameter] public Func<string, string?>? SaveAsRefusal { get; set; }
 
 	/// <summary>
 	/// Gets or sets whether the modal should hide when the background is clicked.
@@ -122,7 +166,8 @@ public partial class PDFileModal
 	[Parameter] public bool HideOnBackgroundClick { get; set; }
 
 	/// <summary>
-	/// An event callback that is invoked when the modal is hidden.
+	/// An event callback that is invoked when the modal is hidden by one of its buttons, given the chosen path, an empty
+	/// string for Cancel, or <see cref="CancelAllResult"/> for the button set by <see cref="CancelAllButtonText"/>.
 	/// </summary>
 	[Parameter] public EventCallback<string> ModalHidden { get; set; }
 
@@ -145,11 +190,15 @@ public partial class PDFileModal
 
 	private string GetOpenResult() => _folderSelect
 			? (FileExplorer.SelectedFilesAndFolders.Length == 1 ? FileExplorer.SelectedFilesAndFolders[0] : FileExplorer.FolderPath)
-			: $"{FileExplorer.FolderPath.TrimEnd('/')}/{_filenameTextbox.Value}";
+			: SaveAsPath;
+
+	// The folder shown joined with the file name
+	private string SaveAsPath => $"{FileExplorer.FolderPath.TrimEnd('/')}/{_filenameTextbox.Value}";
 
 	private void OnFolderChanged(FileExplorerItem item)
 	{
 		_currentFolderItem = item;
+		_saveAsRefusalText = null;
 		if (!_showFiles)
 		{
 			_okButton.IsEnabled =
@@ -165,7 +214,8 @@ public partial class PDFileModal
 		_toolbarItems.AddRange([
 			_filenameTextbox,
 			_okButton,
-			_cancelButton
+			_cancelButton,
+			_cancelAllButton
 		]);
 
 		_confirmToolbarItems.AddRange([
@@ -180,11 +230,26 @@ public partial class PDFileModal
 	}
 
 	/// <inheritdoc />
-	protected override void OnParametersSet()
+	protected override void OnParametersSet() => ApplyCancelButton();
+
+	// Again as the dialog is shown, for a host that sets these on the instance rather than as parameters
+	private void ApplyCancelButton()
 	{
+		_cancelButton.Text = CancelButtonText;
 		_cancelButton.IconCssClass = CancelButtonIconCssClass;
 		_noButton.IconCssClass = CancelButtonIconCssClass;
+		_cancelAllButton.Text = CancelAllButtonText ?? string.Empty;
+		_cancelAllButton.IconCssClass = CancelAllButtonIconCssClass;
+		_cancelAllButton.IsVisible = !string.IsNullOrWhiteSpace(CancelAllButtonText);
 	}
+
+	// What Cancel and Cancel All give, or null for a button that does not dismiss the dialog
+	private static string? DismissalResult(string key) => key switch
+	{
+		_cancelKey => string.Empty,
+		_cancelAllKey => CancelAllResult,
+		_ => null
+	};
 
 	private string? GetItemIconCssClassInternal(FileExplorerItem item) => GetItemIconCssClass is null ? null : GetItemIconCssClass(item);
 
@@ -250,12 +315,7 @@ public partial class PDFileModal
 
 		var userAction = await Modal.ShowAndWaitResultAsync().ConfigureAwait(true);
 
-		if (userAction == "Cancel")
-		{
-			return string.Empty;
-		}
-
-		return GetOpenResult();
+		return DismissalResult(userAction) ?? GetOpenResult();
 	}
 
 	/// <summary>
@@ -309,14 +369,14 @@ public partial class PDFileModal
 		do
 		{
 			var userAction = await Modal.ShowAndWaitResultAsync().ConfigureAwait(true);
-			if (userAction == "Cancel")
+			if (DismissalResult(userAction) is { } dismissed)
 			{
-				return string.Empty;
+				return dismissed;
 			}
 		}
-		while (!await ConfirmOverwriteAsync().ConfigureAwait(true));
+		while (IsSaveAsRefused() || !await ConfirmOverwriteAsync().ConfigureAwait(true));
 
-		return $"{FileExplorer.FolderPath.TrimEnd('/')}/{_filenameTextbox.Value}";
+		return SaveAsPath;
 	}
 
 	/// <summary>
@@ -329,6 +389,8 @@ public partial class PDFileModal
 		_folderSelect = folderSelect;
 		_filenamePattern = filenamePattern;
 		_modalTitle = OpenTitle;
+		_saveAsRefusalText = null;
+		ApplyCancelButton();
 		_filenameTextbox.Value = "";
 		_okButton.IsEnabled = folderSelect && !string.IsNullOrEmpty(FileExplorer.FolderPath);
 		_filenameTextbox.IsVisible = false;
@@ -346,6 +408,8 @@ public partial class PDFileModal
 		_showFiles = true;
 		_filenamePattern = filenamePattern;
 		_modalTitle = SaveTitle;
+		_saveAsRefusalText = null;
+		ApplyCancelButton();
 		if (!string.IsNullOrWhiteSpace(initialFilename))
 		{
 			_filenameTextbox.Value = FileExplorerItem.GetNameFromPath(initialFilename);
@@ -368,40 +432,56 @@ public partial class PDFileModal
 	/// Returns whether the entered file name can be saved: either no file has it, or the user agrees to overwrite it.
 	/// </summary>
 	private async Task<bool> ConfirmOverwriteAsync()
-	{
-		var existing = Array.Find(FileExplorer.FileItems ?? [], x => x.EntryType == FileExplorerItemType.File && x.Name == _filenameTextbox.Value);
-		return existing is null
+		=> !IsExistingFile()
 			|| await ModalConfirm.ShowAndWaitResultAsync().ConfigureAwait(true) == "Yes";
+
+	private bool IsExistingFile()
+		=> Array.Exists(FileExplorer.FileItems ?? [], x => x.EntryType == FileExplorerItemType.File && x.Name == _filenameTextbox.Value);
+
+	/// <summary>
+	/// Asks the host whether the path to save to may be used, showing its reason when not, so no overwrite is asked for a
+	/// name it would refuse.
+	/// </summary>
+	private bool IsSaveAsRefused()
+	{
+		var refusal = SaveAsRefusal?.Invoke(SaveAsPath);
+		_saveAsRefusalText = string.IsNullOrWhiteSpace(refusal) ? null : refusal;
+		StateHasChanged();
+		return _saveAsRefusalText is not null;
+	}
+
+	/// <summary>
+	/// The path to save to, or null to keep the dialog open: the host refused the name, or the user would not overwrite.
+	/// </summary>
+	private async Task<string?> ConfirmSaveAsAsync()
+	{
+		if (IsSaveAsRefused())
+		{
+			return null;
+		}
+
+		if (IsExistingFile())
+		{
+			// prompt user for over write
+			await Modal.HideAsync().ConfigureAwait(true);
+			var confirmation = await ModalConfirm.ShowAndWaitResultAsync().ConfigureAwait(true);
+			if (confirmation == "No")
+			{
+				await Modal.ShowAsync().ConfigureAwait(true);
+				return null;
+			}
+		}
+
+		return SaveAsPath;
 	}
 
 	private async Task OnButtonClick(string text)
 	{
-		var result = string.Empty;
-		if (text != "Cancel")
+		// null keeps the dialog open
+		var result = DismissalResult(text) ?? (_showOpen ? GetOpenResult() : await ConfirmSaveAsAsync().ConfigureAwait(true));
+		if (result is null)
 		{
-			if (_showOpen)
-			{
-				// open modal
-				result = GetOpenResult();
-			}
-			else
-			{
-				// save as
-				var existing = Array.Find(FileExplorer.FileItems ?? [], x => x.EntryType == FileExplorerItemType.File && x.Name == _filenameTextbox.Value);
-				if (existing != null)
-				{
-					// prompt user for over write
-					await Modal.HideAsync().ConfigureAwait(true);
-					var confirmation = await ModalConfirm.ShowAndWaitResultAsync().ConfigureAwait(true);
-					if (confirmation == "No")
-					{
-						await Modal.ShowAsync().ConfigureAwait(true);
-						return;
-					}
-				}
-
-				result = $"{FileExplorer.FolderPath.TrimEnd('/')}/{_filenameTextbox.Value}";
-			}
+			return;
 		}
 
 		// inform caller of result and hide modal
@@ -417,9 +497,26 @@ public partial class PDFileModal
 		await Modal.HideAsync().ConfigureAwait(true);
 	}
 
+	// A refusal was for the name it was given, so another name clears it; typing reaches here from the toolbar, which
+	// renders only itself
+	private void SetFilename(string value)
+	{
+		if (value == _filenameTextbox.Value)
+		{
+			return;
+		}
+
+		_filenameTextbox.Value = value;
+		if (_saveAsRefusalText is not null)
+		{
+			_saveAsRefusalText = null;
+			StateHasChanged();
+		}
+	}
+
 	private void OnSelectionChanged(FileExplorerItem[] selection)
 	{
-		_filenameTextbox.Value = selection.Length == 1 && selection[0].EntryType == FileExplorerItemType.File ? selection[0].Name : string.Empty;
+		SetFilename(selection.Length == 1 && selection[0].EntryType == FileExplorerItemType.File ? selection[0].Name : string.Empty);
 		if (_showFiles)
 		{
 			_okButton.IsEnabled = !string.IsNullOrWhiteSpace(_filenameTextbox.Value);
@@ -448,14 +545,14 @@ public partial class PDFileModal
 	{
 		if (item.EntryType == FileExplorerItemType.File)
 		{
-			_filenameTextbox.Value = item.Name;
+			SetFilename(item.Name);
 			await Modal.OnButtonClick(new KeyedEventArgs<MouseEventArgs>(_okButton.Key)).ConfigureAwait(true);
 		}
 	}
 
 	private void OnFilenameChanged(string value)
 	{
-		_filenameTextbox.Value = value;
+		SetFilename(value);
 		_okButton.IsEnabled = !string.IsNullOrWhiteSpace(_filenameTextbox.Value);
 	}
 
