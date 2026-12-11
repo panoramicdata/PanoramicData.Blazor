@@ -119,6 +119,11 @@ test.describe("PDFileModal: keeping the dialog open between questions", () => {
 		await footButton(page, "OK").click();
 		const question = page.locator(`${head} .modal-title`);
 		await expect(question).toHaveText("Confirm Overwrite");
+		await page.keyboard.press("Escape");
+		await expectTheNameToHaveTheKeyboard(page, "summary.xlsx");
+
+		await footButton(page, "OK").click();
+		await expect(question).toHaveText("Confirm Overwrite");
 		await footButton(page, "No").click();
 		await expectTheNameToHaveTheKeyboard(page, "summary.xlsx");
 
@@ -127,5 +132,12 @@ test.describe("PDFileModal: keeping the dialog open between questions", () => {
 		await expectTheNameToHaveTheKeyboard(page, "Report 3.md");
 		await expect(dialog(page)).toHaveCount(1);
 		await expect(page.locator(".modal-backdrop")).toHaveCount(1);
+
+		// Escape and No overwrote nothing: summary.xlsx was saved once, on Yes
+		await footButton(page, "Cancel").click();
+		await expect(dialog(page)).toHaveCount(0);
+		const saved = page.locator(".mt-3", { hasText: "Saved:" });
+		const paths = "/Report 1.md, /Users/1/summary.xlsx";
+		await expect(saved.locator("strong")).toHaveText(paths);
 	});
 });

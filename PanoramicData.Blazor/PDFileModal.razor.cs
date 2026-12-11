@@ -581,11 +581,12 @@ public partial class PDFileModal : IAsyncDisposable
 		=> FileExplorer.NavigateToAsync(string.IsNullOrWhiteSpace(initialFilename) ? "/" : initialFilename);
 
 	/// <summary>
-	/// Returns whether the entered file name can be saved: either no file has it, or the user agrees to overwrite it.
+	/// Returns whether the entered file name can be saved: either no file has it, or the user agrees to overwrite it. Only
+	/// Yes agrees.
 	/// </summary>
 	private async Task<bool> ConfirmOverwriteAsync()
 		=> !IsExistingFile()
-			|| await ModalConfirm.ShowAndWaitResultAsync().ConfigureAwait(true) == "Yes";
+			|| await ModalConfirm.ShowAndWaitResultAsync().ConfigureAwait(true) == _overwriteButton.Key;
 
 	private bool IsExistingFile()
 		=> Array.Exists(FileExplorer.FileItems ?? [], x => x.EntryType == FileExplorerItemType.File && x.Name == _filenameTextbox.Value);
@@ -617,8 +618,9 @@ public partial class PDFileModal : IAsyncDisposable
 			// prompt user for over write
 			await Modal.HideAsync().ConfigureAwait(true);
 			_isHiddenForOverwrite = true;
+			// only Yes overwrites: Escape gives no answer at all
 			var confirmation = await ModalConfirm.ShowAndWaitResultAsync().ConfigureAwait(true);
-			if (confirmation == "No")
+			if (confirmation != _overwriteButton.Key)
 			{
 				_isHiddenForOverwrite = false;
 				await Modal.ShowAsync().ConfigureAwait(true);
