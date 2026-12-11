@@ -70,7 +70,8 @@ public partial class PDStudioTabsDemo
 		set => _closeConfirm = value;
 	}
 
-	private bool ChosenIsUnsaved => _documents.Find(d => d.Key == ChosenKey)?.IsUnsaved == true;
+	// The studio only shows the lock: keeping a read-only document from being saved is the host's own rule
+	private bool ChosenCanBeSaved => _documents.Find(d => d.Key == ChosenKey) is { IsUnsaved: true, IsReadOnly: false };
 
 	// The page keeps at least one tab, so closing a lone Untitled tab with nothing typed in it would do nothing useful
 	private IReadOnlyList<PDStudioDocument> StudioDocuments
@@ -95,7 +96,7 @@ public partial class PDStudioTabsDemo
 		List<PDStudioDocument> documents =
 		[
 			SqlDocument("settings-tickets", "Settings.sql", "Ticket Summary", "-- The same name as the next tab, so each shows its folder\nSELECT Name, SUM(Total) AS Total\nFROM Tickets\nGROUP BY Name"),
-			SqlDocument("settings-devices", "Settings.sql", "Device Summary", "SELECT * FROM Devices"),
+			SqlDocument("settings-devices", "Settings.sql", "Device Summary", "-- Read-only, so its tab shows a lock and Save stays greyed\nSELECT * FROM Devices") with { IsReadOnly = true },
 			SqlDocument("long", "Long Query.sql", null, _longQuery),
 			new("broken", "Broken.ncalc") { ToolTip = "Runs and fails, so its tab shows a red dot", IconCssClass = "fas fa-calculator", Language = "ncalc", InitialCode = "1 +" },
 			new("notes", "Notes") { ToolTip = "Edited in the host's own editor", IconCssClass = "fas fa-sticky-note", Language = "plaintext", UsesCodeEditor = false }

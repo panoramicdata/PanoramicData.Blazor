@@ -60,6 +60,13 @@
 				{
 					<span class="pd-studio-doc-tab-folder">@folder</span>
 				}
+				@if (document.IsReadOnly)
+				{
+					<span class="pd-studio-doc-tab-lock">
+						<i class="pd-studio-doc-tab-lock-icon @Options.ReadOnlyDocumentIconCssClass"
+						   aria-hidden="true"></i><span class="pd-studio-doc-tab-lock-text">@ReadOnlyText</span>
+					</span>
+				}
 				<span class="pd-studio-doc-tab-close-slot">
 					@if (document.IsUnsaved)
 					{

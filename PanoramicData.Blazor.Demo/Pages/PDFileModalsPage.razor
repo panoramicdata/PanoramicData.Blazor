@@ -97,6 +97,16 @@
 		(under Users, Alice) is taken to be open in another tab, so saving as it shows why, in the dialog, after the
 		circled cross from <code>SaveAsRefusalIconCssClass</code>.
 	</p>
+	<p class="text-muted">
+		With <strong>Keep the Dialog Open</strong> ticked, each name is asked in the open dialog instead of closing it and
+		opening it again: each file is asked about with <code>ShowSaveAsAsync</code>, and the <code>ModalHidden</code> handler
+		calls <code>StayOpen</code> while another file follows, so the next question replaces the last, with the keyboard in
+		the file name box.
+	</p>
+	<div class="form-check mb-2">
+		<input class="form-check-input" type="checkbox" id="filemodals-keep-open" @bind="KeepDialogOpen" />
+		<label class="form-check-label" for="filemodals-keep-open">Keep the Dialog Open</label>
+	</div>
 	<PDToolbar>
 		<PDToolbarButton Text="Save Three Files"
 						 CssClass="btn-secondary"
@@ -110,6 +120,7 @@
 				 CancelButtonIconCssClass="fas fa-fw fa-forward"
 				 CancelButtonText="Skip"
 				 DataProvider="_dataProvider"
+				 ModalHidden="OnSeveralAnswered"
 				 SaveAsRefusal="RefuseOpenFile"
 				 SaveAsRefusalIconCssClass="far fa-fw fa-times-circle"
 				 SaveTitle="Save Report As" />

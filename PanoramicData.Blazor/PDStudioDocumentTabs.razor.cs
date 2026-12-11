@@ -97,6 +97,9 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 
 	private string? AddAriaDisabled => IsAddRefused ? "true" : null;
 
+	// Its leading space keeps it a word apart from the title when a screen reader reads the tab
+	private string ReadOnlyText => $" {Options.ReadOnlyDocumentText}";
+
 	/// <summary>
 	/// Called by the strip's script when the tabs hidden at either end change, so the arrows show while any are hidden, each
 	/// with a dot while a hidden unsaved document is on its side.
