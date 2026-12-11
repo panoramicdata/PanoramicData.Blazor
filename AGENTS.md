@@ -30,12 +30,15 @@ Apply these in order when two instructions conflict:
 |------|---------|
 | Build the library | `dotnet build PanoramicData.Blazor/PanoramicData.Blazor.csproj` |
 | Run the tests | `dotnet test PanoramicData.Blazor.Test/PanoramicData.Blazor.Test.csproj` |
-| Run the demo site | `dotnet run --project PanoramicData.Blazor.Demo/PanoramicData.Blazor.Demo.csproj` |
+| Run the demo site | `dotnet run --project PanoramicData.Blazor.Web/PanoramicData.Blazor.Web.csproj` |
 | Build the whole solution | `dotnet build PanoramicData.Blazor.slnx` |
 | Regenerate the component reference | `./GenerateDocs.ps1` |
 | Publish a release | `./Publish.ps1` |
 
 The demo site runs at https://localhost:5301 and has one page per component.
+PanoramicData.Blazor.Demo holds the demo pages but is a library, so `dotnet run` refuses it; PanoramicData.Blazor.Web is the host that serves them.
+The launch profile runs the host in the Development environment.
+With `--no-launch-profile`, set the `ASPNETCORE_ENVIRONMENT` variable to `Development` first: in Production the host serves no component styles and no Blazor script.
 Use the GitHub command-line tool (`gh`) for pull requests and issues.
 
 ## Workflow

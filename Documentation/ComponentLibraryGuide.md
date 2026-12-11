@@ -19,7 +19,7 @@ Detailed guidance for working on PanoramicData.Blazor components, moved out of A
 dotnet build PanoramicData.Blazor/PanoramicData.Blazor.csproj
 
  # ✅ CORRECT: Run the demo to test changes
-dotnet run --project PanoramicData.Blazor.Demo/PanoramicData.Blazor.Demo.csproj
+dotnet run --project PanoramicData.Blazor.Web/PanoramicData.Blazor.Web.csproj
 
  # ✅ CORRECT: Run tests
 dotnet test PanoramicData.Blazor.Test/PanoramicData.Blazor.Test.csproj
@@ -27,6 +27,8 @@ dotnet test PanoramicData.Blazor.Test/PanoramicData.Blazor.Test.csproj
  # ⚠️ Use sparingly: Full solution build
 dotnet build PanoramicData.Blazor.slnx
 ```
+
+**Run the demo through PanoramicData.Blazor.Web.** `PanoramicData.Blazor.Demo` holds the demo pages but is a Razor class library, so `dotnet run` refuses it; `PanoramicData.Blazor.Web` is the host that serves them. Its launch profile runs it in the Development environment at https://localhost:5301. With `--no-launch-profile`, set `ASPNETCORE_ENVIRONMENT=Development` first: in Production the host serves none of the `_content/` styles or the Blazor script, so pages load unstyled and do not respond.
 
 ---
 
@@ -37,8 +39,8 @@ dotnet build PanoramicData.Blazor.slnx
 | Project | Purpose | Technology |
 |---------|---------|------------|
 | **PanoramicData.Blazor** | Main component library | Blazor Components, .NET 11.0 |
-| **PanoramicData.Blazor.Demo** | Demo application (Razor Pages) | Blazor Server, Razor Pages |
-| **PanoramicData.Blazor.Web** | Additional demo/web host | Blazor Server |
+| **PanoramicData.Blazor.Demo** | Demo pages, data and services (not runnable on its own) | Razor class library |
+| **PanoramicData.Blazor.Web** | Runnable host for the demo pages | Blazor Server |
 | **PanoramicData.Blazor.WebAssembly** | WebAssembly demo (Client/Server) | Blazor WASM |
 | **PanoramicData.Blazor.Test** | Unit tests | xUnit, bUnit |
 
@@ -99,7 +101,7 @@ PDTimeline.razor.js    # JS interop for DOM measurements
 dotnet build PanoramicData.Blazor/PanoramicData.Blazor.csproj
 
  # 3. Run demo to verify
-dotnet run --project PanoramicData.Blazor.Demo/PanoramicData.Blazor.Demo.csproj
+dotnet run --project PanoramicData.Blazor.Web/PanoramicData.Blazor.Web.csproj
 
  # 4. Navigate to: https://localhost:5301/component-name
 ```
@@ -262,7 +264,7 @@ System.Diagnostics.Debug.WriteLine($"[Debug] Variable: {value}");
  # 2. Run demo in debug mode
  # In Visual Studio: F5
  # Or with dotnet CLI:
-dotnet run --project PanoramicData.Blazor.Demo/PanoramicData.Blazor.Demo.csproj
+dotnet run --project PanoramicData.Blazor.Web/PanoramicData.Blazor.Web.csproj
 
  # 3. Check browser developer console for JS errors
  # F12 in browser -> Console tab
@@ -444,8 +446,8 @@ The real versions of these tests are in `PanoramicData.Blazor.Test/Components/PD
  # Build component library
 dotnet build PanoramicData.Blazor/PanoramicData.Blazor.csproj
 
- # Run demo (Razor Pages)
-dotnet run --project PanoramicData.Blazor.Demo/PanoramicData.Blazor.Demo.csproj
+ # Run demo (Blazor Server host)
+dotnet run --project PanoramicData.Blazor.Web/PanoramicData.Blazor.Web.csproj
 
  # Run demo (WASM - slower startup)
 dotnet run --project PanoramicData.Blazor.WebAssembly/Server/PanoramicData.Blazor.WebAssembly.Server.csproj
@@ -650,7 +652,7 @@ dotnet build PanoramicData.Blazor/PanoramicData.Blazor.csproj
 dotnet test PanoramicData.Blazor.Test/PanoramicData.Blazor.Test.csproj
 
  # 4. Test in demo
-dotnet run --project PanoramicData.Blazor.Demo/PanoramicData.Blazor.Demo.csproj
+dotnet run --project PanoramicData.Blazor.Web/PanoramicData.Blazor.Web.csproj
 ```
 
 #### NuGet Publishing
