@@ -20,7 +20,7 @@
     <PackageVersion Include="PanoramicData.DeepCloner" Version="1.0.79" />
     <PackageVersion Include="PanoramicData.NCalcExtensions" Version="6.1.84" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
-    <PackageVersion Include="System.Drawing.Common" Version="11.0.0" />
+    <PackageVersion Include="System.Drawing.Common" Version="11.0.1" />
     <PackageVersion Include="System.Linq.Dynamic.Core" Version="1.8.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="bunit" Version="2.15.2" />
