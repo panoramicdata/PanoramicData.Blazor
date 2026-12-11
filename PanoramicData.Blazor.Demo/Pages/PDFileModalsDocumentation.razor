@@ -25,4 +25,22 @@
 			<code>PDFileModal.CancelAllResult</code>, which never starts with "/", for the second dismissing button.
 		</p>
 	</section>
+	<section id="keeping-the-dialog-open">
+		<h2 class="doc-section">Keeping the Dialog Open</h2>
+		<p>
+			To ask several questions in turn, such as a name for each of several files, without the dialog closing and opening
+			again between them, ask each with <code>ShowSaveAsAsync</code> and call <code>StayOpen</code> while handling
+			<code>ModalHidden</code> whenever another question follows. The next <code>ShowSaveAsAsync</code> or
+			<code>ShowOpenAsync</code> is then asked in the open dialog: it is not shown again, so there is no second backdrop,
+			its title, Cancel texts and refusal are taken from the instance as for any question, its folder is listed afresh in
+			its pattern, and the file name box takes the keyboard with its name selected. Asking whether to overwrite, and a
+			refused name, work as before, and both come back to the open dialog. An answer whose handler does not call
+			<code>StayOpen</code>, such as Skip All or the last file's, closes the dialog as usual.
+		</p>
+		<p>
+			Leave the dialog open between questions rather than hiding it. <code>ShowOpenAndWaitResultAsync</code> and
+			<code>ShowSaveAsAndWaitResultAsync</code> cannot keep it open, as they give their answer only once it has closed.
+			Without <code>StayOpen</code>, nothing changes.
+		</p>
+	</section>
 </div>
