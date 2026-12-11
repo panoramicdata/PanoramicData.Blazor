@@ -29,7 +29,7 @@ public class PDStudioOptionsTests
 		options.LeftPanelResizeToolTip.Should().Be("Drag to resize the panel, or double-click to give it its usual width");
 	}
 
-	/// <summary>The document strip's texts start in plain English, each a host can replace.</summary>
+	/// <summary>The document strip's texts start in plain English and its lock as Font Awesome's, each a host can replace.</summary>
 	[Fact]
 	public void New_HasTheDocumentStripsTexts()
 	{
@@ -41,6 +41,8 @@ public class PDStudioOptionsTests
 		options.ScrollDocumentsBackToolTip.Should().Be("Earlier tabs");
 		options.ScrollDocumentsForwardToolTip.Should().Be("Later tabs");
 		options.RenameDocumentToolTip.Should().Be("Double-click to rename");
+		options.ReadOnlyDocumentIconCssClass.Should().Be("fas fa-lock");
+		options.ReadOnlyDocumentText.Should().Be("Read-only");
 		string.Format(CultureInfo.InvariantCulture, options.RunningElsewhereToolTip, "Query.sql").Should().Be("Query.sql is running");
 	}
 

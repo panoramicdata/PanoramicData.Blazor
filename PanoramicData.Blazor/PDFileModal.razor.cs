@@ -3,7 +3,7 @@
 /// <summary>
 /// A Blazor component that provides a modal file open/save dialog backed by a <see cref="PDFileExplorer"/>.
 /// </summary>
-public partial class PDFileModal
+public partial class PDFileModal : IAsyncDisposable
 {
 	/// <summary>
 	/// Gets the underlying modal dialog component.
@@ -12,6 +12,27 @@ public partial class PDFileModal
 
 	private const string _cancelKey = "Cancel";
 	private const string _cancelAllKey = "CancelAll";
+	private const string _modulePath = "./_content/PanoramicData.Blazor/PDFileModal.razor.js";
+
+	private IJSObjectReference? _module;
+
+	// ModalHidden is being raised, the only time StayOpen counts
+	private bool _isReportingChoice;
+
+	// StayOpen was called for the choice being reported
+	private bool _stayOpen;
+
+	// Kept open for the host's next question, which is then asked in place rather than showing the dialog
+	private bool _isKeptOpen;
+
+	// The question showing was asked in place, so its file name box takes the keyboard whenever the dialog shows
+	private bool _isAskedInPlace;
+
+	// Hidden to ask whether to overwrite, so keeping it open shows it again
+	private bool _isHiddenForOverwrite;
+
+	// Counts the folders opened, so a question asked in place can reload a folder its navigation did not
+	private int _folderChanges;
 
 	private bool _showOpen;
 	private bool _showFiles = true;
@@ -32,6 +53,8 @@ public partial class PDFileModal
 	private readonly List<ToolbarItem> _confirmToolbarItems = [];
 	private readonly ToolbarButton _overwriteButton = new() { Key = "Yes", Text = "Yes - Overwrite", CssClass = "btn-danger", IconCssClass = "fas fa-fw fa-save", ShiftRight = true };
 	private readonly ToolbarButton _noButton = new() { Key = "No", Text = "No", CssClass = "btn-secondary", IconCssClass = "fas fa-fw fa-times" };
+
+	[Inject] private IJSRuntime JSRuntime { get; set; } = null!;
 
 	/// <summary>
 	/// When set, called for each folder the user navigates to or selects. Return false to prevent selection.
@@ -174,7 +197,8 @@ public partial class PDFileModal
 
 	/// <summary>
 	/// An event callback that is invoked when the modal is hidden by one of its buttons, given the chosen path, an empty
-	/// string for Cancel, or <see cref="CancelAllResult"/> for the button set by <see cref="CancelAllButtonText"/>.
+	/// string for Cancel, or <see cref="CancelAllResult"/> for the button set by <see cref="CancelAllButtonText"/>. A
+	/// handler that calls <see cref="StayOpen"/> keeps the dialog open for its next question instead.
 	/// </summary>
 	[Parameter] public EventCallback<string> ModalHidden { get; set; }
 
@@ -204,6 +228,7 @@ public partial class PDFileModal
 
 	private void OnFolderChanged(FileExplorerItem item)
 	{
+		_folderChanges++;
 		_currentFolderItem = item;
 		_saveAsRefusalText = null;
 		if (!_showFiles)
@@ -281,10 +306,9 @@ public partial class PDFileModal
 	/// </summary>
 	public async Task ShowOpenAsync(bool folderSelect, string filenamePattern, string initialFolder)
 	{
+		var isAskedInPlace = TakeKeptOpen();
 		PrepareOpen(folderSelect, filenamePattern);
-
-		// show the modal
-		await Modal.ShowAsync().ConfigureAwait(true);
+		await ShowUnlessInPlaceAsync(isAskedInPlace).ConfigureAwait(true);
 
 		// default to the given folder, or the root
 		var folder = string.IsNullOrWhiteSpace(initialFolder) ? "/" : initialFolder;
@@ -315,6 +339,7 @@ public partial class PDFileModal
 	/// </summary>
 	public async Task<string> ShowOpenAndWaitResultAsync(bool folderSelect, string filenamePattern)
 	{
+		ForgetKeptOpen();
 		PrepareOpen(folderSelect, filenamePattern);
 
 		// refresh the current folder contents
@@ -345,11 +370,31 @@ public partial class PDFileModal
 	/// </summary>
 	public async Task ShowSaveAsAsync(string initialFilename, string filenamePattern)
 	{
+		var isAskedInPlace = TakeKeptOpen();
+		if (isAskedInPlace && string.IsNullOrWhiteSpace(initialFilename))
+		{
+			// the last answer is no name for the next file
+			_filenameTextbox.Value = string.Empty;
+			_okButton.IsEnabled = false;
+		}
+
 		PrepareSaveAs(initialFilename, filenamePattern);
+		await ShowUnlessInPlaceAsync(isAskedInPlace).ConfigureAwait(true);
+		if (!isAskedInPlace)
+		{
+			await NavigateToSaveAsFolderAsync(initialFilename).ConfigureAwait(true);
+			return;
+		}
 
-		await Modal.ShowAsync().ConfigureAwait(true);
-
+		// listed afresh, as the host may have just saved there, and in the new pattern
+		var folderChanges = _folderChanges;
 		await NavigateToSaveAsFolderAsync(initialFilename).ConfigureAwait(true);
+		if (folderChanges == _folderChanges)
+		{
+			await FileExplorer.RefreshTableAsync().ConfigureAwait(true);
+		}
+
+		await FocusFilenameAsync().ConfigureAwait(true);
 	}
 
 	/// <summary>
@@ -369,6 +414,7 @@ public partial class PDFileModal
 	/// </summary>
 	public async Task<string> ShowSaveAsAndWaitResultAsync(string initialFilename, string filenamePattern)
 	{
+		ForgetKeptOpen();
 		PrepareSaveAs(initialFilename, filenamePattern);
 
 		await NavigateToSaveAsFolderAsync(initialFilename).ConfigureAwait(true);
@@ -384,6 +430,105 @@ public partial class PDFileModal
 		while (IsSaveAsRefused() || !await ConfirmOverwriteAsync().ConfigureAwait(true));
 
 		return SaveAsPath;
+	}
+
+	/// <summary>
+	/// Keeps the dialog open after the answer being given to <see cref="ModalHidden"/>, for the host's next question. Call
+	/// it while handling ModalHidden; at any other time it does nothing.
+	/// </summary>
+	/// <remarks>
+	/// Ask the next question with <see cref="ShowSaveAsAsync(string, string)"/> or
+	/// <see cref="ShowOpenAsync(bool, string, string)"/>, or a shorter overload: it is asked in the open dialog, which is
+	/// not shown again, prepared as any question is from the instance's title, button texts and refusal, with its folder
+	/// listed afresh, and in Save mode with the keyboard in the file name box. Until then the answered question gives no
+	/// further answer. Do not hide the dialog in between; to ask nothing more, hide it through <see cref="Modal"/>. The
+	/// methods that wait for the user cannot keep it open, as they give their answer only once it has closed.
+	/// </remarks>
+	public void StayOpen()
+	{
+		if (_isReportingChoice)
+		{
+			_stayOpen = true;
+			_isKeptOpen = true;
+		}
+	}
+
+	// Whether this question is asked in the dialog the host kept open, rather than showing it
+	private bool TakeKeptOpen()
+	{
+		_isAskedInPlace = _isKeptOpen;
+		_isKeptOpen = false;
+		return _isAskedInPlace;
+	}
+
+	// The methods that wait for the user show and hide the dialog themselves
+	private void ForgetKeptOpen()
+	{
+		_isAskedInPlace = false;
+		_isKeptOpen = false;
+	}
+
+	// Showing the dialog gives its new mode and pattern time to reach the explorer before it lists the folder; a question
+	// asked in place waits for that render instead
+	private async Task ShowUnlessInPlaceAsync(bool isAskedInPlace)
+	{
+		if (isAskedInPlace)
+		{
+			await Task.Yield();
+		}
+		else
+		{
+			await Modal.ShowAsync().ConfigureAwait(true);
+		}
+	}
+
+	// Puts the keyboard in the file name box, its name selected so typing replaces it
+	private async Task FocusFilenameAsync()
+	{
+		try
+		{
+			_module ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", _modulePath).ConfigureAwait(true);
+			await _module.InvokeVoidAsync("focusFilename", Modal.Id).ConfigureAwait(true);
+		}
+		catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+		{
+			// The dialog works without it
+		}
+	}
+
+	// Bootstrap gives the keyboard to the dialog itself as it shows, as when back from asking whether to overwrite
+	private async Task OnDialogShownAsync()
+	{
+		if (_isAskedInPlace && !_showOpen)
+		{
+			await FocusFilenameAsync().ConfigureAwait(true);
+		}
+	}
+
+	// Closed between questions, by Escape say, so the next question shows it again
+	private void OnDialogHidden() => _isKeptOpen = false;
+
+	/// <summary>
+	/// Releases the JavaScript module the dialog loaded, if any.
+	/// </summary>
+	public async ValueTask DisposeAsync()
+	{
+		GC.SuppressFinalize(this);
+		if (_module is null)
+		{
+			return;
+		}
+
+		try
+		{
+			await _module.DisposeAsync().ConfigureAwait(true);
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, and the module with it
+		}
+
+		_module = null;
 	}
 
 	/// <summary>
@@ -436,11 +581,12 @@ public partial class PDFileModal
 		=> FileExplorer.NavigateToAsync(string.IsNullOrWhiteSpace(initialFilename) ? "/" : initialFilename);
 
 	/// <summary>
-	/// Returns whether the entered file name can be saved: either no file has it, or the user agrees to overwrite it.
+	/// Returns whether the entered file name can be saved: either no file has it, or the user agrees to overwrite it. Only
+	/// Yes agrees.
 	/// </summary>
 	private async Task<bool> ConfirmOverwriteAsync()
 		=> !IsExistingFile()
-			|| await ModalConfirm.ShowAndWaitResultAsync().ConfigureAwait(true) == "Yes";
+			|| await ModalConfirm.ShowAndWaitResultAsync().ConfigureAwait(true) == _overwriteButton.Key;
 
 	private bool IsExistingFile()
 		=> Array.Exists(FileExplorer.FileItems ?? [], x => x.EntryType == FileExplorerItemType.File && x.Name == _filenameTextbox.Value);
@@ -471,9 +617,12 @@ public partial class PDFileModal
 		{
 			// prompt user for over write
 			await Modal.HideAsync().ConfigureAwait(true);
+			_isHiddenForOverwrite = true;
+			// only Yes overwrites: Escape gives no answer at all
 			var confirmation = await ModalConfirm.ShowAndWaitResultAsync().ConfigureAwait(true);
-			if (confirmation == "No")
+			if (confirmation != _overwriteButton.Key)
 			{
+				_isHiddenForOverwrite = false;
 				await Modal.ShowAsync().ConfigureAwait(true);
 				return null;
 			}
@@ -484,6 +633,12 @@ public partial class PDFileModal
 
 	private async Task OnButtonClick(string text)
 	{
+		// already answered, and kept open for the host's next question
+		if (_isKeptOpen)
+		{
+			return;
+		}
+
 		// null keeps the dialog open
 		var result = DismissalResult(text) ?? (_showOpen ? GetOpenResult() : await ConfirmSaveAsAsync().ConfigureAwait(true));
 		if (result is null)
@@ -491,7 +646,24 @@ public partial class PDFileModal
 			return;
 		}
 
-		// inform caller of result and hide modal
+		var wasHiddenForOverwrite = _isHiddenForOverwrite;
+		_isHiddenForOverwrite = false;
+		if (!await ReportChoiceAsync(result).ConfigureAwait(true))
+		{
+			await Modal.HideAsync().ConfigureAwait(true);
+		}
+		else if (wasHiddenForOverwrite)
+		{
+			// back from asking whether to overwrite, as after No
+			await Modal.ShowAsync().ConfigureAwait(true);
+		}
+	}
+
+	// Gives the host the choice, and returns whether it keeps the dialog open for its next question
+	private async Task<bool> ReportChoiceAsync(string result)
+	{
+		_stayOpen = false;
+		_isReportingChoice = true;
 		try
 		{
 			await this.InvokeAsync(async () => await ModalHidden.InvokeAsync(result).ConfigureAwait(true));
@@ -499,9 +671,15 @@ public partial class PDFileModal
 		catch
 		{
 			// a failing ModalHidden handler is the caller's problem, and must not leave the dialog open
+			_stayOpen = false;
+			_isKeptOpen = false;
+		}
+		finally
+		{
+			_isReportingChoice = false;
 		}
 
-		await Modal.HideAsync().ConfigureAwait(true);
+		return _stayOpen;
 	}
 
 	// A refusal was for the name it was given, so another name clears it; typing reaches here from the toolbar, which
