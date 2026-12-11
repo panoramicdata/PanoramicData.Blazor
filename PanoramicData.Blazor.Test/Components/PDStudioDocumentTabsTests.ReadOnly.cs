@@ -41,7 +41,7 @@ public partial class PDStudioDocumentTabsTests
 	[Fact]
 	public void The_lock_has_its_stable_class_and_the_options_icon()
 	{
-		var documents = new PDStudioDocument[] { new("r", "Locked.rmscript") { IsReadOnly = true } };
+		PDStudioDocument[] documents = [new("r", "Locked.rmscript") { IsReadOnly = true }];
 		var plain = RenderStrip(documents);
 		var custom = RenderStrip(documents, p => p.Add(x => x.Options, new PDStudioOptions { ReadOnlyDocumentIconCssClass = "fas fa-user-lock" }));
 
@@ -57,7 +57,7 @@ public partial class PDStudioDocumentTabsTests
 	[Fact]
 	public void The_icon_is_hidden_from_screen_readers_which_hear_the_options_text()
 	{
-		var documents = new PDStudioDocument[] { new("r", "Locked.rmscript") { IsReadOnly = true, ToolTip = "/Library/Locked.rmscript" } };
+		PDStudioDocument[] documents = [new("r", "Locked.rmscript") { IsReadOnly = true, ToolTip = "/Library/Locked.rmscript" }];
 		var plain = RenderStrip(documents);
 		var custom = RenderStrip(documents, p => p.Add(x => x.Options, new PDStudioOptions { ReadOnlyDocumentText = "Locked for editing" }));
 
