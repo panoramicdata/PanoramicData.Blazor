@@ -24,6 +24,13 @@ public sealed record PDStudioDocument(string Key, string Title)
 	public bool IsUnsaved { get; init; }
 
 	/// <summary>
+	/// Gets whether the document is read-only, shown as a lock after its title, and its tab read by a screen reader with
+	/// <see cref="PDStudioOptions.ReadOnlyDocumentText"/>; false, the default, changes nothing. The studio only shows it: what
+	/// can be done with the document is the host's to decide.
+	/// </summary>
+	public bool IsReadOnly { get; init; }
+
+	/// <summary>
 	/// Gets whether the document's tab can be closed. False hides the tab's × and ignores a middle-click on it, so
 	/// <see cref="PDStudio.DocumentCloseRequested"/> is never raised for it, such as for a host's only, untouched tab; true,
 	/// the default, changes nothing.

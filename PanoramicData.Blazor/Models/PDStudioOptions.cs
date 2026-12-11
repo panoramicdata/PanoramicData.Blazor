@@ -231,6 +231,14 @@ public class PDStudioOptions
 	/// <summary>Gets or sets what an untitled document's title says it can do.</summary>
 	public string RenameDocumentToolTip { get; set; } = "Double-click to rename";
 
+	/// <summary>Gets or sets the icon of the lock after a read-only document's title.</summary>
+	public string ReadOnlyDocumentIconCssClass { get; set; } = "fas fa-lock";
+
+	/// <summary>
+	/// Gets or sets what a screen reader reads after a read-only document's title, as its lock is hidden from screen readers.
+	/// </summary>
+	public string ReadOnlyDocumentText { get; set; } = "Read-only";
+
 	/// <summary>
 	/// Gets or sets Execute's tooltip on a document while another runs, a format given the running document's title, as
 	/// only one document runs at a time.
