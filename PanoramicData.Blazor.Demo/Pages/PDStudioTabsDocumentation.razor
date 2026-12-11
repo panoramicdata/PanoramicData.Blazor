@@ -76,6 +76,7 @@
 				<tr><td><code>IsUntitled</code></td><td>Shown in italics, and renamable in its tab</td></tr>
 				<tr><td><code>IsUnsaved</code></td><td>Shows a dot in place of ×, which turns into × on hover</td></tr>
 				<tr><td><code>CanClose</code></td><td>False hides the tab's × and ignores a middle-click on it, so <code>DocumentCloseRequested</code> is never raised for it; true by default</td></tr>
+				<tr><td><code>IsReadOnly</code></td><td>Shows a lock after the title, and any folder hint, before the dot and ×; a screen reader reads <code>PDStudioOptions.ReadOnlyDocumentText</code> after the title instead. The studio only shows it: what can be done with the document, such as greying Save, is the host's to decide. False by default</td></tr>
 				<tr><td><code>Badge</code></td><td>The host's own dot, in place of the last run's result dot</td></tr>
 				<tr><td><code>UsesCodeEditor</code></td><td>False shows the host's <code>EditorContent</code> for this document instead of the code editor</td></tr>
 				<tr><td><code>Language</code></td><td>The document's language, for its editor and its runs; the studio's when null</td></tr>
@@ -140,11 +141,23 @@
 				<tr><td><code>--pd-studio-doc-tab-unsaved-color</code></td><td><code>--pd-studio-color</code></td></tr>
 				<tr><td><code>--pd-studio-doc-tab-running-color</code></td><td><code>--pd-studio-accent</code></td></tr>
 				<tr><td><code>--pd-studio-doc-tab-button-hover-bg</code></td><td>a faint grey</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-lock-color</code></td><td><code>--pd-studio-muted-color</code>, as the folder hint</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-lock-size</code></td><td>0.75rem, as the icon before the title</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-lock-gap</code></td><td>0.375rem, as between the tab's other parts</td></tr>
 			</tbody>
 		</table>
 		<p>
 			The texts are on <code>PDStudioOptions</code>, such as <code>NewDocumentToolTip</code>,
 			<code>RunningElsewhereToolTip</code>, <code>StopRunningElsewhereToolTip</code> and <code>LastRunFailedToolTip</code>.
+		</p>
+		<p>
+			A read-only document's lock can be restyled in full. Its icon is <code>PDStudioOptions.ReadOnlyDocumentIconCssClass</code>
+			("fas fa-lock" by default), and what a screen reader reads for it is <code>PDStudioOptions.ReadOnlyDocumentText</code>
+			("Read-only"). The lock is an element with the class <code>pd-studio-doc-tab-lock</code>, holding its icon,
+			<code>pd-studio-doc-tab-lock-icon</code>, and that text, out of sight. It reads the three <code>--pd-studio-doc-tab-lock-*</code>
+			properties itself, so a host can set them on the strip or on that class. The lock keeps its size whatever its icon, and
+			is never hidden as the dot and × are, so it never moves its tab; a tab whose document changes between read-only and
+			not does change width once, by the lock and its gap.
 		</p>
 	</section>
 

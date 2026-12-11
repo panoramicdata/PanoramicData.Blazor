@@ -17,6 +17,7 @@
 			<li>Scroll <strong>Long Query.sql</strong> and put the cursor somewhere, switch away and back: it is where you left it.</li>
 			<li>Run a tab, then switch tabs while it runs: Execute is Cancel on the others too, naming the run it stops, and the status bar names the run and takes you back to it.</li>
 			<li>Run <strong>Broken.ncalc</strong> for a red dot, then edit it: the dot turns hollow.</li>
+			<li>The <strong>Settings.sql</strong> in <em>Device Summary</em> is read-only: its tab shows a lock after its name, and Save stays greyed however you change it.</li>
 			<li>Type in a tab, then close it: the page asks first. Right-click a tab for Close, Close Others and Close All.</li>
 			<li>Close every tab: the page opens an <em>Untitled</em> one, which has no &times; until you type in it, as the page keeps at least one tab.</li>
 			<li>Double-click an <em>Untitled</em> tab's title to rename it, drag tabs to reorder them, and add tabs until they overflow. At ten tabs + is greyed, with the reason as its tooltip.</li>
@@ -50,7 +51,7 @@
 									 IconCssClass="fas fa-save"
 									 Size="@StudioOptions.ButtonSize"
 									 ToolTip="Save the chosen tab (the demo keeps it in memory)"
-									 IsEnabled="@ChosenIsUnsaved"
+									 IsEnabled="@ChosenCanBeSaved"
 									 Click="SaveChosen" />
 				</ToolbarStartContent>
 			</PDStudio>
