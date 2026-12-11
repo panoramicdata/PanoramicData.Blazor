@@ -20,6 +20,9 @@ public partial class PDFileModalTests
 
 		public int Requests { get; private set; }
 
+		/// <summary>Adds an item, as a host saving a file does.</summary>
+		public void Add(FileExplorerItem item) => _items.Add(item);
+
 		public override Task<DataResponse<FileExplorerItem>> GetDataAsync(DataRequest<FileExplorerItem> request, CancellationToken cancellationToken)
 		{
 			cancellationToken.ThrowIfCancellationRequested();

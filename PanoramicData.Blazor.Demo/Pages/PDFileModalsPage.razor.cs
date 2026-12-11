@@ -16,6 +16,13 @@ public partial class PDFileModalsPage
 	private readonly IDataProviderService<FileExplorerItem> _readOnlyDataProvider = new ReadOnlyDemoDataProvider();
 	private bool _showOpen;
 
+	// While keeping the dialog open: the answer to the name asked for, and whether another name follows
+	private TaskCompletionSource<string>? _severalAnswer;
+	private bool _severalHasMore;
+
+	/// <summary>Whether Saving Several Files asks each name in the open dialog.</summary>
+	protected bool KeepDialogOpen { get; set; }
+
 	[CascadingParameter] protected EventManager? EventManager { get; set; }
 
 	// Virtual folders to prioritize at the top of the tree
@@ -85,10 +92,13 @@ public partial class PDFileModalsPage
 	// Asks for a name for each file in turn: Skip moves on to the next, Skip All stops asking
 	private async Task SaveSeveralAsync()
 	{
+		string[] names = ["Report 1.md", "Report 2.md", "Report 3.md"];
 		var saved = new List<string>();
-		foreach (var name in new[] { "Report 1.md", "Report 2.md", "Report 3.md" })
+		for (var i = 0; i < names.Length; i++)
 		{
-			var path = await SaveSeveralModal.ShowSaveAsAndWaitResultAsync(name).ConfigureAwait(true);
+			var path = KeepDialogOpen
+				? await AskInOpenDialogAsync(names[i], i < names.Length - 1).ConfigureAwait(true)
+				: await SaveSeveralModal.ShowSaveAsAndWaitResultAsync(names[i]).ConfigureAwait(true);
 			if (path == PDFileModal.CancelAllResult)
 			{
 				break;
@@ -102,6 +112,26 @@ public partial class PDFileModalsPage
 
 		_results["several"] = saved.Count == 0 ? "Nothing" : string.Join(", ", saved);
 		LogEvent("SaveSeveral", "Saved", _results["several"]);
+	}
+
+	// Asks for one name, which arrives through ModalHidden
+	private async Task<string> AskInOpenDialogAsync(string name, bool hasMore)
+	{
+		_severalHasMore = hasMore;
+		_severalAnswer = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+		await SaveSeveralModal.ShowSaveAsAsync(name).ConfigureAwait(true);
+		return await _severalAnswer.Task.ConfigureAwait(true);
+	}
+
+	// Keeps the dialog open while another name follows; Skip All, or the last name, closes it
+	private void OnSeveralAnswered(string result)
+	{
+		if (_severalHasMore && result != PDFileModal.CancelAllResult)
+		{
+			SaveSeveralModal.StayOpen();
+		}
+
+		_severalAnswer?.TrySetResult(result);
 	}
 
 	private async Task ShowFileOpenModal()
