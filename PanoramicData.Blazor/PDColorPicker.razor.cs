@@ -201,9 +201,31 @@ public partial class PDColorPicker : IAsyncDisposable
 			await ImportModuleAsync().ConfigureAwait(true);
 		}
 
+		if (_isOpen && _module != null)
+		{
+			await PlacePopupAsync(_module).ConfigureAwait(true);
+		}
+
 		if (_isOpen && Options.CloseOnOutsideClick && _module != null)
 		{
 			await InitializeOpenPickerAsync(_module).ConfigureAwait(true);
+		}
+	}
+
+	/// <summary>
+	/// Places the open popup in the viewport, so that a scrolling or clipping ancestor such as <see cref="PDMixingDesk"/>
+	/// does not cut it off (issue #455). It is placed after every render while open, because a render can replace the
+	/// popup's inline style.
+	/// </summary>
+	private async Task PlacePopupAsync(IJSObjectReference module)
+	{
+		try
+		{
+			await module.InvokeVoidAsync("placePopup", Id).ConfigureAwait(true);
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, so there is nothing left to do.
 		}
 	}
 
