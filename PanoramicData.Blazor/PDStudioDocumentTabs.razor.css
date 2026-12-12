@@ -19,6 +19,20 @@
    --pd-studio-doc-tab-lock-color       a read-only document's lock       (the muted colour, as the folder hint's)
    --pd-studio-doc-tab-lock-size        the lock's size                   (0.75rem, as the icon before the title)
    --pd-studio-doc-tab-lock-gap         the gap before the lock           (0.375rem, as between the tab's other parts)
+   --pd-studio-doc-tab-filled-bg        the strip, when Filled            (--pd-studio-toolbar-bg, else --bs-tertiary-bg)
+   --pd-studio-doc-tab-active-bg        the chosen tab, when Filled       (--pd-studio-panel-bg, the editor's, else --bs-body-bg)
+   --pd-studio-doc-tab-filled-hover-bg  another tab on hover, when Filled (halfway between those two)
+   --pd-studio-doc-tab-bar-color        a bar at a tab's left             (none, so no bar)
+   --pd-studio-doc-tab-bar-width        that bar's width                  (3px)
+   --pd-studio-doc-tab-max-width        a tab's widest; a longer title ends in an ellipsis (none)
+   --pd-studio-doc-tab-list-max-height  the list's tallest; it scrolls beyond (20rem)
+   PDStudioOptions.DocumentTabStyle Filled adds the class pd-studio-doc-tabs-filled to the strip; the Filled settings
+   apply only then. PDStudioDocument.CssClass adds a host's classes to a document's tab, and the bar's settings are read
+   on the tab, so such a class can colour the bar, such as one colour for each kind of document.
+   PDStudioOptions.ShowDocumentList puts the open tabs list's button at the strip's end, and adds the class
+   pd-studio-doc-tabs-with-list to the strip. The list is styled by PDContextMenu's settings, with its defaults, so one
+   set styles both: --pd-contextmenu-bg, -color, -hover-bg, -border-color, -border-radius, -box-shadow, -z-index, and
+   -disabled-color for the list's muted folder hints.
    A disabled + or arrow is its usual colour, faded.
    A dot takes its kind's colour from PDStudio's status colours; the class pd-studio-doc-tab-dot-hollow empties it.
    ============================================== */
@@ -73,10 +87,12 @@
 .pd-studio-doc-tab {
 	--_pdsd-gap: 0.375rem;
 
+	position: relative;
 	flex: 0 0 auto;
 	display: flex;
 	align-items: center;
 	gap: var(--_pdsd-gap);
+	max-width: var(--pd-studio-doc-tab-max-width, none);
 	padding: 0 0.25rem 0 0.75rem;
 	color: var(--_pdsd-color);
 	border-right: var(--_pdsd-separator);
@@ -98,8 +114,22 @@
 	outline-offset: -2px;
 }
 
+/* A bar at the tab's left, drawn only where a host's class on the tab, or an ancestor, sets its colour */
+.pd-studio-doc-tab::before {
+	content: "";
+	position: absolute;
+	top: 0.3125rem;
+	bottom: 0.3125rem;
+	left: 0;
+	width: var(--pd-studio-doc-tab-bar-width, 3px);
+	border-radius: 2px;
+	background-color: var(--pd-studio-doc-tab-bar-color, transparent);
+	pointer-events: none;
+}
+
 .pd-studio-doc-tab-rename {
 	width: 10rem;
+	min-width: 0;
 	height: 1.375rem;
 	padding: 0 0.25rem;
 	font: inherit;
@@ -110,16 +140,31 @@
 	outline: none;
 }
 
+/* In a tab at its maximum width the title, and any folder hint, give way and end in an ellipsis; the rest keep their size */
+.pd-studio-doc-tab-title {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
 .pd-studio-doc-tab-untitled .pd-studio-doc-tab-title,
 .pd-studio-doc-tab-untitled .pd-studio-doc-tab-rename {
 	font-style: italic;
 }
 
 .pd-studio-doc-tab-icon {
+	flex: 0 0 auto;
 	font-size: 0.75rem;
 }
 
+/* The folder hint has only the room the title leaves, up to its own width: too narrow for both, it gives way first and
+   the title ends in an ellipsis only once it has gone */
 .pd-studio-doc-tab-folder {
+	flex: 1 1 0;
+	min-width: 0;
+	max-width: max-content;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	color: var(--_pdsd-folder-color);
 	font-size: 0.75rem;
 }
@@ -167,6 +212,7 @@
 }
 
 .pd-studio-doc-tab-unsaved-dot {
+	flex: 0 0 auto;
 	width: 0.4375rem;
 	height: 0.4375rem;
 	border-radius: 50%;
@@ -175,7 +221,8 @@
 
 .pd-studio-doc-tab-close,
 .pd-studio-doc-tabs-add,
-.pd-studio-doc-tabs-arrow {
+.pd-studio-doc-tabs-arrow,
+.pd-studio-doc-tabs-list {
 	position: relative;
 	display: inline-flex;
 	align-items: center;
@@ -219,7 +266,8 @@
 }
 
 .pd-studio-doc-tabs-add,
-.pd-studio-doc-tabs-arrow {
+.pd-studio-doc-tabs-arrow,
+.pd-studio-doc-tabs-list {
 	flex: 0 0 auto;
 	align-self: center;
 	width: 1.5rem;
@@ -231,6 +279,11 @@
 	margin: 0 0.375rem;
 }
 
+/* The open tabs list's button, at the strip's end */
+.pd-studio-doc-tabs-list {
+	margin: 0 0.25rem;
+}
+
 /* + while the host refuses new documents, and an arrow with nothing hidden on its side */
 .pd-studio-doc-tabs-add:disabled,
 .pd-studio-doc-tabs-arrow:disabled {
@@ -239,7 +292,8 @@
 }
 
 .pd-studio-doc-tabs-add:not(:disabled):hover,
-.pd-studio-doc-tabs-arrow:not(:disabled):hover {
+.pd-studio-doc-tabs-arrow:not(:disabled):hover,
+.pd-studio-doc-tabs-list:hover {
 	background-color: var(--_pdsd-button-hover-bg);
 	color: var(--_pdsd-text);
 }
@@ -273,7 +327,8 @@
 	height: 0.8125rem;
 }
 
-.pd-studio-doc-tabs-arrow svg {
+.pd-studio-doc-tabs-arrow svg,
+.pd-studio-doc-tabs-list svg {
 	width: 0.75rem;
 	height: 0.75rem;
 }
@@ -329,4 +384,135 @@
 	.pd-studio-doc-tab-dot-running {
 		animation: none;
 	}
+}
+
+/* Filled: the strip is shaded and the chosen tab takes the editor's colour. The strip's line is drawn inside it, where
+   the tabs reach, so the chosen tab covers it and joins the editor. */
+.pd-studio-doc-tabs-filled {
+	--_pdsd-filled-bg: var(--pd-studio-doc-tab-filled-bg, var(--_pds-toolbar-bg, var(--bs-tertiary-bg, #f8f9fa)));
+	--_pdsd-active-bg: var(--pd-studio-doc-tab-active-bg, var(--_pds-panel-bg, var(--bs-body-bg, #fff)));
+	--_pdsd-filled-hover-bg: var(--pd-studio-doc-tab-filled-hover-bg, color-mix(in srgb, var(--_pdsd-filled-bg), var(--_pdsd-active-bg)));
+
+	background-color: var(--_pdsd-filled-bg);
+	border-bottom: none;
+	box-shadow: inset 0 -1px 0 var(--_pdsd-border-color);
+}
+
+/* Every other tab keeps the line, whatever its colour on hover */
+.pd-studio-doc-tabs-filled .pd-studio-doc-tab {
+	box-shadow: inset 0 -1px 0 var(--_pdsd-border-color);
+}
+
+.pd-studio-doc-tabs-filled .pd-studio-doc-tab.active {
+	background-color: var(--_pdsd-active-bg);
+	box-shadow: inset 0 2px 0 var(--_pdsd-underline-color);
+}
+
+.pd-studio-doc-tabs-filled .pd-studio-doc-tab:not(.active):hover {
+	background-color: var(--_pdsd-filled-hover-bg);
+}
+
+/* On the filled chosen tab the bar runs from the line across its top to its foot */
+.pd-studio-doc-tabs-filled .pd-studio-doc-tab.active::before {
+	top: 2px;
+	bottom: 0;
+	border-radius: 0;
+}
+
+/* The open tabs list hangs from the strip's right end, over the editor. The backdrop under it, over the rest of the
+   page, takes the click that closes it, so nothing beneath acts on that click. The list is styled by PDContextMenu's
+   settings, with its defaults, so a host's menu styling reaches the list too. */
+.pd-studio-doc-tabs-with-list {
+	position: relative;
+}
+
+.pd-studio-doc-tabs-list-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: calc(var(--pd-contextmenu-z-index, 1000) - 1);
+}
+
+.pd-studio-doc-tabs-list-menu {
+	position: absolute;
+	top: 100%;
+	right: 0;
+	z-index: var(--pd-contextmenu-z-index, 1000);
+	min-width: min(12rem, 100%);
+	max-width: min(24rem, 100%);
+	max-height: var(--pd-studio-doc-tab-list-max-height, 20rem);
+	overflow-y: auto;
+	padding: 0.25rem 0;
+	border: 1px solid var(--pd-contextmenu-border-color, rgba(0,0,0,.125));
+	border-radius: var(--pd-contextmenu-border-radius, .25rem);
+	background-color: var(--pd-contextmenu-bg, #fff);
+	color: var(--pd-contextmenu-color, inherit);
+	box-shadow: var(--pd-contextmenu-box-shadow, none);
+}
+
+.pd-studio-doc-tabs-list-entry {
+	--_pdsd-gap: 0.375rem;
+
+	display: flex;
+	align-items: center;
+	gap: var(--_pdsd-gap);
+	padding: 0.25rem 0.75rem;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.pd-studio-doc-tabs-list-entry:hover {
+	background-color: var(--pd-contextmenu-hover-bg, #eee);
+}
+
+.pd-studio-doc-tabs-list-entry:focus-visible {
+	outline: 2px solid var(--_pdsd-underline-color);
+	outline-offset: -2px;
+}
+
+/* The chosen tab's entry has the chosen tab's accent line, down its left */
+.pd-studio-doc-tabs-list-entry.active {
+	box-shadow: inset 2px 0 0 var(--_pdsd-underline-color);
+}
+
+/* The list has no disabled entries, so its muted text takes the menu's disabled colour */
+.pd-studio-doc-tabs-list-menu .pd-studio-doc-tab-folder {
+	color: var(--pd-contextmenu-disabled-color, #6c757d);
+}
+
+.pd-studio-doc-tabs-list-title {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* An entry's lock and unsaved dot, at its right end */
+.pd-studio-doc-tabs-list-marks {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--_pdsd-gap);
+	margin-left: auto;
+}
+
+/* The dot's slot keeps its width, empty or not, so every entry's lock sits in one column */
+.pd-studio-doc-tabs-list-dot-slot {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	width: 0.4375rem;
+}
+
+.pd-studio-doc-tabs-list-entry-untitled .pd-studio-doc-tabs-list-title {
+	font-style: italic;
+}
+
+/* PDContextMenu's dark defaults, for Bootstrap 5.3+; the same settings still win when a host sets them */
+[data-bs-theme="dark"] .pd-studio-doc-tabs-list-menu {
+	border-color: var(--pd-contextmenu-border-color, rgba(255, 255, 255, 0.15));
+	background-color: var(--pd-contextmenu-bg, #2b2f33);
+	color: var(--pd-contextmenu-color, #e9ecef);
+}
+
+[data-bs-theme="dark"] .pd-studio-doc-tabs-list-entry:hover {
+	background-color: var(--pd-contextmenu-hover-bg, #343a40);
 }

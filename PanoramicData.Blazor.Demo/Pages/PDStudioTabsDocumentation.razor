@@ -78,11 +78,52 @@
 				<tr><td><code>CanClose</code></td><td>False hides the tab's × and ignores a middle-click on it, so <code>DocumentCloseRequested</code> is never raised for it; true by default</td></tr>
 				<tr><td><code>IsReadOnly</code></td><td>Shows a lock after the title, and any folder hint, before the dot and ×; a screen reader reads <code>PDStudioOptions.ReadOnlyDocumentText</code> after the title instead. The studio only shows it: what can be done with the document, such as greying Save, is the host's to decide. False by default</td></tr>
 				<tr><td><code>Badge</code></td><td>The host's own dot, in place of the last run's result dot</td></tr>
+				<tr><td><code>CssClass</code></td><td>Classes added to the document's tab, such as one that sets <code>--pd-studio-doc-tab-bar-color</code> to colour tabs by kind or by folder; split on spaces, so a blank or padded one adds no empty class. Null by default</td></tr>
 				<tr><td><code>UsesCodeEditor</code></td><td>False shows the host's <code>EditorContent</code> for this document instead of the code editor</td></tr>
 				<tr><td><code>Language</code></td><td>The document's language, for its editor and its runs; the studio's when null</td></tr>
 				<tr><td><code>InitialCode</code></td><td>The code its model starts with, the first time it shows</td></tr>
 			</tbody>
 		</table>
+	</section>
+
+	<section id="look">
+		<h2 class="doc-section">Tab Look and the Open Tabs List</h2>
+		<p>
+			Each of these is off by default, so a studio that sets none of them looks as it always has.
+		</p>
+		<table class="table table-sm doc-props-table">
+			<thead>
+				<tr><th>PDStudioOptions</th><th>Type</th><th>Description</th></tr>
+			</thead>
+			<tbody>
+				<tr><td><code>DocumentTabStyle</code></td><td><code>PDStudioDocumentTabStyle</code></td><td><code>Underline</code>, the default: the chosen tab has a line under it. <code>Filled</code>: the strip takes the toolbar's shade and the chosen tab the editor's colour, joined to the editor with no line beneath it and the line across its top instead. It adds the class <code>pd-studio-doc-tabs-filled</code> to the strip</td></tr>
+				<tr><td><code>ShowDocumentList</code></td><td><code>bool</code></td><td>A button at the strip's end, after its empty space, that lists every open tab with its icon, title, unsaved dot and lock, the chosen one marked. A click, or the arrow keys and Enter, chooses a tab, which is brought into view; Escape, Tab or a click elsewhere closes the list. It is styled as a <code>PDContextMenu</code> is (see <a href="#styling">Styling</a>). False by default</td></tr>
+				<tr><td><code>DocumentListToolTip</code></td><td><code>string</code></td><td>The button's tooltip and the list's label: "All open tabs"</td></tr>
+			</tbody>
+		</table>
+		<p>
+			A tab's maximum width, and the colour bar at its left, are CSS settings: see <a href="#styling">Styling</a>. A title
+			longer than the width allows ends in an ellipsis, and the tab's tooltip still holds the whole title.
+		</p>
+		<DocExample Title="Filled Tabs with a Colour Bar by Kind" AnchorId="filled-tabs" Code="@LookCode" Language="razor">
+			<DemoContent>
+				<div class="pd-studio-tabs-documentation-look">
+					<PDStudioDocumentTabs Documents="@_lookDocuments"
+										  ChosenKey="@LookChosenKey"
+										  Options="@LookOptions"
+										  Chosen="ChooseLookDocument"
+										  CloseRequested="CloseLookDocument"
+										  AddRequested="AddLookDocument" />
+					<div class="pd-studio-tabs-documentation-look-editor">@LookChosenTitle</div>
+				</div>
+			</DemoContent>
+			<Description>
+				<p>
+					The tabs here are on their own, at most 10rem wide; in a <code>PDStudio</code> the same options and
+					settings apply. Open the list with the button at the strip's right end.
+				</p>
+			</Description>
+		</DocExample>
 	</section>
 
 	<section id="runs">
@@ -114,6 +155,10 @@
 				Keys must be unique. A document whose key repeats an earlier one, or has none, is left out and a warning is
 				logged.
 			</li>
+			<li>
+				While the open tabs list shows, a clear backdrop covers the page behind it, so the click that closes the list
+				does nothing else. The list hangs inside the studio, so a studio less tall than the list shows only part of it.
+			</li>
 		</ul>
 	</section>
 
@@ -144,8 +189,23 @@
 				<tr><td><code>--pd-studio-doc-tab-lock-color</code></td><td><code>--pd-studio-muted-color</code>, as the folder hint</td></tr>
 				<tr><td><code>--pd-studio-doc-tab-lock-size</code></td><td>0.75rem, as the icon before the title</td></tr>
 				<tr><td><code>--pd-studio-doc-tab-lock-gap</code></td><td>0.375rem, as between the tab's other parts</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-filled-bg</code></td><td>Filled only, the strip: <code>--pd-studio-toolbar-bg</code>, else Bootstrap's <code>--bs-tertiary-bg</code></td></tr>
+				<tr><td><code>--pd-studio-doc-tab-active-bg</code></td><td>Filled only, the chosen tab: <code>--pd-studio-panel-bg</code>, else Bootstrap's <code>--bs-body-bg</code>. Set it to the editor's own colour where the editor's theme differs</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-filled-hover-bg</code></td><td>Filled only, another tab on hover: halfway between the two above</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-bar-color</code></td><td>The bar at a tab's left: none, so no bar. Read on the tab, so a class from <code>PDStudioDocument.CssClass</code> can set it</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-bar-width</code></td><td>3px</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-max-width</code></td><td>none; a longer title ends in an ellipsis, while the icon, lock, dot and &times; keep their size. A folder hint gives way first, so the title is cut only once the hint has gone</td></tr>
+				<tr><td><code>--pd-studio-doc-tab-list-max-height</code></td><td>20rem; a longer list scrolls</td></tr>
 			</tbody>
 		</table>
+		<p>
+			The open tabs list is styled by <code>PDContextMenu</code>'s own settings, with the same defaults in light and dark,
+			so a host that styles its menus styles the list too: <code>--pd-contextmenu-bg</code>, <code>-color</code>,
+			<code>-hover-bg</code>, <code>-border-color</code>, <code>-border-radius</code>, <code>-box-shadow</code> and
+			<code>-z-index</code>, and <code>-disabled-color</code> for its muted folder hints. Set them on the strip or any
+			ancestor, such as <code>--pd-contextmenu-border-radius: 0.5rem</code> and
+			<code>--pd-contextmenu-box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.45)</code> for rounded menus with a shadow.
+		</p>
 		<p>
 			The texts are on <code>PDStudioOptions</code>, such as <code>NewDocumentToolTip</code>,
 			<code>RunningElsewhereToolTip</code>, <code>StopRunningElsewhereToolTip</code> and <code>LastRunFailedToolTip</code>.

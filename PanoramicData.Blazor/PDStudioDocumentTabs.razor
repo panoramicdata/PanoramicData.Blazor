@@ -109,4 +109,72 @@
 		<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
 	</button>
 	<div class="pd-studio-doc-tabs-space" @ondblclick="AddAsync"></div>
+	@if (Options.ShowDocumentList)
+	{
+		@* Before its button, so the button stays the strip's last child; the backdrop takes the click that closes it *@
+		@if (IsListShown)
+		{
+			<div class="pd-studio-doc-tabs-list-backdrop"
+				 @onclick="CloseList"
+				 @oncontextmenu="CloseList"
+				 @oncontextmenu:preventDefault></div>
+			<div id="@_listId"
+				 class="pd-studio-doc-tabs-list-menu"
+				 role="listbox"
+				 aria-label="@Options.DocumentListToolTip"
+				 @onkeydown="OnListKeyDownAsync"
+				 @onkeydown:preventDefault>
+				@foreach (var document in _documents)
+				{
+					var key = document.Key;
+					<div @key="key"
+						 class="@ListEntryCssClass(document)"
+						 role="option"
+						 data-key="@key"
+						 aria-selected="@AriaSelected(document)"
+						 aria-current="@(IsChosen(document) ? "true" : null)"
+						 tabindex="@(key == ActiveListKey ? 0 : -1)"
+						 @ref="_listEntries[key]"
+						 @onclick="() => ChooseFromListAsync(key, false)">
+						@if (!string.IsNullOrWhiteSpace(document.IconCssClass))
+						{
+							<i class="pd-studio-doc-tab-icon @document.IconCssClass" aria-hidden="true"></i>
+						}
+						<span class="pd-studio-doc-tabs-list-title">@document.Title</span>
+						@if (FolderHintOf(document) is { } folder)
+						{
+							<span class="pd-studio-doc-tab-folder">@folder</span>
+						}
+						<span class="pd-studio-doc-tabs-list-marks">
+							@if (document.IsReadOnly)
+							{
+								<span class="pd-studio-doc-tab-lock">
+									<i class="pd-studio-doc-tab-lock-icon @Options.ReadOnlyDocumentIconCssClass"
+									   aria-hidden="true"></i><span class="pd-studio-doc-tab-lock-text">@ReadOnlyText</span>
+								</span>
+							}
+							@* Always there, as a tab's close slot is, so every lock lines up *@
+							<span class="pd-studio-doc-tabs-list-dot-slot">
+								@if (document.IsUnsaved)
+								{
+									<span class="pd-studio-doc-tab-unsaved-dot" aria-hidden="true"></span>
+								}
+							</span>
+						</span>
+					</div>
+				}
+			</div>
+		}
+		<button type="button"
+				class="pd-studio-doc-tabs-list"
+				title="@Options.DocumentListToolTip"
+				aria-label="@Options.DocumentListToolTip"
+				aria-haspopup="listbox"
+				aria-expanded="@(IsListShown ? "true" : "false")"
+				aria-controls="@(IsListShown ? _listId : null)"
+				@ref="ListButton"
+				@onclick="ToggleList">
+			<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
+		</button>
+	}
 </div>
