@@ -2,6 +2,77 @@ namespace PanoramicData.Blazor.Demo.Pages;
 
 public partial class PDStudioTabsDocumentation
 {
+	private int _lookUntitled = 1;
+
+	private List<PDStudioDocument> _lookDocuments =
+	[
+		new("main", "Main.rmscript") { IconCssClass = "fas fa-file-code", CssClass = "doc-kind-script" },
+		new("nightly", "Nightly.run.rmscript") { IconCssClass = "fas fa-play", CssClass = "doc-kind-run", IsUnsaved = true },
+		new("template", "CustomerQuarterlyServiceReviewTemplate.docx") { IconCssClass = "fas fa-file-word", CssClass = "doc-kind-word", IsReadOnly = true },
+		new("untitled-1", "Untitled 1") { IconCssClass = "fas fa-file-code", IsUntitled = true }
+	];
+
+	private PDStudioOptions LookOptions { get; } = new()
+	{
+		DocumentTabStyle = PDStudioDocumentTabStyle.Filled,
+		ShowDocumentList = true
+	};
+
+	private string? LookChosenKey { get; set; } = "main";
+
+	private string LookChosenTitle => _lookDocuments.Find(d => d.Key == LookChosenKey)?.Title ?? string.Empty;
+
+	private string LookCode { get; } = """
+		<PDStudio Options="@_options" Documents="@_documents" ... />
+
+		@code {
+		    private readonly PDStudioOptions _options = new()
+		    {
+		        DocumentTabStyle = PDStudioDocumentTabStyle.Filled,
+		        ShowDocumentList = true
+		    };
+
+		    // A class per kind of document colours its tab's bar
+		    private List<PDStudioDocument> _documents =
+		    [
+		        new("main", "Main.rmscript") { CssClass = "doc-kind-script" },
+		        new("nightly", "Nightly.run.rmscript") { CssClass = "doc-kind-run" }
+		    ];
+		}
+
+		/* In the page's stylesheet */
+		.my-studio {
+		    --pd-studio-doc-tab-max-width: 10rem;
+		}
+
+		.my-studio ::deep .doc-kind-script {
+		    --pd-studio-doc-tab-bar-color: var(--bs-indigo);
+		}
+
+		.my-studio ::deep .doc-kind-run {
+		    --pd-studio-doc-tab-bar-color: var(--bs-teal);
+		}
+		""";
+
+	private void ChooseLookDocument(string key) => LookChosenKey = key;
+
+	private void CloseLookDocument(string key)
+	{
+		var index = _lookDocuments.FindIndex(d => d.Key == key);
+		_lookDocuments = [.. _lookDocuments.Where(d => d.Key != key)];
+		if (key == LookChosenKey && _lookDocuments.Count > 0)
+		{
+			LookChosenKey = _lookDocuments[Math.Clamp(index - 1, 0, _lookDocuments.Count - 1)].Key;
+		}
+	}
+
+	private void AddLookDocument()
+	{
+		var key = $"untitled-{++_lookUntitled}";
+		_lookDocuments = [.. _lookDocuments, new(key, $"Untitled {_lookUntitled}") { IconCssClass = "fas fa-file-code", IsUntitled = true }];
+		LookChosenKey = key;
+	}
+
 	private string ExampleCode { get; } = """
 		<PDStudio StudioService="@StudioService"
 		          Documents="@_documents"

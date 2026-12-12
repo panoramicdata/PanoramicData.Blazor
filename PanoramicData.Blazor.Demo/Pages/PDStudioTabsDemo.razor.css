@@ -17,6 +17,43 @@
 	margin-bottom: 1rem;
 }
 
+.pd-studio-tabs-demo-look {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.75rem 1.5rem;
+	margin-bottom: 0.75rem;
+}
+
+/* The maximum tab width is a CSS setting, so the page sets it on the studio's container */
+.pd-studio-tabs-demo-max-width-10 {
+	--pd-studio-doc-tab-max-width: 10rem;
+}
+
+.pd-studio-tabs-demo-max-width-16 {
+	--pd-studio-doc-tab-max-width: 16rem;
+}
+
+/* PDContextMenu's settings, as Report Studio 2 sets them: they style the right-click tab menu and the open tabs list alike */
+.pd-studio-tabs-demo-rounded-menus {
+	--pd-contextmenu-border-color: color-mix(in srgb, currentColor 22%, transparent);
+	--pd-contextmenu-border-radius: 0.5rem;
+	--pd-contextmenu-box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.45);
+}
+
+/* Colour Tabs By Kind: the class each document is given sets its tab's bar colour */
+.pd-studio-tabs-demo-container ::deep .pd-studio-tabs-demo-kind-sql {
+	--pd-studio-doc-tab-bar-color: var(--bs-indigo, #6610f2);
+}
+
+.pd-studio-tabs-demo-container ::deep .pd-studio-tabs-demo-kind-ncalc {
+	--pd-studio-doc-tab-bar-color: var(--bs-orange, #fd7e14);
+}
+
+.pd-studio-tabs-demo-container ::deep .pd-studio-tabs-demo-kind-notes {
+	--pd-studio-doc-tab-bar-color: var(--bs-teal, #20c997);
+}
+
 .pd-studio-tabs-demo-notice {
 	margin-bottom: 0.75rem;
 	padding: 0.5rem 0.75rem;
