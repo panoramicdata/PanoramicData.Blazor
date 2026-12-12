@@ -120,7 +120,11 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 	}
 
 	/// <inheritdoc />
-	protected override void OnParametersSet() => _documents = PDStudioDocumentList.Usable(Documents, Logger);
+	protected override void OnParametersSet()
+	{
+		_documents = PDStudioDocumentList.Usable(Documents, Logger);
+		KeepListInStep();
+	}
 
 	/// <inheritdoc />
 	protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -144,6 +148,8 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 			_focusRename = false;
 			await RunOnModuleAsync("edit", "start renaming", _renameInput).ConfigureAwait(true);
 		}
+
+		await FocusListAsync().ConfigureAwait(true);
 	}
 
 	private async Task ObserveAsync()
@@ -324,7 +330,11 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 			document.IsUntitled ? "pd-studio-doc-tab-untitled" : null,
 			document.IsUnsaved ? "pd-studio-doc-tab-unsaved" : null,
 			document.CanClose ? null : "pd-studio-doc-tab-no-close"
-		}.Where(cssClass => cssClass is not null));
+		}.Where(cssClass => cssClass is not null).Concat(HostClassesOf(document)));
+
+	// Split on any white space, so a blank or padded class adds no empty name
+	private static string[] HostClassesOf(PDStudioDocument document)
+		=> document.CssClass?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) ?? [];
 
 	private string TabToolTip(PDStudioDocument document)
 		=> string.Join('\n', new[]
@@ -373,6 +383,8 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 	{
 		"pd-studio-doc-tabs",
 		IsOverflowing ? "pd-studio-doc-tabs-overflowing" : null,
+		Options.DocumentTabStyle == PDStudioDocumentTabStyle.Filled ? "pd-studio-doc-tabs-filled" : null,
+		Options.ShowDocumentList ? "pd-studio-doc-tabs-with-list" : null,
 		CssClass
 	}.Where(cssClass => !string.IsNullOrWhiteSpace(cssClass)));
 
