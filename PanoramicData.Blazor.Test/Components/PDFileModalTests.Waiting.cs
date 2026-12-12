@@ -65,7 +65,7 @@ public partial class PDFileModalTests
 		await OkButton(component).ClickAsync(new());
 		await ConfirmButton(component, "Yes").ClickAsync(new());
 
-		(await result).Should().Be("/readme.txt");
+		(await result.WaitAsync(Patience, Xunit.TestContext.Current.CancellationToken)).Should().Be("/readme.txt");
 	}
 
 	/// <summary>Verifies that waiting for a save returns an empty path when cancelled.</summary>

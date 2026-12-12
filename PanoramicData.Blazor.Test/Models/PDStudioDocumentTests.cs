@@ -19,6 +19,7 @@ public class PDStudioDocumentTests
 		document.InitialCode.Should().BeEmpty();
 		document.IsUntitled.Should().BeFalse();
 		document.IsUnsaved.Should().BeFalse();
+		document.IsReadOnly.Should().BeFalse();
 		document.Badge.Should().BeNull();
 		document.Folder.Should().BeNull();
 		document.IconCssClass.Should().BeNull();
