@@ -75,21 +75,38 @@ function positionPopup(id) {
 	const viewportWidth = document.documentElement.clientWidth;
 	const viewportHeight = document.documentElement.clientHeight;
 
-	capPopupHeight(popup, viewportHeight, marginTop);
-	const left = popupLeft(anchor, popup.offsetWidth, viewportWidth);
-	const top = popupTop(anchor, popup.offsetHeight, marginTop, viewportHeight);
+	// Sizes are worked out as drawn on screen, so an ancestor's scale transform is allowed for
+	const scale = drawnScale(popup);
+	capPopupHeight(popup, viewportHeight, marginTop, scale.y);
+	const gap = marginTop * scale.y;
+	const left = popupLeft(anchor, popup.offsetWidth * scale.x, viewportWidth);
+	const top = popupTop(
+		anchor,
+		popup.offsetHeight * scale.y,
+		gap,
+		viewportHeight,
+	);
 
 	popup.style.position = "fixed";
 	popup.style.left = `${left}px`;
 	popup.style.top = `${top}px`;
-	correctForContainingBlock(popup, left, top, marginTop);
+	correctForContainingBlock(popup, left, top, top + gap, scale);
+}
+
+// How much larger the popup is drawn than its layout size: 1 unless an ancestor scales it
+function drawnScale(popup) {
+	const rect = popup.getBoundingClientRect();
+	return {
+		x: popup.offsetWidth ? rect.width / popup.offsetWidth : 1,
+		y: popup.offsetHeight ? rect.height / popup.offsetHeight : 1,
+	};
 }
 
 // A popup taller than the viewport scrolls inside a capped height, as a fixed popup no longer extends the page
-function capPopupHeight(popup, viewportHeight, marginTop) {
+function capPopupHeight(popup, viewportHeight, marginTop, scaleY) {
 	const availableHeight = Math.max(
 		0,
-		viewportHeight - 2 * viewportMargin - marginTop,
+		(viewportHeight - 2 * viewportMargin) / scaleY - marginTop,
 	);
 	popup.style.maxHeight = "";
 	popup.style.overflowY = "";
@@ -129,15 +146,21 @@ function popupTop(anchor, height, marginTop, viewportHeight) {
 }
 
 // An ancestor with a transform, filter or containment makes position: fixed relative to that ancestor instead of
-// the viewport, so correct by however far the popup actually landed from where it was meant to go
-function correctForContainingBlock(popup, left, top, marginTop) {
+// the viewport, which can also scale it. Where it landed gives that ancestor's origin, so map the intended screen
+// position back into the ancestor's own coordinates
+function correctForContainingBlock(popup, left, top, borderTop, scale) {
 	const placed = popup.getBoundingClientRect();
-	const offsetX = placed.left - left;
-	const offsetY = placed.top - (top + marginTop);
-	if (Math.abs(offsetX) > 0.5 || Math.abs(offsetY) > 0.5) {
-		popup.style.left = `${left - offsetX}px`;
-		popup.style.top = `${top - offsetY}px`;
+	if (
+		Math.abs(placed.left - left) <= 0.5 &&
+		Math.abs(placed.top - borderTop) <= 0.5
+	) {
+		return;
 	}
+
+	const originX = placed.left - scale.x * left;
+	const originY = placed.top - scale.y * top;
+	popup.style.left = `${(left - originX) / scale.x}px`;
+	popup.style.top = `${(borderTop - originY) / scale.y}px`;
 }
 
 export function getElementBounds(element) {

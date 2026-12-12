@@ -105,6 +105,43 @@ test.describe("PDMixingDesk: popups inside a scrolling desk (#455)", () => {
 		});
 	}
 
+	for (const style of ["transform: translate(30px, 40px)", "transform: scale(0.8)", "filter: blur(0px)"]) {
+		test(`inside an ancestor with ${style} the popup still opens below the picker`, async ({ page }) => {
+			await openDesk(page);
+			const desk = page.locator(".demo-popup-desk");
+			// A style sheet rule, as Blazor may replace the desk's elements while the page becomes interactive
+			await page.addStyleTag({ content: `*:has(> .demo-popup-desk) { ${style}; transform-origin: 0 0; }` });
+			await desk.scrollIntoViewIfNeeded();
+			const picker = desk.locator(".pd-color-picker-container").first();
+			const popup = await openPicker(picker);
+
+			const box = (await popup.boundingBox())!;
+			const anchor = (await picker.boundingBox())!;
+			// The margin is drawn at the ancestor's scale, as everything else inside it is
+			const scale = anchor.height / (await picker.evaluate((element) => (element as HTMLElement).offsetHeight));
+			const gap = scale * await popup.evaluate((element) => parseFloat(getComputedStyle(element).marginTop));
+			expect(Math.abs(box.x - anchor.x)).toBeLessThan(1);
+			expect(Math.abs(box.y - (anchor.y + anchor.height + gap))).toBeLessThan(1);
+		});
+	}
+
+	test("a popup taller than the window keeps its own scroll position while it is scrolled", async ({ page }) => {
+		await page.setViewportSize({ width: 1200, height: 260 });
+		await openDesk(page);
+		const desk = page.locator(".demo-popup-desk");
+		await desk.scrollIntoViewIfNeeded();
+		const picker = desk.locator(".pd-color-picker-container").first();
+		const popup = await openPicker(picker);
+		await expect(popup).toHaveCSS("overflow-y", "auto");
+
+		const box = (await popup.boundingBox())!;
+		await page.mouse.move(box.x + (box.width / 2), box.y + (box.height / 2));
+		await page.mouse.wheel(0, 120);
+		await page.waitForTimeout(500);
+		const scrollTop = await popup.evaluate((element) => element.scrollTop);
+		expect(scrollTop).toBeGreaterThan(0);
+	});
+
 	test("an open popup follows its picker as the desk scrolls", async ({ page }) => {
 		await openDesk(page);
 		const desk = page.locator(".demo-popup-desk");
