@@ -32,6 +32,9 @@ public partial class PDStudioTabsDemo
 	private int _untitledCount;
 	private string _notes = "Notes are written in the host's own editor, shown through EditorContent.\nChange them and this tab shows the unsaved dot.";
 	private string? _tabMenuKey;
+	private DemoColourTabsBy _colourTabsBy;
+	private DemoMaxTabWidth _maxTabWidth;
+	private bool _roundedMenus;
 
 	[Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
 
@@ -83,11 +86,24 @@ public partial class PDStudioTabsDemo
 		}
 	}
 
-	private DemoColourTabsBy ColourTabsBy { get; set; }
+	// @bind targets, over fields so the analysers see them set
+	private DemoColourTabsBy ColourTabsBy
+	{
+		get => _colourTabsBy;
+		set => _colourTabsBy = value;
+	}
 
-	private DemoMaxTabWidth MaxTabWidth { get; set; }
+	private DemoMaxTabWidth MaxTabWidth
+	{
+		get => _maxTabWidth;
+		set => _maxTabWidth = value;
+	}
 
-	private bool RoundedMenus { get; set; }
+	private bool RoundedMenus
+	{
+		get => _roundedMenus;
+		set => _roundedMenus = value;
+	}
 
 	// PDContextMenu's settings, set once around the studio and the page's own tab menu, style that menu and the open tabs list
 	private string MenusCssClass => RoundedMenus ? "pd-studio-tabs-demo-menus pd-studio-tabs-demo-rounded-menus" : "pd-studio-tabs-demo-menus";
