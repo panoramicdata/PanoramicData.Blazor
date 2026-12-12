@@ -3,7 +3,7 @@
 
 <h1>PDStudio Tabs</h1>
 
-<DemoSourceView SourceFiles="Pages/PDStudioTabsDemo.razor, Pages/PDStudioTabsDemo.razor.cs, Services/DemoStudioService.cs">
+<DemoSourceView SourceFiles="Pages/PDStudioTabsDemo.razor, Pages/PDStudioTabsDemo.razor.cs, Pages/PDStudioTabsDemo.razor.css, Services/DemoStudioService.cs">
 	<DocumentationContent>
 		<PDStudioTabsDocumentation />
 	</DocumentationContent>
@@ -21,43 +21,84 @@
 			<li>Type in a tab, then close it: the page asks first. Right-click a tab for Close, Close Others and Close All.</li>
 			<li>Close every tab: the page opens an <em>Untitled</em> one, which has no &times; until you type in it, as the page keeps at least one tab.</li>
 			<li>Double-click an <em>Untitled</em> tab's title to rename it, drag tabs to reorder them, and add tabs until they overflow. At ten tabs + is greyed, with the reason as its tooltip.</li>
+			<li>Choose <strong>Filled</strong> for the tab style: the strip takes the toolbar's shade and the chosen tab joins the editor, with its line across the top.</li>
+			<li>Colour the tabs <strong>By Kind</strong>: each kind of document, queries, NCalc and notes, has a bar of its own colour at its tab's left.</li>
+			<li>Choose a maximum tab width: the long-named query, read-only and unsaved, ends in an ellipsis while its icon, lock and dot keep their size; its tooltip has the whole name.</li>
+			<li>Tick <strong>Show Document List</strong> for a button at the strip's end that lists every tab: click one, or move with the arrow keys and press Enter. Escape or a click elsewhere closes the list.</li>
+			<li>The list takes PDContextMenu's own settings. Tick <strong>Rounded Menus with a Shadow</strong> to set them once on the page: the right-click tab menu and the list change together.</li>
 		</ul>
+
+		<div class="pd-studio-tabs-demo-look">
+			<div>
+				<label class="form-label mb-1" for="tabsDemoStyle">Tab Style (DocumentTabStyle)</label>
+				<select id="tabsDemoStyle" class="form-select form-select-sm" @bind="StudioOptions.DocumentTabStyle">
+					<option value="@PDStudioDocumentTabStyle.Underline">Underline</option>
+					<option value="@PDStudioDocumentTabStyle.Filled">Filled</option>
+				</select>
+			</div>
+			<div>
+				<label class="form-label mb-1" for="tabsDemoColour">Colour Tabs By (PDStudioDocument.CssClass)</label>
+				<select id="tabsDemoColour" class="form-select form-select-sm" @bind="ColourTabsBy">
+					<option value="@DemoColourTabsBy.None">None</option>
+					<option value="@DemoColourTabsBy.Kind">By Kind</option>
+				</select>
+			</div>
+			<div>
+				<label class="form-label mb-1" for="tabsDemoWidth">Maximum Tab Width (--pd-studio-doc-tab-max-width)</label>
+				<select id="tabsDemoWidth" class="form-select form-select-sm" @bind="MaxTabWidth">
+					<option value="@DemoMaxTabWidth.None">None</option>
+					<option value="@DemoMaxTabWidth.Narrow">10rem</option>
+					<option value="@DemoMaxTabWidth.Wide">16rem</option>
+				</select>
+			</div>
+			<div class="form-check">
+				<input id="tabsDemoList" class="form-check-input" type="checkbox" @bind="StudioOptions.ShowDocumentList" />
+				<label class="form-check-label" for="tabsDemoList">Show Document List (ShowDocumentList)</label>
+			</div>
+			<div class="form-check">
+				<input id="tabsDemoMenus" class="form-check-input" type="checkbox" @bind="RoundedMenus" />
+				<label class="form-check-label" for="tabsDemoMenus">Rounded Menus with a Shadow (--pd-contextmenu-*)</label>
+			</div>
+		</div>
 
 		@if (AddRefusal is { } notice)
 		{
 			<div class="pd-studio-tabs-demo-notice" role="status">@notice</div>
 		}
 
-		<div class="pd-studio-tabs-demo-container">
-			<PDStudio StudioService="@StudioService"
-					  Options="@StudioOptions"
-					  Documents="@StudioDocuments"
-					  @bind-ChosenDocumentKey="ChosenKey"
-					  @bind-ChosenDocumentKey:after="OnChosenKeyChanged"
-					  DocumentAddRequested="AddDocument"
-					  DocumentAddRefusal="@AddRefusal"
-					  DocumentCloseRequested="CloseDocumentAsync"
-					  DocumentRenamed="RenameDocument"
-					  DocumentMoved="MoveDocument"
-					  DocumentContextMenu="ShowTabMenuAsync"
-					  DocumentCodeChanged="OnDocumentCodeChanged"
-					  EditorContent="@NotesEditor"
-					  EditorContentCode="@(() => Notes)"
-					  RegisterLanguages="RegisterLanguages">
-				<ToolbarStartContent>
-					<PDToolbarButton Key="save"
-									 ItemCssClass="ms-1"
-									 Text="Save"
-									 IconCssClass="fas fa-save"
-									 Size="@StudioOptions.ButtonSize"
-									 ToolTip="Save the chosen tab (the demo keeps it in memory)"
-									 IsEnabled="@ChosenCanBeSaved"
-									 Click="SaveChosen" />
-				</ToolbarStartContent>
-			</PDStudio>
-		</div>
+		@* PDContextMenu's settings set here style the tab menu and the open tabs list alike *@
+		<div class="@MenusCssClass">
+			<div class="@ContainerCssClass">
+				<PDStudio StudioService="@StudioService"
+						  Options="@StudioOptions"
+						  Documents="@StudioDocuments"
+						  @bind-ChosenDocumentKey="ChosenKey"
+						  @bind-ChosenDocumentKey:after="OnChosenKeyChanged"
+						  DocumentAddRequested="AddDocument"
+						  DocumentAddRefusal="@AddRefusal"
+						  DocumentCloseRequested="CloseDocumentAsync"
+						  DocumentRenamed="RenameDocument"
+						  DocumentMoved="MoveDocument"
+						  DocumentContextMenu="ShowTabMenuAsync"
+						  DocumentCodeChanged="OnDocumentCodeChanged"
+						  EditorContent="@NotesEditor"
+						  EditorContentCode="@(() => Notes)"
+						  RegisterLanguages="RegisterLanguages">
+					<ToolbarStartContent>
+						<PDToolbarButton Key="save"
+										 ItemCssClass="ms-1"
+										 Text="Save"
+										 IconCssClass="fas fa-save"
+										 Size="@StudioOptions.ButtonSize"
+										 ToolTip="Save the chosen tab (the demo keeps it in memory)"
+										 IsEnabled="@ChosenCanBeSaved"
+										 Click="SaveChosen" />
+					</ToolbarStartContent>
+				</PDStudio>
+			</div>
 
-		<PDContextMenu @ref="TabMenu" Items="@_tabMenuItems" ItemClick="OnTabMenuClickAsync" />
+			<PDContextMenu @ref="TabMenu" Items="@_tabMenuItems" ItemClick="OnTabMenuClickAsync" />
+		</div>
 		<PDConfirm @ref="CloseConfirm" Title="Unsaved Changes" YesText="Close" NoText="Cancel" />
 
 		<h2 class="pd-studio-tabs-demo-heading">Recent Events</h2>

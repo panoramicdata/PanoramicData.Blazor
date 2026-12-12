@@ -231,6 +231,20 @@ public class PDStudioOptions
 	/// <summary>Gets or sets what an untitled document's title says it can do.</summary>
 	public string RenameDocumentToolTip { get; set; } = "Double-click to rename";
 
+	/// <summary>
+	/// Gets or sets how the document tabs look: Underline, the default, or Filled, where the strip is shaded and the chosen
+	/// tab takes the editor's colour. Each look's colours are CSS settings on the strip.
+	/// </summary>
+	public PDStudioDocumentTabStyle DocumentTabStyle { get; set; } = PDStudioDocumentTabStyle.Underline;
+
+	/// <summary>
+	/// Gets or sets whether a button at the document strip's end lists every open tab, to choose one from; off by default.
+	/// </summary>
+	public bool ShowDocumentList { get; set; }
+
+	/// <summary>Gets or sets the tooltip of the button that lists every open tab, and the list's label.</summary>
+	public string DocumentListToolTip { get; set; } = "All open tabs";
+
 	/// <summary>Gets or sets the icon of the lock after a read-only document's title.</summary>
 	public string ReadOnlyDocumentIconCssClass { get; set; } = "fas fa-lock";
 

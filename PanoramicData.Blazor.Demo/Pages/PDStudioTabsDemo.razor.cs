@@ -32,6 +32,9 @@ public partial class PDStudioTabsDemo
 	private int _untitledCount;
 	private string _notes = "Notes are written in the host's own editor, shown through EditorContent.\nChange them and this tab shows the unsaved dot.";
 	private string? _tabMenuKey;
+	private DemoColourTabsBy _colourTabsBy;
+	private DemoMaxTabWidth _maxTabWidth;
+	private bool _roundedMenus;
 
 	[Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
 
@@ -75,7 +78,51 @@ public partial class PDStudioTabsDemo
 
 	// The page keeps at least one tab, so closing a lone Untitled tab with nothing typed in it would do nothing useful
 	private IReadOnlyList<PDStudioDocument> StudioDocuments
-		=> _documents is [{ IsUntitled: true, IsUnsaved: false } only] ? [only with { CanClose = false }] : _documents;
+	{
+		get
+		{
+			IReadOnlyList<PDStudioDocument> documents = _documents is [{ IsUntitled: true, IsUnsaved: false } only] ? [only with { CanClose = false }] : _documents;
+			return ColourTabsBy == DemoColourTabsBy.Kind ? [.. documents.Select(d => d with { CssClass = KindCssClassOf(d) })] : documents;
+		}
+	}
+
+	// @bind targets, over fields so the analysers see them set
+	private DemoColourTabsBy ColourTabsBy
+	{
+		get => _colourTabsBy;
+		set => _colourTabsBy = value;
+	}
+
+	private DemoMaxTabWidth MaxTabWidth
+	{
+		get => _maxTabWidth;
+		set => _maxTabWidth = value;
+	}
+
+	private bool RoundedMenus
+	{
+		get => _roundedMenus;
+		set => _roundedMenus = value;
+	}
+
+	// PDContextMenu's settings, set once around the studio and the page's own tab menu, style that menu and the open tabs list
+	private string MenusCssClass => RoundedMenus ? "pd-studio-tabs-demo-menus pd-studio-tabs-demo-rounded-menus" : "pd-studio-tabs-demo-menus";
+
+	// The maximum tab width is a CSS setting, so the page sets it through a class on the studio's container
+	private string ContainerCssClass => MaxTabWidth switch
+	{
+		DemoMaxTabWidth.Narrow => "pd-studio-tabs-demo-container pd-studio-tabs-demo-max-width-10",
+		DemoMaxTabWidth.Wide => "pd-studio-tabs-demo-container pd-studio-tabs-demo-max-width-16",
+		_ => "pd-studio-tabs-demo-container"
+	};
+
+	// Each kind's class sets its bar's colour in the page's own stylesheet
+	private static string KindCssClassOf(PDStudioDocument document) => document.Language switch
+	{
+		"sql" => "pd-studio-tabs-demo-kind-sql",
+		"ncalc" => "pd-studio-tabs-demo-kind-ncalc",
+		_ => "pd-studio-tabs-demo-kind-notes"
+	};
 
 	// The host's own limit, given to the studio so + is greyed with the reason while it holds
 	private string? AddRefusal
@@ -98,6 +145,7 @@ public partial class PDStudioTabsDemo
 			SqlDocument("settings-tickets", "Settings.sql", "Ticket Summary", "-- The same name as the next tab, so each shows its folder\nSELECT Name, SUM(Total) AS Total\nFROM Tickets\nGROUP BY Name"),
 			SqlDocument("settings-devices", "Settings.sql", "Device Summary", "-- Read-only, so its tab shows a lock and Save stays greyed\nSELECT * FROM Devices") with { IsReadOnly = true },
 			SqlDocument("long", "Long Query.sql", null, _longQuery),
+			SqlDocument("long-name", "QuarterlyServiceDeskTicketVolumesByCustomerPriorityAndBreach.sql", "Reports", "-- A long name with no spaces, read-only and unsaved: at a maximum tab width it ends in an ellipsis\nSELECT Customer, Priority, COUNT(*) AS Tickets\nFROM Tickets\nGROUP BY Customer, Priority") with { IsReadOnly = true, IsUnsaved = true },
 			new("broken", "Broken.ncalc") { ToolTip = "Runs and fails, so its tab shows a red dot", IconCssClass = "fas fa-calculator", Language = "ncalc", InitialCode = "1 +" },
 			new("notes", "Notes") { ToolTip = "Edited in the host's own editor", IconCssClass = "fas fa-sticky-note", Language = "plaintext", UsesCodeEditor = false }
 		];
@@ -287,6 +335,19 @@ public partial class PDStudioTabsDemo
 		{
 			await TabMenu.ShowAsync(args.ClientX, args.ClientY);
 		}
+	}
+
+	private enum DemoColourTabsBy
+	{
+		None,
+		Kind
+	}
+
+	private enum DemoMaxTabWidth
+	{
+		None,
+		Narrow,
+		Wide
 	}
 
 	private Task OnTabMenuClickAsync(MenuItem item)
