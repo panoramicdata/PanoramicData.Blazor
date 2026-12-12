@@ -2,7 +2,6 @@
 @inherits PDAudioControl
 
 @code {
-	private int ControlWidth => 60;
 	private double CenterX => ControlWidth / 2.0;
 	private double TrackWidth => ControlWidth * 0.4; // 40% of total width
 	private double TrackX => (ControlWidth - TrackWidth) / 2.0;
@@ -18,12 +17,12 @@
 		<rect x="0" y="0" width="@ControlWidth" height="@Height" fill="#222" />
 		<!-- Fader track (centered, narrower) -->
 		<rect x="@TrackX" y="0" width="@TrackWidth" height="@Height" fill="#555" />
-		<line x1="@CenterX" y1="0" x2="@CenterX" y2="@Height" stroke="#fff" stroke-width="1" />
+		<line x1="@CenterX" y1="0" x2="@CenterX" y2="@Height" stroke="@CenterLineStroke" stroke-width="1" style="@CenterLineStyle" />
 
 		<!-- Markings (lines first, then text so text appears on top) -->
 		@foreach (var mark in Markings)
 		{
-			<line x1="0" y1="@mark.Y" x2="@ControlWidth" y2="@mark.Y" stroke="#aaa" stroke-width="1" />
+			<line x1="0" y1="@mark.Y" x2="@ControlWidth" y2="@mark.Y" stroke="@MarkingStroke" stroke-width="1" style="@MarkingStyle" />
 		}
 
 		<!-- Text labels rendered after lines so they appear on top -->
