@@ -208,9 +208,11 @@ public class PDStudioOptions
 	public string? MessagesFilterCssClass { get; set; }
 
 	/// <summary>
-	/// Gets or sets whether the Messages tab's count shows only problems: none while no message is a warning or an error,
-	/// "1 warning" or "N warnings" while there are warnings and no errors, and "1 error" or "N errors" once there are
-	/// errors; off, the default, it counts every message.
+	/// Gets or sets whether the Messages tab's count shows only the latest run's problems, those written since it started:
+	/// none while none is a warning or an error, "1 warning" or "N warnings" while there are warnings and no errors, and
+	/// "1 error" or "N errors" once there are errors. A clean run after a failed one takes the count away, as the result
+	/// dot turns green, while the lines stay until Clear; before any run, and after Clear, every line counts. Off, the
+	/// default, it counts every message.
 	/// </summary>
 	public bool MessagesBadgeCountsProblemsOnly { get; set; }
 
@@ -218,13 +220,21 @@ public class PDStudioOptions
 	/// Gets or sets the Messages tab count's tooltip, with <see cref="MessagesBadgeCountsProblemsOnly"/>: a format given what
 	/// it counts, such as "1 error and 2 warnings".
 	/// </summary>
-	public string MessagesProblemsToolTip { get; set; } = "Warnings and errors, kept until Clear: {0}";
+	public string MessagesProblemsToolTip { get; set; } = "Warnings and errors since the last run started: {0}";
 
 	/// <summary>Gets or sets the text shown in the results before anything has run.</summary>
 	public string ResultsPlaceholderText { get; set; } = "Execute code to see results here";
 
 	/// <summary>Gets or sets how many messages are kept; the oldest are dropped first.</summary>
 	public int MaxMessages { get; set; } = 1000;
+
+	/// <summary>
+	/// Gets or sets the highest level at which a Messages line is written to the server log, where the studio writes each
+	/// one as well: a line above it is written at this level instead, such as a run's error line at Information where
+	/// errors in the log raise alerts. The Messages tab, its level filter and its count still take each line's own level,
+	/// and the studio's own failures keep theirs. Null, the default, writes each line at its own level.
+	/// </summary>
+	public LogLevel? MessagesServerLogMaxLevel { get; set; }
 
 	/// <summary>Gets or sets the document strip's + button's tooltip.</summary>
 	public string NewDocumentToolTip { get; set; } = "New Tab";

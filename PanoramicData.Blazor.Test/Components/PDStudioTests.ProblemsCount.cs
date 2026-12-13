@@ -6,12 +6,13 @@ using PanoramicData.Blazor.Models;
 namespace PanoramicData.Blazor.Test.Components;
 
 /// <summary>
-/// MessagesBadgeCountsProblemsOnly: the Messages tab's count shows only problems, nothing while there are no warnings or
-/// errors, the warnings while there are no errors, and the errors once there are any, with a tooltip saying what it counts.
+/// MessagesBadgeCountsProblemsOnly: the Messages tab's count shows only the latest run's problems, nothing while there are no
+/// warnings or errors, the warnings while there are no errors, and the errors once there are any, with a tooltip saying
+/// what it counts.
 /// </summary>
 public partial class PDStudioTests
 {
-	private const string ProblemsToolTip = "Warnings and errors, kept until Clear: ";
+	private const string ProblemsToolTip = "Warnings and errors since the last run started: ";
 
 	private static AngleSharp.Dom.IElement? MessagesCountOf(IRenderedComponent<PDStudio> studio)
 		=> studio.FindAll(".pd-studio-tab")[1].QuerySelector(".pd-studio-tab-badge");
@@ -127,5 +128,100 @@ public partial class PDStudioTests
 		await RunAsync(studio, "RUN");
 
 		studio.WaitForAssertion(() => MessagesCountOf(studio)!.TextContent.Should().Be("1 error"));
+	}
+
+	/// <summary>The count is the latest run's: a clean run after a failed one takes it away, as the result dot turns green,
+	/// while the failed run's lines stay until Clear.</summary>
+	[Fact]
+	public async Task CountingProblems_ACleanRunAfterAFailedOne_TakesTheCountAway()
+	{
+		var studio = RenderCountingProblems();
+		_service.Failure = new InvalidOperationException("boom");
+		await RunAsync(studio, "1 +");
+		studio.WaitForAssertion(() => MessagesCountOf(studio)!.TextContent.Should().Be("1 error"));
+
+		_service.Failure = null;
+		await RunAsync(studio, "1 + 1");
+
+		studio.WaitForAssertion(() => LogMessages(studio).Should().Equal("Error executing code: boom", CompletedLine));
+		MessagesCountOf(studio).Should().BeNull();
+	}
+
+	/// <summary>A run's count starts where the run starts: problems written before it are not its.</summary>
+	[Fact]
+	public async Task CountingProblems_ProblemsBeforeARun_AreNotCountedWithIt()
+	{
+		var studio = RenderCountingProblems();
+		await LogAsync(studio, LogLevel.Warning, "No LIMIT given");
+		MessagesCountOf(studio)!.TextContent.Should().Be("1 warning");
+
+		await RunAsync(studio, "1 + 1");
+
+		studio.WaitForAssertion(() => studio.Instance.Messages.Should().HaveCount(2));
+		MessagesCountOf(studio).Should().BeNull();
+	}
+
+	/// <summary>Problems written outside a run, after one has ended, count with it until the next run starts.</summary>
+	[Fact]
+	public async Task CountingProblems_ProblemsAfterARun_CountWithIt()
+	{
+		var studio = RenderCountingProblems();
+		await RunAsync(studio, "1 + 1");
+		studio.WaitForAssertion(() => studio.Instance.Messages.Should().ContainSingle());
+
+		await LogAsync(studio, LogLevel.Error, "Connection lost");
+
+		MessagesCountOf(studio)!.TextContent.Should().Be("1 error");
+		MessagesCountOf(studio)!.GetAttribute("title").Should().Be(ProblemsToolTip + "1 error");
+	}
+
+	/// <summary>After Clear, problems written since are counted afresh, before any other run.</summary>
+	[Fact]
+	public async Task CountingProblems_AfterClear_CountsTheProblemsWrittenSince()
+	{
+		var studio = RenderCountingProblems();
+		await LogAsync(studio, LogLevel.Information, "Connected");
+		await LogAsync(studio, LogLevel.Information, "Ready");
+		await RunAsync(studio, "1 + 1");
+		studio.WaitForAssertion(() => studio.Instance.Messages.Should().HaveCount(3));
+
+		studio.Find(".pd-studio-messages-clear").Click();
+		await LogAsync(studio, LogLevel.Error, "Connection lost");
+
+		MessagesCountOf(studio)!.TextContent.Should().Be("1 error");
+	}
+
+	/// <summary>Dropping the oldest messages past MaxMessages leaves the count on the latest run's own lines.</summary>
+	[Fact]
+	public async Task CountingProblems_DroppingTheOldestMessages_KeepsTheRunsCount()
+	{
+		var studio = RenderStudio(new PDStudioOptions { MessagesBadgeCountsProblemsOnly = true, MaxMessages = 2 });
+		await LogAsync(studio, LogLevel.Information, "Connected");
+		_service.Failure = new InvalidOperationException("boom");
+		await RunAsync(studio, "1 +");
+		studio.WaitForAssertion(() => MessagesCountOf(studio)!.TextContent.Should().Be("1 error"));
+
+		await LogAsync(studio, LogLevel.Information, "Retrying");
+
+		LogMessages(studio).Should().Equal("Error executing code: boom", "Retrying");
+		MessagesCountOf(studio)!.TextContent.Should().Be("1 error");
+	}
+
+	/// <summary>With the option off the count is every message, red once any is an error, whichever run wrote it.</summary>
+	[Fact]
+	public async Task WithTheOptionOff_TheCount_KeepsEveryRunsMessages()
+	{
+		var studio = RenderStudio();
+		_service.Failure = new InvalidOperationException("boom");
+		await RunAsync(studio, "1 +");
+		studio.WaitForAssertion(() => studio.Instance.Messages.Should().ContainSingle());
+
+		_service.Failure = null;
+		await RunAsync(studio, "1 + 1");
+
+		studio.WaitForAssertion(() => studio.Instance.Messages.Should().HaveCount(2));
+		var count = MessagesCountOf(studio)!;
+		count.TextContent.Should().Be("1 error");
+		count.GetAttribute("class").Should().Be("pd-studio-tab-badge pd-studio-tab-badge-error");
 	}
 }

@@ -15,6 +15,35 @@ internal sealed class PDStudioDocumentOutput
 	/// <summary>Gets the messages, oldest first.</summary>
 	internal List<PDStudioMessage> Messages { get; } = [];
 
+	// Where the latest run's messages start in Messages; 0 before any run, and after Clear
+	private int _runMessagesStart;
+
+	/// <summary>Gets the messages written since the latest run started, those outside a run after it included; before any
+	/// run, every message.</summary>
+	internal IEnumerable<PDStudioMessage> LatestRunMessages => Messages.Skip(_runMessagesStart);
+
+	/// <summary>Marks where a run's messages start.</summary>
+	internal void StartRunMessages() => _runMessagesStart = Messages.Count;
+
+	/// <summary>Adds a message, dropping the oldest first to keep at most <paramref name="maxMessages"/>.</summary>
+	internal void AddMessage(PDStudioMessage message, int maxMessages)
+	{
+		while (Messages.Count >= Math.Max(1, maxMessages))
+		{
+			Messages.RemoveAt(0);
+			_runMessagesStart = Math.Max(0, _runMessagesStart - 1);
+		}
+
+		Messages.Add(message);
+	}
+
+	/// <summary>Removes every message.</summary>
+	internal void ClearMessages()
+	{
+		Messages.Clear();
+		_runMessagesStart = 0;
+	}
+
 	/// <summary>Gets or sets the status bar's text.</summary>
 	internal string ExecutionStatus { get; set; } = StudioExecutionStatus.Ready.ToDisplayString();
 
