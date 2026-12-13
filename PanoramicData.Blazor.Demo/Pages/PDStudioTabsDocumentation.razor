@@ -139,8 +139,8 @@
 			output goes with it.
 		</p>
 		<p>
-			Three opt-in additions tell more about a run. Each is off by default, so a studio that sets none of them behaves as
-			it always has.
+			Four opt-in additions tell more about a run, or keep its messages out of the way. Each is off by default, so a
+			studio that sets none of them behaves as it always has.
 		</p>
 		<table class="table table-sm doc-props-table">
 			<thead>
@@ -151,8 +151,9 @@
 				<tr><td><code>PDStudioOptions.HiddenRunningDocumentToolTip</code></td><td><code>string</code></td><td>The arrow's tooltip then: a format given the arrow's own tooltip and the running document's title, "{0}. Running: {1}", such as "Later tabs. Running: Weekly.rmscript"</td></tr>
 				<tr><td><code>PDStudioOptions.RunningDocumentText</code></td><td><code>string</code></td><td>The running entry's tooltip, and what a screen reader reads after its title: "Running"</td></tr>
 				<tr><td><code>PDStudio.RunOutcome</code></td><td><code>Func&lt;PDStudioRunOutcome?&gt;?</code></td><td>Asked once a run's service returns, with HTML or a result set. The outcome's <code>Text</code> ends the run's messages in place of the studio's green "Code execution completed successfully", or its row count, at the level its <code>Kind</code> gives; a blank <code>Text</code> writes no line, so the host can write its own. Null, the default, or a null outcome keeps the studio's own line. A run that fails or is cancelled is not asked about, and a <code>RunOutcome</code> that throws is logged and leaves the studio's line. It sets only the line: the result dot keeps its own rule, so a host that wants the dot to agree gives each document its own <code>Badge</code></td></tr>
-				<tr><td><code>PDStudioOptions.MessagesBadgeCountsProblemsOnly</code></td><td><code>bool</code></td><td>The Messages tab's count shows only problems: none while no message is a warning or an error, "1 warning" or "N warnings" in the warning colour while there are warnings and no errors, and "1 error" or "N errors" in red once there are errors, critical ones included. Off, it counts every message, red once any is an error. False by default</td></tr>
-				<tr><td><code>PDStudioOptions.MessagesProblemsToolTip</code></td><td><code>string</code></td><td>That count's tooltip: a format given what it counts, "Warnings and errors, kept until Clear: {0}", such as "Warnings and errors, kept until Clear: 1 error and 2 warnings"</td></tr>
+				<tr><td><code>PDStudioOptions.MessagesBadgeCountsProblemsOnly</code></td><td><code>bool</code></td><td>The Messages tab's count shows only the latest run's problems, those written since it started: none while none is a warning or an error, "1 warning" or "N warnings" in the warning colour while there are warnings and no errors, and "1 error" or "N errors" in red once there are errors, critical ones included. A clean run after a failed one takes the count away, as its result dot turns green, while the failed run's lines stay until Clear. Lines written outside a run, after one has ended, count with it until the next starts; before any run, and after Clear, every line counts. Off, it counts every message, red once any is an error. False by default</td></tr>
+				<tr><td><code>PDStudioOptions.MessagesProblemsToolTip</code></td><td><code>string</code></td><td>That count's tooltip: a format given what it counts, "Warnings and errors since the last run started: {0}", such as "Warnings and errors since the last run started: 1 error and 2 warnings"</td></tr>
+				<tr><td><code>PDStudioOptions.MessagesServerLogMaxLevel</code></td><td><code>LogLevel?</code></td><td>PDStudio writes each Messages line to the server log as well, through <code>ILogger&lt;PDStudio&gt;</code>, at the line's own level. Set this and a line above it is written at this level instead, such as <code>LogLevel.Information</code> so that a run's error line, a mistake in a user's own script, does not raise an alert where errors in the log do. The Messages tab, its level filter and its count still take each line's own level, and PDStudio's own failures, such as a host handler that throws, keep their levels. A line at <code>None</code> stays out of the log. Null by default, each line at its own level</td></tr>
 			</tbody>
 		</table>
 		<p>
@@ -160,7 +161,8 @@
 			(<code>Success</code> writes a success line, <code>Warning</code> a warning, <code>Error</code> an error, and
 			<code>Info</code> or <code>Neutral</code> plain information), and <code>Text</code>, the line itself. With
 			<code>MessagesBadgeCountsProblemsOnly</code> on, an <code>Error</code> or <code>Warning</code> outcome is counted, so a
-			run that ended with errors never leaves the tab looking clean. A service that raises its own <code>Completed</code>
+			run that ended with errors never leaves the tab looking clean, and with <code>MessagesServerLogMaxLevel</code> at
+			<code>Information</code> that error line is still red on the tab but written to the server log as information. A service that raises its own <code>Completed</code>
 			event still gets that event's line, so a host using <code>RunOutcome</code> need not raise it.
 		</p>
 		<DocExample Title="A Run that Ends on Its Real Result" AnchorId="run-outcome" Code="@RunOutcomeCode" Language="razor">

@@ -41,6 +41,11 @@
 	height: 250px;
 }
 
+/* A box the keyboard can reach, to open the menu with the Menu key or Shift+F10 */
+.demo-keyboard-area {
+	height: 150px;
+}
+
 /* The menu's light colours, which are its defaults: in a dark page the library's dark ones would apply */
 .demo-look-light {
 	--pd-contextmenu-bg: #fff;
