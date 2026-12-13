@@ -446,7 +446,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 			RunOutput.ResultSet = resultSet;
 			RunOutput.ExecutionStatus = StudioExecutionStatus.Complete.ToDisplayString();
 			await NotifyCodeExecutedAsync(code);
-			LogSuccess(resultSet.DurationText is { } duration
+			LogRunEnded(resultSet.DurationText is { } duration
 				? $"{resultSet.RowCountText} returned in {duration}"
 				: $"{resultSet.RowCountText} returned");
 			return;
@@ -462,7 +462,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		await ShowResultsAsync(result);
 		await NotifyCodeExecutedAsync(code);
 
-		LogSuccess("Code execution completed successfully");
+		LogRunEnded("Code execution completed successfully");
 	}
 
 	private async Task NotifyCodeExecutedAsync(string code)

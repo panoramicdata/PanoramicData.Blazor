@@ -20,6 +20,12 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 	public bool IsExecuting { get; private set; }
 	public StudioExecutionStatus CurrentStatus { get; private set; } = StudioExecutionStatus.Ready;
 
+	/// <summary>
+	/// Gets how the run that has just returned ended, for PDStudio's RunOutcome: a run that failed ends on its own error line,
+	/// and a query for every column on a warning; null leaves the studio's own line.
+	/// </summary>
+	public PDStudioRunOutcome? LastRunOutcome { get; private set; }
+
 	public IEnumerable<string> GetSupportedLanguages()
 		=> ["ncalc", "html", "sql", "mssql", "javascript", "json", "plaintext"];
 
@@ -95,6 +101,7 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 	private void BeginExecution(int timeoutSeconds, bool isNCalc)
 	{
 		IsExecuting = true;
+		LastRunOutcome = null;
 		_currentTimeoutSeconds = timeoutSeconds > 0 ? timeoutSeconds : _defaultTimeoutSeconds;
 		CurrentStatus = isNCalc ? StudioExecutionStatus.StartingNCalc : StudioExecutionStatus.Starting;
 
@@ -117,8 +124,12 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 		logger.LogInformation("Code execution was cancelled by user");
 	}
 
+	// The error event has already written why, so the run ends on that line
+	private void EndOnItsErrorLine() => LastRunOutcome = new PDStudioRunOutcome(PDStudioTabBadgeKind.Error, null);
+
 	private void ReportError(Exception ex)
 	{
+		EndOnItsErrorLine();
 		CurrentStatus = StudioExecutionStatus.Error;
 		OnExecutionEvent(new StudioExecutionEventArgs
 		{
@@ -201,6 +212,7 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 
 	private string HandleTimeout(bool isNCalc)
 	{
+		EndOnItsErrorLine();
 		CurrentStatus = StudioExecutionStatus.ExecutionTimedOut;
 		var timeoutMessage = $"Timed out after {_currentTimeoutSeconds}s";
 
@@ -235,6 +247,7 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 
 	private void ReportNCalcError(StudioExecutionStatus status, Exception ex)
 	{
+		EndOnItsErrorLine();
 		CurrentStatus = status;
 		OnExecutionEvent(new StudioExecutionEventArgs
 		{
@@ -474,12 +487,24 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 	/// </summary>
 	public async Task<PDStudioResultSet?> ExecuteResultSetAsync(string code, string language, int timeoutSeconds, CancellationToken cancellationToken)
 	{
+		LastRunOutcome = null;
 		if (language is not ("sql" or "mssql"))
 		{
 			return null;
 		}
 
 		await Task.Delay(300, cancellationToken);
+		var resultSet = SqlResultSet(code);
+		if (code.Contains("SELECT *", StringComparison.OrdinalIgnoreCase))
+		{
+			LastRunOutcome = new PDStudioRunOutcome(PDStudioTabBadgeKind.Warning, $"{resultSet.RowCountText} returned, with a warning: SELECT * returns every column");
+		}
+
+		return resultSet;
+	}
+
+	private static PDStudioResultSet SqlResultSet(string code)
+	{
 		if (code.Contains("SUM", StringComparison.OrdinalIgnoreCase) || code.Contains("GROUP BY", StringComparison.OrdinalIgnoreCase))
 		{
 			return new PDStudioResultSet

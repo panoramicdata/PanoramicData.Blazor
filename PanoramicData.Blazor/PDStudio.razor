@@ -47,7 +47,14 @@
 	private RenderFragment MessagesTab => @<button type="button" role="tab" class="@TabCssClass(_messagesTab)" aria-selected="@AriaSelected(_messagesTab)" title="@Options.MessagesTabToolTip" @onclick="() => SelectTab(_messagesTab)">
 		@Options.MessagesTabTitle
 		@if (!string.IsNullOrWhiteSpace(Options.MessagesTabIconCssClass)) { <i class="pd-studio-tab-icon @(Options.MessagesTabIconCssClass)" aria-hidden="true"></i> }
-		@if (ShownMessages.Count > 0)
+		@if (Options.MessagesBadgeCountsProblemsOnly)
+		{
+			@if (ProblemsBadge is { } problems)
+			{
+				<span class="@problems.CssClass" title="@problems.ToolTip">@problems.Text</span>
+			}
+		}
+		else if (ShownMessages.Count > 0)
 		{
 			<span class="@MessagesBadgeCssClass">@MessagesBadgeText</span>
 		}

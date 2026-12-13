@@ -35,6 +35,7 @@ public partial class PDStudioTabsDemo
 	private DemoColourTabsBy _colourTabsBy;
 	private DemoMaxTabWidth _maxTabWidth;
 	private bool _roundedMenus;
+	private bool _endsOnRealResult;
 
 	[Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
 
@@ -51,7 +52,9 @@ public partial class PDStudioTabsDemo
 		IsLoggingVisible = true,
 		DefaultLogLevel = LogLevel.Information,
 		MainSplitSizes = [70.0, 30.0],
-		ExecutionTimeoutSeconds = 10,
+
+		// Under Slow.ncalc's ten seconds, so its run stops at the limit
+		ExecutionTimeoutSeconds = 8,
 		ShowNewButton = false
 	};
 
@@ -105,6 +108,15 @@ public partial class PDStudioTabsDemo
 		set => _roundedMenus = value;
 	}
 
+	private bool EndsOnRealResult
+	{
+		get => _endsOnRealResult;
+		set => _endsOnRealResult = value;
+	}
+
+	// The demo service says how each run went, so a failed run ends on its own error line rather than a green one
+	private Func<PDStudioRunOutcome?>? RunOutcome => EndsOnRealResult ? () => _studioService?.LastRunOutcome : null;
+
 	// PDContextMenu's settings, set once around the studio and the page's own tab menu, style that menu and the open tabs list
 	private string MenusCssClass => RoundedMenus ? "pd-studio-tabs-demo-menus pd-studio-tabs-demo-rounded-menus" : "pd-studio-tabs-demo-menus";
 
@@ -147,6 +159,7 @@ public partial class PDStudioTabsDemo
 			SqlDocument("long", "Long Query.sql", null, _longQuery),
 			SqlDocument("long-name", "QuarterlyServiceDeskTicketVolumesByCustomerPriorityAndBreach.sql", "Reports", "-- A long name with no spaces, read-only and unsaved: at a maximum tab width it ends in an ellipsis\nSELECT Customer, Priority, COUNT(*) AS Tickets\nFROM Tickets\nGROUP BY Customer, Priority") with { IsReadOnly = true, IsUnsaved = true },
 			new("broken", "Broken.ncalc") { ToolTip = "Runs and fails, so its tab shows a red dot", IconCssClass = "fas fa-calculator", Language = "ncalc", InitialCode = "1 +" },
+			new("slow", "Slow.ncalc") { ToolTip = "Runs for eight seconds, then stops at the time limit", IconCssClass = "fas fa-calculator", Language = "ncalc", InitialCode = "sleep(10)" },
 			new("notes", "Notes") { ToolTip = "Edited in the host's own editor", IconCssClass = "fas fa-sticky-note", Language = "plaintext", UsesCodeEditor = false }
 		];
 		return documents;

@@ -31,13 +31,19 @@ public partial class PDStudioDocumentTabs
 	// The entry the keyboard is on; only read while the list shows, so there is a document
 	private string ActiveListKey => _listActiveKey is { } key && IndexOf(key) >= 0 ? key : ChosenOrFirstKey;
 
+	// Its leading space keeps it a word apart from the title when a screen reader reads the entry
+	private string RunningText => $" {Options.RunningDocumentText}";
+
 	private string ListEntryCssClass(PDStudioDocument document)
 		=> string.Join(' ', new[]
 		{
 			"pd-studio-doc-tabs-list-entry",
 			IsChosen(document) ? "active" : null,
-			document.IsUntitled ? "pd-studio-doc-tabs-list-entry-untitled" : null
+			document.IsUntitled ? "pd-studio-doc-tabs-list-entry-untitled" : null,
+			IsMarkedRunning(document) ? "pd-studio-doc-tabs-list-entry-running" : null
 		}.Where(cssClass => cssClass is not null));
+
+	private bool IsMarkedRunning(PDStudioDocument document) => Options.ShowRunningOnArrowsAndList && document.Key == RunningKey;
 
 	private void ToggleList()
 	{

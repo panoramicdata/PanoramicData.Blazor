@@ -44,6 +44,7 @@
 				<tr><td><code>DocumentMoved</code></td><td><code>EventCallback&lt;PDStudioDocumentMovedEventArgs&gt;</code></td><td>A tab was dragged onto another's place</td></tr>
 				<tr><td><code>DocumentContextMenu</code></td><td><code>EventCallback&lt;PDStudioDocumentContextMenuEventArgs&gt;</code></td><td>A tab was right-clicked, with the point; while bound the browser's own menu does not show. <code>PDContextMenu.ShowAsync</code> opens a menu there</td></tr>
 				<tr><td><code>DocumentCodeChanged</code></td><td><code>EventCallback&lt;PDStudioDocumentCodeChangedEventArgs&gt;</code></td><td>A document's code changed, shown or not; <code>CodeChanged</code> is raised as well for the document shown</td></tr>
+				<tr><td><code>RunOutcome</code></td><td><code>Func&lt;PDStudioRunOutcome?&gt;?</code></td><td>Says how a run ended, asked once its service returns, so its messages end on the host's line rather than a green one; see <a href="#runs">Runs</a>. Null by default</td></tr>
 			</tbody>
 		</table>
 
@@ -137,6 +138,39 @@
 			changed. A document closed while it runs lets the run end, and any other document can stop it meanwhile; its
 			output goes with it.
 		</p>
+		<p>
+			Three opt-in additions tell more about a run. Each is off by default, so a studio that sets none of them behaves as
+			it always has.
+		</p>
+		<table class="table table-sm doc-props-table">
+			<thead>
+				<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+			</thead>
+			<tbody>
+				<tr><td><code>PDStudioOptions.ShowRunningOnArrowsAndList</code></td><td><code>bool</code></td><td>Marks the running document beyond its own tab, with its tab's pulse: on the overflow arrow at the side where its tab is scrolled out of sight, at the arrow's top left, apart from any unsaved dot at its top right, and on its entry in the open tabs list, at the entry's left. The arrow's tooltip and label then name the running document, and the entry says it is running in its tooltip and to a screen reader. While it is on, every list entry keeps a slot for the pulse, so the titles line up. False by default</td></tr>
+				<tr><td><code>PDStudioOptions.HiddenRunningDocumentToolTip</code></td><td><code>string</code></td><td>The arrow's tooltip then: a format given the arrow's own tooltip and the running document's title, "{0}. Running: {1}", such as "Later tabs. Running: Weekly.rmscript"</td></tr>
+				<tr><td><code>PDStudioOptions.RunningDocumentText</code></td><td><code>string</code></td><td>The running entry's tooltip, and what a screen reader reads after its title: "Running"</td></tr>
+				<tr><td><code>PDStudio.RunOutcome</code></td><td><code>Func&lt;PDStudioRunOutcome?&gt;?</code></td><td>Asked once a run's service returns, with HTML or a result set. The outcome's <code>Text</code> ends the run's messages in place of the studio's green "Code execution completed successfully", or its row count, at the level its <code>Kind</code> gives; a blank <code>Text</code> writes no line, so the host can write its own. Null, the default, or a null outcome keeps the studio's own line. A run that fails or is cancelled is not asked about, and a <code>RunOutcome</code> that throws is logged and leaves the studio's line. It sets only the line: the result dot keeps its own rule, so a host that wants the dot to agree gives each document its own <code>Badge</code></td></tr>
+				<tr><td><code>PDStudioOptions.MessagesBadgeCountsProblemsOnly</code></td><td><code>bool</code></td><td>The Messages tab's count shows only problems: none while no message is a warning or an error, "1 warning" or "N warnings" in the warning colour while there are warnings and no errors, and "1 error" or "N errors" in red once there are errors, critical ones included. Off, it counts every message, red once any is an error. False by default</td></tr>
+				<tr><td><code>PDStudioOptions.MessagesProblemsToolTip</code></td><td><code>string</code></td><td>That count's tooltip: a format given what it counts, "Warnings and errors, kept until Clear: {0}", such as "Warnings and errors, kept until Clear: 1 error and 2 warnings"</td></tr>
+			</tbody>
+		</table>
+		<p>
+			<code>PDStudioRunOutcome</code> is a record of two values: <code>Kind</code>, a <code>PDStudioTabBadgeKind</code>
+			(<code>Success</code> writes a success line, <code>Warning</code> a warning, <code>Error</code> an error, and
+			<code>Info</code> or <code>Neutral</code> plain information), and <code>Text</code>, the line itself. With
+			<code>MessagesBadgeCountsProblemsOnly</code> on, an <code>Error</code> or <code>Warning</code> outcome is counted, so a
+			run that ended with errors never leaves the tab looking clean. A service that raises its own <code>Completed</code>
+			event still gets that event's line, so a host using <code>RunOutcome</code> need not raise it.
+		</p>
+		<DocExample Title="A Run that Ends on Its Real Result" AnchorId="run-outcome" Code="@RunOutcomeCode" Language="razor">
+			<Description>
+				<p>
+					The host's service knows how its run went; <code>RunOutcome</code> turns that into the run's last line. The
+					tabs demo does the same with its own service: tick <strong>End Each Run on Its Real Result</strong> there.
+				</p>
+			</Description>
+		</DocExample>
 	</section>
 
 	<section id="limits">
@@ -184,7 +218,7 @@
 				<tr><td><code>--pd-studio-doc-tab-separator</code></td><td>1px solid a faint grey</td></tr>
 				<tr><td><code>--pd-studio-doc-tab-folder-color</code></td><td><code>--pd-studio-muted-color</code>, else as a tab's title</td></tr>
 				<tr><td><code>--pd-studio-doc-tab-unsaved-color</code></td><td><code>--pd-studio-color</code></td></tr>
-				<tr><td><code>--pd-studio-doc-tab-running-color</code></td><td><code>--pd-studio-accent</code></td></tr>
+				<tr><td><code>--pd-studio-doc-tab-running-color</code></td><td><code>--pd-studio-accent</code>; with <code>ShowRunningOnArrowsAndList</code> it colours the overflow arrow's pulse and the list entry's too, which stop, as the tab's does, where the browser asks for less motion</td></tr>
 				<tr><td><code>--pd-studio-doc-tab-button-hover-bg</code></td><td>a faint grey</td></tr>
 				<tr><td><code>--pd-studio-doc-tab-lock-color</code></td><td><code>--pd-studio-muted-color</code>, as the folder hint</td></tr>
 				<tr><td><code>--pd-studio-doc-tab-lock-size</code></td><td>0.75rem, as the icon before the title</td></tr>
@@ -205,6 +239,10 @@
 			<code>-z-index</code>, and <code>-disabled-color</code> for its muted folder hints. Set them on the strip or any
 			ancestor, such as <code>--pd-contextmenu-border-radius: 0.5rem</code> and
 			<code>--pd-contextmenu-box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.45)</code> for rounded menus with a shadow.
+		</p>
+		<p>
+			With <code>MessagesBadgeCountsProblemsOnly</code>, the Messages count takes PDStudio's status colours:
+			<code>--pd-studio-status-warning-color</code> for warnings and <code>--pd-studio-status-error-color</code> for errors.
 		</p>
 		<p>
 			The texts are on <code>PDStudioOptions</code>, such as <code>NewDocumentToolTip</code>,

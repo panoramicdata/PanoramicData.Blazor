@@ -102,7 +102,8 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 
 	/// <summary>
 	/// Called by the strip's script when the tabs hidden at either end change, so the arrows show while any are hidden, each
-	/// with a dot while a hidden unsaved document is on its side.
+	/// with a dot while a hidden unsaved document is on its side, and with the running pulse while the running document is,
+	/// with <see cref="PDStudioOptions.ShowRunningOnArrowsAndList"/>.
 	/// </summary>
 	/// <param name="hiddenBefore">The keys of the tabs out of sight before the visible ones.</param>
 	/// <param name="hiddenAfter">The keys of the tabs out of sight after them.</param>
@@ -375,9 +376,30 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 		}.Where(cssClass => !string.IsNullOrWhiteSpace(cssClass)));
 
 	private string ArrowCssClass(IReadOnlyCollection<string> hidden)
-		=> _documents.Any(document => document.IsUnsaved && hidden.Contains(document.Key))
-			? "pd-studio-doc-tabs-arrow pd-studio-doc-tabs-arrow-unsaved"
-			: "pd-studio-doc-tabs-arrow";
+		=> string.Join(' ', new[]
+		{
+			"pd-studio-doc-tabs-arrow",
+			_documents.Any(document => document.IsUnsaved && hidden.Contains(document.Key)) ? "pd-studio-doc-tabs-arrow-unsaved" : null,
+			HiddenRunningDocument(hidden) is null ? null : "pd-studio-doc-tabs-arrow-running"
+		}.Where(cssClass => cssClass is not null));
+
+	// The arrow names the running document while it is hidden on its side
+	private string ArrowToolTip(IReadOnlyCollection<string> hidden, string toolTip)
+		=> HiddenRunningDocument(hidden) is { } running
+			? PDStudioDocumentList.Format(Options.HiddenRunningDocumentToolTip, toolTip, running.Title)
+			: toolTip;
+
+	// With the option on, the running document while its tab is hidden on one side
+	private PDStudioDocument? HiddenRunningDocument(IReadOnlyCollection<string> hidden)
+	{
+		if (!Options.ShowRunningOnArrowsAndList || RunningKey is not { } key || !hidden.Contains(key))
+		{
+			return null;
+		}
+
+		var index = IndexOf(key);
+		return index < 0 ? null : _documents[index];
+	}
 
 	private string StripCssClass => string.Join(' ', new[]
 	{

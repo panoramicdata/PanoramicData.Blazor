@@ -277,6 +277,62 @@ public class PDStudioDocumentTabsStyleTests
 		=> ComponentStylesheet.Declarations(Stylesheet, ".pd-studio-doc-tabs-list-entry-untitled .pd-studio-doc-tabs-list-title").Should()
 			.Contain("font-style: italic;");
 
+	/// <summary>
+	/// With ShowRunningOnArrowsAndList, the arrow hiding the running document pulses as the running tab's dot does, in the
+	/// same colour setting and rhythm, at its top left: apart from the unsaved dot at its top right, and the same size.
+	/// </summary>
+	[Fact]
+	public void ARunningArrow_PulsesAsTheRunningTabDoes_AtItsTopLeft()
+	{
+		var tabPulse = ComponentStylesheet.Declarations(Stylesheet, ".pd-studio-doc-tab-dot-running");
+		var unsaved = ComponentStylesheet.Declarations(Stylesheet, ".pd-studio-doc-tabs-arrow-unsaved::after");
+		var running = ComponentStylesheet.Declarations(Stylesheet, ".pd-studio-doc-tabs-arrow-running::before");
+
+		tabPulse.Should().Contain("color: var(--_pdsd-running-color);");
+		unsaved.Should().Contain("top: 0.125rem;").And.Contain("right: 0.125rem;");
+		running.Should().Contain("content: \"\";").And.Contain("position: absolute;")
+			.And.Contain("top: 0.125rem;").And.Contain("left: 0.125rem;").And.Contain("border-radius: 50%;")
+			.And.Contain("background-color: var(--_pdsd-running-color);")
+			.And.Contain(tabPulse.Single(line => line.StartsWith("animation: ", StringComparison.Ordinal)))
+			.And.Contain(unsaved.Single(line => line.StartsWith("width: ", StringComparison.Ordinal)))
+			.And.Contain(unsaved.Single(line => line.StartsWith("height: ", StringComparison.Ordinal)));
+	}
+
+	/// <summary>Where the browser asks for less motion, the arrow's pulse stops, as the running tab's does.</summary>
+	[Fact]
+	public void ReducedMotion_StopsTheArrowsPulse_AsItStopsTheTabs()
+	{
+		var reduced = Regex.Match(ComponentStylesheet.Rules(Stylesheet), @"@media \(prefers-reduced-motion: reduce\) \{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}");
+		reduced.Success.Should().BeTrue();
+
+		var stopped = Regex.Matches(reduced.Groups[1].Value, @"([^{}]+)\{([^{}]*animation: none;[^{}]*)\}")
+			.SelectMany(rule => rule.Groups[1].Value.Split(',').Select(selector => selector.Trim()))
+			.ToList();
+		stopped.Should().Contain(".pd-studio-doc-tab-dot-running").And.Contain(".pd-studio-doc-tabs-arrow-running::before");
+	}
+
+	/// <summary>
+	/// The pulse's slot in a list entry is exactly the running dot's width and never grows or shrinks, so the titles after it
+	/// line up whichever entry runs.
+	/// </summary>
+	[Fact]
+	public void TheListsRunningSlot_IsTheRunningDotsWidth_AndNeverChanges()
+	{
+		var dotWidth = ComponentStylesheet.Declarations(Stylesheet, ".pd-studio-doc-tab-dot-running")
+			.Single(line => line.StartsWith("width: ", StringComparison.Ordinal));
+
+		ComponentStylesheet.Declarations(Stylesheet, ".pd-studio-doc-tabs-list-running-slot").Should()
+			.Contain("flex: 0 0 auto;").And.Contain(dotWidth).And.Contain("display: inline-flex;");
+	}
+
+	/// <summary>What a screen reader reads for a running entry is out of sight but still read, as the lock's text is.</summary>
+	[Fact]
+	public void TheListsRunningText_IsHiddenFromSightOnly()
+		=> ComponentStylesheet.AllRules(Stylesheet)
+			.Single(rule => rule.Selector.Split(',').Select(selector => selector.Trim()).Contains(".pd-studio-doc-tabs-list-running-text"))
+			.Declarations.Should().Contain("position: absolute;").And.Contain("clip-path: inset(50%);").And.Contain("overflow: hidden;")
+			.And.NotContain("display: none;").And.NotContain("visibility: hidden;");
+
 	/// <summary>Each setting added for the tabs' look is listed in the stylesheet's header and read by its rules.</summary>
 	/// <param name="setting">The setting's name.</param>
 	[Theory]
