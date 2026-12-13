@@ -63,7 +63,10 @@ public partial class PDStudioTabsDocumentation
 		    private readonly PDStudioOptions _options = new()
 		    {
 		        ShowRunningOnArrowsAndList = true,
-		        MessagesBadgeCountsProblemsOnly = true
+		        MessagesBadgeCountsProblemsOnly = true,
+
+		        // A user's own macro errors are no alert: written to the server log as information
+		        MessagesServerLogMaxLevel = LogLevel.Information
 		    };
 
 		    // Asked once a run returns; null keeps the studio's own line

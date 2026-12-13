@@ -52,13 +52,14 @@ public partial class PDStudio
 		}
 	}
 
-	// With MessagesBadgeCountsProblemsOnly: the errors once there are any, else the warnings, else no count
+	// With MessagesBadgeCountsProblemsOnly: the latest run's errors once there are any, else its warnings, else no count
 	private (string Text, string CssClass, string ToolTip)? ProblemsBadge
 	{
 		get
 		{
-			var errorCount = ShownMessages.Count(m => m.Level >= LogLevel.Error);
-			var warningCount = ShownMessages.Count(m => m.Level == LogLevel.Warning);
+			var messages = ShownOutput.LatestRunMessages.ToList();
+			var errorCount = messages.Count(m => m.Level >= LogLevel.Error);
+			var warningCount = messages.Count(m => m.Level == LogLevel.Warning);
 			if (errorCount + warningCount == 0)
 			{
 				return null;
@@ -151,7 +152,7 @@ public partial class PDStudio
 	/// <summary>
 	/// Removes every recorded message.
 	/// </summary>
-	public void ClearMessages() => ShownMessages.Clear();
+	public void ClearMessages() => ShownOutput.ClearMessages();
 
 	private static string LevelCssClass(PDStudioMessage message) => message.Level switch
 	{

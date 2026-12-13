@@ -79,6 +79,30 @@
 		</PDContextMenu>
 	</div>
 
+	<h4 class="mt-4">Keyboard</h4>
+	<p class="text-muted">
+		Tab to the box below and press the Menu key or Shift+F10: the menu opens with the focus on its first item that can be
+		chosen. Up and Down move between the items, passing over separators and the disabled item and wrapping at either end;
+		Home and End go to the first and last; Enter or Space chooses one; Escape or Tab closes the menu and gives the focus
+		back to the box. The box raises the menu through <code>ShowAsync</code> from its own <code>contextmenu</code> event,
+		as a host such as a tab strip does, so a right-click on it opens the same menu. Opened with the mouse, the menu takes
+		the focus itself, so no item is marked, and the keys still work: Down goes to its first item.
+	</p>
+
+	<div class="demo-context-area demo-keyboard-area"
+		 tabindex="0"
+		 role="group"
+		 aria-label="Menu key or Shift+F10 for the menu"
+		 @oncontextmenu:preventDefault
+		 @oncontextmenu="ShowKeyboardMenuAsync">
+		<span class="demo-look-label">Tab Here, then Press the Menu Key or Shift+F10</span>
+	</div>
+
+	<PDContextMenu @ref="KeyboardMenu"
+				   Items="_items"
+				   UpdateState="OnUpdateState"
+				   ItemClick="OnItemClick" />
+
 	<EventView />
 
 	</ChildContent>

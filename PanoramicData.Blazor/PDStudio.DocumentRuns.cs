@@ -115,7 +115,7 @@ public partial class PDStudio
 		};
 	}
 
-	// A run belongs to the document shown as it starts, and clears that document's last result
+	// A run belongs to the document shown as it starts, clears that document's last result and starts its messages' count
 	private void StartRun()
 	{
 		_runKey = ShownDocumentKey;
@@ -123,6 +123,7 @@ public partial class PDStudio
 		var output = RunOutput;
 		output.LastRunKind = null;
 		output.IsChangedSinceRun = false;
+		output.StartRunMessages();
 	}
 
 	// The first way a run is seen to end is the one it keeps: a service's Error, then its call returning, stays an error

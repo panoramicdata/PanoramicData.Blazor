@@ -45,6 +45,30 @@ public partial class PDContextMenuStyleTests
 	public void Only_the_menu_draws_the_outline()
 		=> Lines().Where(line => EdgeRegex().IsMatch(line)).Should().Equal($"border: {Outline}", $"border-bottom: {Outline}");
 
+	/// <summary>
+	/// The item the keyboard is on looks as a hovered one does, from the same setting, with an outline from a setting of its
+	/// own, transparent by default so it shows only in forced colours; under :focus-visible, so an item a click focuses is
+	/// not marked.
+	/// </summary>
+	[Fact]
+	public void The_keyboards_item_looks_hovered_with_an_outline_setting()
+		=> ComponentStylesheet.Declarations(Stylesheet, ".pdcontextmenuitem:focus-visible").Should().Equal(
+			"background-color: var(--pd-contextmenu-hover-bg, #eee);",
+			"outline: var(--pd-contextmenu-focus-outline, 2px solid transparent);",
+			"outline-offset: -2px;");
+
+	/// <summary>The menu itself, which takes the focus when opened with the pointer, shows no ring, so a mouse user sees it
+	/// as before; its items show where the keyboard is.</summary>
+	[Fact]
+	public void The_menu_itself_shows_no_focus_ring()
+		=> ComponentStylesheet.Declarations(Stylesheet, ".pdcontextmenu:focus").Should().Equal("outline: none;");
+
+	/// <summary>Under Bootstrap's dark theme the keyboard's item takes the dark hover colour.</summary>
+	[Fact]
+	public void The_keyboards_item_takes_the_dark_hover_colour()
+		=> ComponentStylesheet.Declarations(Stylesheet, "[data-bs-theme=\"dark\"] .pdcontextmenuitem:focus-visible").Should().Equal(
+			"background-color: var(--pd-contextmenu-hover-bg, #343a40);");
+
 	/// <summary>Only the menu has corners; it clips the items to them.</summary>
 	[Fact]
 	public void Only_the_menu_has_corners()

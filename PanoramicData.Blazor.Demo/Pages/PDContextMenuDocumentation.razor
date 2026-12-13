@@ -4,7 +4,42 @@
 		<h2 class="doc-section">Overview</h2>
 		<p>
 			<code>PDContextMenu</code> is a right-click context menu component with support for
-			icons, separators and disabled items. Escape closes it.
+			icons, separators and disabled items. Escape closes it, and it can be used from the keyboard throughout.
+		</p>
+	</section>
+
+	<section id="keyboard">
+		<h2 class="doc-section">Keyboard and Screen Readers</h2>
+		<p>
+			As the menu opens, the focus moves into it. Opened from the keyboard, such as with the Menu key, the focus goes to
+			its first item that can be chosen, which is marked. Opened with the mouse, the menu itself takes the focus, so no
+			item is marked and it looks as it always has, yet it answers the keys at once: Down then goes to its first item. A
+			menu with nothing that can be chosen takes the focus itself either way. The menu tells the two apart by the last
+			key or pointer press on the page, whether it opens from a right-click or <code>ShowAsync</code>.
+		</p>
+		<table class="table table-sm doc-props-table">
+			<thead>
+				<tr><th>Key</th><th>What it does</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>Down, Up</td><td>The next or previous item that can be chosen, passing over separators, hidden and disabled items, and wrapping at either end</td></tr>
+				<tr><td>Home, End</td><td>The first or last item that can be chosen</td></tr>
+				<tr><td>Enter, Space</td><td>Chooses the item with the focus as a click does, raising <code>ItemClick</code>, after closing the menu and giving the focus back</td></tr>
+				<tr><td>Escape, Tab</td><td>Closes the menu, choosing nothing, and gives the focus back</td></tr>
+			</tbody>
+		</table>
+		<p>
+			Each key moves on from where the keyboard has got to, so a quick run of keys, or a held arrow key, lands where it
+			should even while the browser is still catching up, as it can on Blazor Server. The focus goes back to the element
+			that had it as the menu opened, where that can still take it, such as the tab whose menu it was. A click on an item, or anywhere else, closes the menu as it always did, leaving the focus to the
+			click. To a screen reader the menu is a <code>menu</code> of <code>menuitem</code>s, with separators, and a disabled
+			item is said to be so (<code>aria-disabled</code>).
+		</p>
+		<p>
+			The Menu key and Shift+F10 raise the browser's <code>contextmenu</code> event on the element with the focus, not
+			the right mouse button that <code>PDContextMenu</code> listens for. To open the menu from them, handle that event on
+			an element the keyboard can reach and call <code>ShowAsync</code> with the event's <code>ClientX</code> and
+			<code>ClientY</code>; the demo's keyboard box does just that.
 		</p>
 	</section>
 
@@ -75,7 +110,8 @@
 			<tbody>
 				<tr><td><code>--pd-contextmenu-bg</code></td><td><code>#fff</code></td><td>The items' and separators' background</td></tr>
 				<tr><td><code>--pd-contextmenu-color</code></td><td><code>inherit</code></td><td>The items' text</td></tr>
-				<tr><td><code>--pd-contextmenu-hover-bg</code></td><td><code>#eee</code></td><td>The item under the pointer</td></tr>
+				<tr><td><code>--pd-contextmenu-hover-bg</code></td><td><code>#eee</code></td><td>The item under the pointer, and the item the keyboard is on</td></tr>
+				<tr><td><code>--pd-contextmenu-focus-outline</code></td><td><code>2px solid transparent</code></td><td>The outline of the item the keyboard is on, drawn just inside its edges; transparent, it shows only in forced colours, where backgrounds are not drawn</td></tr>
 				<tr><td><code>--pd-contextmenu-border-color</code></td><td><code>rgba(0,0,0,.125)</code></td><td>The menu's outline and the separator lines</td></tr>
 				<tr><td><code>--pd-contextmenu-disabled-color</code></td><td><code>#6c757d</code></td><td>A disabled item's text</td></tr>
 				<tr><td><code>--pd-contextmenu-border-radius</code></td><td><code>.25rem</code></td><td>The menu's corners</td></tr>

@@ -43,6 +43,11 @@
 	display: flex;
 }
 
+/* The menu takes the focus itself when opened with the pointer; its items show where the keyboard is, so it needs no ring */
+.pdcontextmenu:focus {
+	outline: none;
+}
+
 /* Colours come from variables a host can set, for example on a theme class; the defaults are the original light ones */
 .pdcontextmenuitem {
 	background-color: var(--pd-contextmenu-bg, #fff);
@@ -63,6 +68,14 @@
 
 .pdcontextmenuitem:hover {
 	background-color: var(--pd-contextmenu-hover-bg, #eee);
+}
+
+/* The keyboard's item looks hovered; its outline, transparent unless a host sets it, shows in forced colours, where the
+   background does not. Not for an item focused by a click, which chooses it */
+.pdcontextmenuitem:focus-visible {
+	background-color: var(--pd-contextmenu-hover-bg, #eee);
+	outline: var(--pd-contextmenu-focus-outline, 2px solid transparent);
+	outline-offset: -2px;
 }
 
 .pdcontextmenuseparator {
@@ -86,6 +99,10 @@
 }
 
 [data-bs-theme="dark"] .pdcontextmenuitem:hover {
+	background-color: var(--pd-contextmenu-hover-bg, #343a40);
+}
+
+[data-bs-theme="dark"] .pdcontextmenuitem:focus-visible {
 	background-color: var(--pd-contextmenu-hover-bg, #343a40);
 }
 

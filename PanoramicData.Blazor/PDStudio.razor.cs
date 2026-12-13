@@ -574,19 +574,18 @@ public partial class PDStudio : PDComponentBase, IDisposable
 
 	private void AddMessage(PDStudioDocumentOutput output, LogLevel level, string text, bool isSuccess)
 	{
-		if (Logger.IsEnabled(level))
+		var serverLogLevel = ServerLogLevelOf(level);
+		if (Logger.IsEnabled(serverLogLevel))
 		{
-			Logger.Log(level, "{Message}", text);
+			Logger.Log(serverLogLevel, "{Message}", text);
 		}
 
-		var messages = output.Messages;
-		while (messages.Count >= Math.Max(1, Options.MaxMessages))
-		{
-			messages.RemoveAt(0);
-		}
-
-		messages.Add(new PDStudioMessage(DateTime.UtcNow, level, text) { IsSuccess = isSuccess });
+		output.AddMessage(new PDStudioMessage(DateTime.UtcNow, level, text) { IsSuccess = isSuccess }, Options.MaxMessages);
 	}
+
+	// A Messages line's level in the server log: its own, or the host's cap below it; a line at None stays out
+	private LogLevel ServerLogLevelOf(LogLevel level)
+		=> Options.MessagesServerLogMaxLevel is { } max && level > max && level != LogLevel.None ? max : level;
 
 	/// <summary>
 	/// Logs an information message to both loggers.

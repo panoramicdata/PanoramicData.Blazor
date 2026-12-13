@@ -6,8 +6,12 @@
 
 <div Id="@Id"
 	 class="pdcontextmenu"
+	 role="menu"
+	 tabindex="-1"
 	 @oncontextmenu:preventDefault
-	 @oncontextmenu="() => { }">
+	 @oncontextmenu="() => { }"
+	 @onkeydown="OnKeyDownAsync"
+	 @onkeydown:stopPropagation>
 
 	@foreach (var item in Items)
 	{
@@ -15,12 +19,16 @@
 		{
 			@if (item.IsSeparator)
 			{
-				<div class="pdcontextmenuseparator">
+				<div class="pdcontextmenuseparator" role="separator">
 				</div>
 			}
 			else
 			{
-				<div class="pdcontextmenuitem @(item.IsDisabled ? "disabled" : "")" @onclick="@(() => ClickHandler(item))">
+				<div class="pdcontextmenuitem @(item.IsDisabled ? "disabled" : "")"
+					 role="menuitem"
+					 tabindex="-1"
+					 aria-disabled="@(item.IsDisabled ? "true" : null)"
+					 @onclick="@(() => ClickHandler(item))">
 					@if (string.IsNullOrWhiteSpace(item.Content))
 					{
 						@if (!string.IsNullOrWhiteSpace(item.IconCssClass))

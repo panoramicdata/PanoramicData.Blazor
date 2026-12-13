@@ -114,6 +114,13 @@ public partial class PDStudioTabsDemo
 		set => _endsOnRealResult = value;
 	}
 
+	// Messages lines go to the server log at Information at most, so a run's errors raise no alert there
+	private bool CapsServerLog
+	{
+		get => StudioOptions.MessagesServerLogMaxLevel is not null;
+		set => StudioOptions.MessagesServerLogMaxLevel = value ? LogLevel.Information : null;
+	}
+
 	// The demo service says how each run went, so a failed run ends on its own error line rather than a green one
 	private Func<PDStudioRunOutcome?>? RunOutcome => EndsOnRealResult ? () => _studioService?.LastRunOutcome : null;
 

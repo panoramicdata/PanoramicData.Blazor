@@ -15,9 +15,18 @@ public partial class PDContextMenuPage
 		("Large Corners", "demo-look-large")
 	];
 
+	private PDContextMenu? _keyboardMenu;
+
 	private string LookCssClass { get; set; } = "demo-look-gear";
 
 	private bool DarkBackground { get; set; } = true;
+
+	// @ref target
+	private PDContextMenu? KeyboardMenu
+	{
+		get => _keyboardMenu;
+		set => _keyboardMenu = value;
+	}
 
 	protected bool ShowOnMouseUp { get; set; }
 
@@ -52,4 +61,8 @@ public partial class PDContextMenuPage
 	public void OnItemClick(MenuItem item) => EventManager?.Add(new Event("ItemClick", new EventArgument("Text", item.Text)));
 
 	private void OnClick() => Enabled = !Enabled;
+
+	// The Menu key and Shift+F10 raise the contextmenu event, as a right-click does, at the box's place
+	private Task ShowKeyboardMenuAsync(MouseEventArgs args)
+		=> KeyboardMenu is null ? Task.CompletedTask : KeyboardMenu.ShowAsync(args.ClientX, args.ClientY);
 }
