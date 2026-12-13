@@ -54,6 +54,31 @@ public partial class PDStudioTabsDocumentation
 		}
 		""";
 
+	private string RunOutcomeCode { get; } = """
+		<PDStudio StudioService="@_service"
+		          Options="@_options"
+		          RunOutcome="@RunOutcome" ... />
+
+		@code {
+		    private readonly PDStudioOptions _options = new()
+		    {
+		        ShowRunningOnArrowsAndList = true,
+		        MessagesBadgeCountsProblemsOnly = true
+		    };
+
+		    // Asked once a run returns; null keeps the studio's own line
+		    private PDStudioRunOutcome? RunOutcome() => _service.LastResult switch
+		    {
+		        RunResult.MacroErrors => new(PDStudioTabBadgeKind.Error, $"Finished with macro errors, {_service.MacroCount} macros"),
+		        RunResult.Warnings => new(PDStudioTabBadgeKind.Warning, $"Finished with warnings, {_service.MacroCount} macros"),
+
+		        // The service has written why, through its Log events, so no line of the studio's own
+		        RunResult.Failed => new(PDStudioTabBadgeKind.Error, null),
+		        _ => null
+		    };
+		}
+		""";
+
 	private void ChooseLookDocument(string key) => LookChosenKey = key;
 
 	private void CloseLookDocument(string key)

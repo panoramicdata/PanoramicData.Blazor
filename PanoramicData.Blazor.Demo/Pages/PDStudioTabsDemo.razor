@@ -26,6 +26,9 @@
 			<li>Choose a maximum tab width: the long-named query, read-only and unsaved, ends in an ellipsis while its icon, lock and dot keep their size; its tooltip has the whole name.</li>
 			<li>Tick <strong>Show Document List</strong> for a button at the strip's end that lists every tab: click one, or move with the arrow keys and press Enter. Escape or a click elsewhere closes the list.</li>
 			<li>The list takes PDContextMenu's own settings. Tick <strong>Rounded Menus with a Shadow</strong> to set them once on the page: the right-click tab menu and the list change together.</li>
+			<li>Tick <strong>Show Running on the Arrows and List</strong>, run <strong>Slow.ncalc</strong>, which runs for eight seconds, and scroll its tab out of sight (add tabs until they overflow): the arrow on its side pulses beside any unsaved dot, its tooltip names the run, and its entry in the open tabs list pulses too.</li>
+			<li>Run <strong>Broken.ncalc</strong>: it ends on a green "completed successfully" line after its own red error. Tick <strong>End Each Run on Its Real Result</strong> and run it again: it ends on its error. The read-only <strong>Settings.sql</strong> in <em>Device Summary</em> asks for every column, so with the tick its run ends on a warning.</li>
+			<li>Tick <strong>Count Only Problems on Messages</strong>: the Messages count goes after a clean run, reads "1 warning" in amber after that Settings.sql run, and "1 error" in red once a run fails; its tooltip says what it counts.</li>
 		</ul>
 
 		<div class="pd-studio-tabs-demo-look">
@@ -59,6 +62,18 @@
 				<input id="tabsDemoMenus" class="form-check-input" type="checkbox" @bind="RoundedMenus" />
 				<label class="form-check-label" for="tabsDemoMenus">Rounded Menus with a Shadow (--pd-contextmenu-*)</label>
 			</div>
+			<div class="form-check">
+				<input id="tabsDemoRunning" class="form-check-input" type="checkbox" @bind="StudioOptions.ShowRunningOnArrowsAndList" />
+				<label class="form-check-label" for="tabsDemoRunning">Show Running on the Arrows and List (ShowRunningOnArrowsAndList)</label>
+			</div>
+			<div class="form-check">
+				<input id="tabsDemoOutcome" class="form-check-input" type="checkbox" @bind="EndsOnRealResult" />
+				<label class="form-check-label" for="tabsDemoOutcome">End Each Run on Its Real Result (RunOutcome)</label>
+			</div>
+			<div class="form-check">
+				<input id="tabsDemoProblems" class="form-check-input" type="checkbox" @bind="StudioOptions.MessagesBadgeCountsProblemsOnly" />
+				<label class="form-check-label" for="tabsDemoProblems">Count Only Problems on Messages (MessagesBadgeCountsProblemsOnly)</label>
+			</div>
 		</div>
 
 		@if (AddRefusal is { } notice)
@@ -83,6 +98,7 @@
 						  DocumentCodeChanged="OnDocumentCodeChanged"
 						  EditorContent="@NotesEditor"
 						  EditorContentCode="@(() => Notes)"
+						  RunOutcome="@RunOutcome"
 						  RegisterLanguages="RegisterLanguages">
 					<ToolbarStartContent>
 						<PDToolbarButton Key="save"
