@@ -207,6 +207,19 @@ public class PDStudioOptions
 	/// </summary>
 	public string? MessagesFilterCssClass { get; set; }
 
+	/// <summary>
+	/// Gets or sets whether the Messages tab's count shows only problems: none while no message is a warning or an error,
+	/// "1 warning" or "N warnings" while there are warnings and no errors, and "1 error" or "N errors" once there are
+	/// errors; off, the default, it counts every message.
+	/// </summary>
+	public bool MessagesBadgeCountsProblemsOnly { get; set; }
+
+	/// <summary>
+	/// Gets or sets the Messages tab count's tooltip, with <see cref="MessagesBadgeCountsProblemsOnly"/>: a format given what
+	/// it counts, such as "1 error and 2 warnings".
+	/// </summary>
+	public string MessagesProblemsToolTip { get; set; } = "Warnings and errors, kept until Clear: {0}";
+
 	/// <summary>Gets or sets the text shown in the results before anything has run.</summary>
 	public string ResultsPlaceholderText { get; set; } = "Execute code to see results here";
 
@@ -244,6 +257,24 @@ public class PDStudioOptions
 
 	/// <summary>Gets or sets the tooltip of the button that lists every open tab, and the list's label.</summary>
 	public string DocumentListToolTip { get; set; } = "All open tabs";
+
+	/// <summary>
+	/// Gets or sets whether the running document is marked beyond its own tab: the overflow arrow on the side it is hidden,
+	/// and its entry in the open tabs list, show its pulse; off by default.
+	/// </summary>
+	public bool ShowRunningOnArrowsAndList { get; set; }
+
+	/// <summary>
+	/// Gets or sets an overflow arrow's tooltip while the running document is hidden on its side, with
+	/// <see cref="ShowRunningOnArrowsAndList"/>: a format given the arrow's own tooltip and the running document's title.
+	/// </summary>
+	public string HiddenRunningDocumentToolTip { get; set; } = "{0}. Running: {1}";
+
+	/// <summary>
+	/// Gets or sets the tooltip of the running document's entry in the open tabs list, and what a screen reader reads after
+	/// its title, with <see cref="ShowRunningOnArrowsAndList"/>.
+	/// </summary>
+	public string RunningDocumentText { get; set; } = "Running";
 
 	/// <summary>Gets or sets the icon of the lock after a read-only document's title.</summary>
 	public string ReadOnlyDocumentIconCssClass { get; set; } = "fas fa-lock";

@@ -52,6 +52,37 @@ public partial class PDStudio
 		}
 	}
 
+	// With MessagesBadgeCountsProblemsOnly: the errors once there are any, else the warnings, else no count
+	private (string Text, string CssClass, string ToolTip)? ProblemsBadge
+	{
+		get
+		{
+			var errorCount = ShownMessages.Count(m => m.Level >= LogLevel.Error);
+			var warningCount = ShownMessages.Count(m => m.Level == LogLevel.Warning);
+			if (errorCount + warningCount == 0)
+			{
+				return null;
+			}
+
+			var toolTip = PDStudioDocumentList.Format(Options.MessagesProblemsToolTip, ProblemsText(errorCount, warningCount));
+			return errorCount > 0
+				? (CountText(errorCount, "error"), "pd-studio-tab-badge pd-studio-tab-badge-error", toolTip)
+				: (CountText(warningCount, "warning"), "pd-studio-tab-badge pd-studio-tab-badge-warning", toolTip);
+		}
+	}
+
+	// Such as "1 error" or "2 errors"
+	private static string CountText(int count, string what)
+		=> string.Format(CultureInfo.InvariantCulture, count == 1 ? "{0} {1}" : "{0} {1}s", count, what);
+
+	// Such as "2 errors and 3 warnings", "1 error" or "3 warnings"
+	private static string ProblemsText(int errorCount, int warningCount)
+		=> string.Join(" and ", new[]
+		{
+			errorCount > 0 ? CountText(errorCount, "error") : null,
+			warningCount > 0 ? CountText(warningCount, "warning") : null
+		}.Where(text => text is not null));
+
 	// A tab that is hidden or no longer offered cannot stay selected: the first tab shown is, instead.
 	private string ActiveTab => IsTabShown(_activeTab) ? _activeTab : FirstShownTab();
 

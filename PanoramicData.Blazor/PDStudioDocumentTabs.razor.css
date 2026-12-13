@@ -33,6 +33,9 @@
    pd-studio-doc-tabs-with-list to the strip. The list is styled by PDContextMenu's settings, with its defaults, so one
    set styles both: --pd-contextmenu-bg, -color, -hover-bg, -border-color, -border-radius, -box-shadow, -z-index, and
    -disabled-color for the list's muted folder hints.
+   PDStudioOptions.ShowRunningOnArrowsAndList marks the running document beyond its tab, with its tab's pulse: on the
+   arrow at the side where its tab is hidden (the class pd-studio-doc-tabs-arrow-running, the pulse at the arrow's top
+   left and an unsaved dot at its top right), and on its entry in the open tabs list.
    A disabled + or arrow is its usual colour, faded.
    A dot takes its kind's colour from PDStudio's status colours; the class pd-studio-doc-tab-dot-hollow empties it.
    ============================================== */
@@ -188,7 +191,8 @@
 	line-height: 1;
 }
 
-/* What a screen reader reads for the lock, out of sight */
+/* What a screen reader reads for the lock, and for the running document's entry in the list, out of sight */
+.pd-studio-doc-tabs-list-running-text,
 .pd-studio-doc-tab-lock-text {
 	position: absolute;
 	width: 1px;
@@ -310,6 +314,19 @@
 	background-color: var(--_pdsd-unsaved-color);
 }
 
+/* The running document hidden on this arrow's side: its tab's pulse, at the top left, apart from any unsaved dot */
+.pd-studio-doc-tabs-arrow-running::before {
+	content: "";
+	position: absolute;
+	top: 0.125rem;
+	left: 0.125rem;
+	width: 0.375rem;
+	height: 0.375rem;
+	border-radius: 50%;
+	background-color: var(--_pdsd-running-color);
+	animation: pd-studio-doc-tab-pulse 1s infinite;
+}
+
 .pd-studio-doc-tabs svg {
 	fill: none;
 	stroke: currentColor;
@@ -381,7 +398,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.pd-studio-doc-tab-dot-running {
+	.pd-studio-doc-tab-dot-running,
+	.pd-studio-doc-tabs-arrow-running::before {
 		animation: none;
 	}
 }
@@ -496,6 +514,14 @@
 
 /* The dot's slot keeps its width, empty or not, so every entry's lock sits in one column */
 .pd-studio-doc-tabs-list-dot-slot {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	width: 0.4375rem;
+}
+
+/* The running pulse's slot, at an entry's left as on its tab, keeps its width, so every title sits in one column */
+.pd-studio-doc-tabs-list-running-slot {
 	flex: 0 0 auto;
 	display: inline-flex;
 	align-items: center;

@@ -3,10 +3,11 @@
 <div class="@StripCssClass">
 	@if (IsOverflowing)
 	{
+		var backToolTip = ArrowToolTip(_hiddenBefore, Options.ScrollDocumentsBackToolTip);
 		<button type="button"
 				class="@ArrowCssClass(_hiddenBefore)"
-				title="@Options.ScrollDocumentsBackToolTip"
-				aria-label="@Options.ScrollDocumentsBackToolTip"
+				title="@backToolTip"
+				aria-label="@backToolTip"
 				disabled="@(_hiddenBefore.Length == 0)"
 				@onclick="() => ScrollAsync(-1)">
 			<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
@@ -90,10 +91,11 @@
 	</div>
 	@if (IsOverflowing)
 	{
+		var forwardToolTip = ArrowToolTip(_hiddenAfter, Options.ScrollDocumentsForwardToolTip);
 		<button type="button"
 				class="@ArrowCssClass(_hiddenAfter)"
-				title="@Options.ScrollDocumentsForwardToolTip"
-				aria-label="@Options.ScrollDocumentsForwardToolTip"
+				title="@forwardToolTip"
+				aria-label="@forwardToolTip"
 				disabled="@(_hiddenAfter.Length == 0)"
 				@onclick="() => ScrollAsync(1)">
 			<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
@@ -130,17 +132,32 @@
 					<div @key="key"
 						 class="@ListEntryCssClass(document)"
 						 role="option"
+						 title="@(IsMarkedRunning(document) ? Options.RunningDocumentText : null)"
 						 data-key="@key"
 						 aria-selected="@AriaSelected(document)"
 						 aria-current="@(IsChosen(document) ? "true" : null)"
 						 tabindex="@(key == ActiveListKey ? 0 : -1)"
 						 @ref="_listEntries[key]"
 						 @onclick="() => ChooseFromListAsync(key, false)">
+						@* Every entry has the pulse's slot, so the titles line up whichever runs *@
+						@if (Options.ShowRunningOnArrowsAndList)
+						{
+							<span class="pd-studio-doc-tabs-list-running-slot">
+								@if (IsMarkedRunning(document))
+								{
+									<span class="pd-studio-doc-tab-dot pd-studio-doc-tab-dot-running" aria-hidden="true"></span>
+								}
+							</span>
+						}
 						@if (!string.IsNullOrWhiteSpace(document.IconCssClass))
 						{
 							<i class="pd-studio-doc-tab-icon @document.IconCssClass" aria-hidden="true"></i>
 						}
 						<span class="pd-studio-doc-tabs-list-title">@document.Title</span>
+						@if (IsMarkedRunning(document))
+						{
+							<span class="pd-studio-doc-tabs-list-running-text">@RunningText</span>
+						}
 						@if (FolderHintOf(document) is { } folder)
 						{
 							<span class="pd-studio-doc-tab-folder">@folder</span>

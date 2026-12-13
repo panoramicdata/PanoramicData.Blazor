@@ -47,4 +47,25 @@ internal static class PDStudioDocumentList
 			return text;
 		}
 	}
+
+	/// <summary>A host's text formatted with two values, or the text as it is when it is not a valid format; null is empty.</summary>
+	/// <param name="text">The host's text, such as "{0}. Running: {1}".</param>
+	/// <param name="first">The value for {0}.</param>
+	/// <param name="second">The value for {1}.</param>
+	internal static string Format(string? text, string? first, string? second)
+	{
+		if (string.IsNullOrEmpty(text))
+		{
+			return string.Empty;
+		}
+
+		try
+		{
+			return string.Format(CultureInfo.InvariantCulture, text, first ?? string.Empty, second ?? string.Empty);
+		}
+		catch (FormatException)
+		{
+			return text;
+		}
+	}
 }

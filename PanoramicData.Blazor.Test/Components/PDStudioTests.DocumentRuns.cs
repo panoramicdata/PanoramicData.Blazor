@@ -176,6 +176,28 @@ public partial class PDStudioTests
 		studio.Find(".pd-studio-results-status").HasAttribute("role").Should().BeFalse();
 	}
 
+	/// <summary>With ShowRunningOnArrowsAndList, the arrow hiding the running document's tab pulses and names it, as the
+	/// studio gives its strip the run, until the run ends.</summary>
+	[Fact]
+	public async Task The_arrow_hiding_the_running_documents_tab_names_it_until_the_run_ends()
+	{
+		var studio = RenderDocuments(new PDStudioOptions { ShowRunningOnArrowsAndList = true }, _ => { });
+		var hold = StartHeldRun(studio);
+		Choose(studio, "o");
+		var strip = studio.FindComponent<PDStudioDocumentTabs>();
+
+		await strip.InvokeAsync(() => strip.Instance.OnOverflowChanged(["q"], []));
+
+		var arrow = studio.FindAll(".pd-studio-doc-tabs-arrow")[0];
+		arrow.ClassList.Should().Contain("pd-studio-doc-tabs-arrow-running");
+		arrow.GetAttribute("title").Should().Be("Earlier tabs. Running: Query.sql");
+
+		hold.SetResult();
+
+		studio.WaitForAssertion(() => studio.FindAll(".pd-studio-doc-tabs-arrow")[0].ClassList.Should().NotContain("pd-studio-doc-tabs-arrow-running"));
+		studio.FindAll(".pd-studio-doc-tabs-arrow")[0].GetAttribute("title").Should().Be("Earlier tabs");
+	}
+
 	/// <summary>An ended run leaves a dot on its document's tab: green succeeded, red failed, grey stopped.</summary>
 	[Theory]
 	[InlineData("succeeded", "pd-studio-doc-tab-dot-success", "Last run succeeded")]
