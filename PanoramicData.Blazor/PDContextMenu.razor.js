@@ -1,5 +1,28 @@
 ﻿var menuEl = null;
 var popper = null;
+// Where the focus was as the menu opened, which closing it from the keyboard gives it back to
+var opener = null;
+
+// Keys the menu's items handle, which must not also scroll the page or move the focus on
+const menuKeys = ["ArrowDown", "ArrowUp", "Home", "End", "Enter", " ", "Tab"];
+
+// The menu's own items, not anything in an item's custom content
+const itemSelector = ":scope > .pdcontextmenuitem";
+
+// Whether the latest input was a key rather than a pointer: a menu opened with the pointer focuses itself, not its first
+// item, which the browser would mark as though the keyboard were in use
+var keyboardInUse = false;
+
+function noteKey() {
+	keyboardInUse = true;
+}
+
+function notePointer() {
+	keyboardInUse = false;
+}
+
+document.addEventListener("keydown", noteKey, true);
+document.addEventListener("pointerdown", notePointer, true);
 
 export function hasPopperJs() {
 	return typeof Popper !== "undefined";
@@ -8,6 +31,9 @@ export function hasPopperJs() {
 export function showMenu(menuId, x, y) {
 	menuEl = document.getElementById(menuId);
 	if (menuEl) {
+		if (!menuEl.contains(document.activeElement)) {
+			opener = document.activeElement;
+		}
 		var reference = {
 			getBoundingClientRect() {
 				return {
@@ -45,6 +71,31 @@ export function hideMenu() {
 			popper.destroy();
 		}
 	}
+	opener = null;
+}
+
+// Hides the menu and gives the focus back to where it was as the menu opened, if that can still take it
+export function closeMenu() {
+	const returnTo = opener;
+	hideMenu();
+	if (returnTo && returnTo !== document.body && returnTo.isConnected) {
+		returnTo.focus({ preventScroll: true });
+	}
+}
+
+// As the menu opens: the item at an index among its items after a key, else the menu itself. Returns which, -1 for the menu
+export function focusFirst(menuId, index) {
+	const focused = keyboardInUse ? index : -1;
+	focusItem(menuId, focused);
+	return focused;
+}
+
+// Focuses one of the menu's items, by its place among them, or the menu itself for -1
+export function focusItem(menuId, index) {
+	const menu = document.getElementById(menuId);
+	const items = menu?.querySelectorAll(itemSelector) ?? [];
+	const target = index < 0 ? menu : items[index];
+	target?.focus({ preventScroll: true });
 }
 
 export function documentMouseDown(event) {
@@ -58,9 +109,14 @@ export function documentMouseDown(event) {
 
 // Escape closes only the menu, not a dialog or editor beneath it
 export function documentKeyDown(event) {
-	if (event.key === "Escape" && menuEl && popper) {
+	if (!menuEl || !popper) {
+		return;
+	}
+	if (event.key === "Escape") {
 		event.stopPropagation();
-		hideMenu();
+		closeMenu();
+	} else if (menuKeys.includes(event.key) && menuEl.contains(event.target)) {
+		event.preventDefault();
 	}
 }
 

@@ -183,7 +183,10 @@ public partial class PDContextMenu : IHandleEvent
 			catch (JSDisconnectedException)
 			{
 				// The circuit is gone, so there is nothing left to do.
+				return;
 			}
+
+			await FocusFirstAsync().ConfigureAwait(true);
 		}
 	}
 }
