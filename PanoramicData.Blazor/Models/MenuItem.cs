@@ -71,6 +71,12 @@ public class MenuItem
 	public string Content { get; set; } = string.Empty;
 
 	/// <summary>
+	/// Gets or sets the text shown when the pointer rests on the item, such as why a disabled item cannot be chosen.
+	/// Empty, the default, shows none.
+	/// </summary>
+	public string ToolTip { get; set; } = string.Empty;
+
+	/// <summary>
 	/// Gets or sets whether this item is rendered as a separator.
 	/// </summary>
 	public bool IsSeparator { get; set; }

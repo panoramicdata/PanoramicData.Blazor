@@ -161,6 +161,18 @@
 					Set <code>ShortcutKey</code> on a dropdown, for example <code>ShortcutKey="@@(ShortcutKey.Create("alt-e"))"</code>,
 					to open and close its menu from the keyboard. It is ignored while the dropdown is disabled or hidden.
 				</p>
+				<p>
+					Give a menu item a <code>ToolTip</code>, on a <code>MenuItem</code> or a <code>PDMenuItem</code>, to show text
+					when the pointer rests on it. It works on a disabled item too, so a greyed item can say why it cannot be chosen;
+					choosing it still does nothing. An item without one has no <code>title</code>, as before.
+				</p>
+				<p>
+					<code>Click</code> gives the chosen item's key. <code>ItemClick</code>, an
+					<code>EventCallback&lt;KeyedEventArgs&lt;MouseEventArgs&gt;&gt;</code>, is raised for the same items straight
+					after it, with the key and the mouse state, so a handler can tell whether Ctrl, Shift or the Meta key was held;
+					an item chosen by its shortcut key gives a new <code>MouseEventArgs</code>. Neither is raised for a disabled item
+					or by a disabled dropdown.
+				</p>
 			</Description>
 		</DocExample>
 

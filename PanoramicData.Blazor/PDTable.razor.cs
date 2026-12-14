@@ -363,6 +363,12 @@ public partial class PDTable<TItem> :
 	[Parameter] public EventCallback<TableRowDetailEventArgs<TItem>> RowDetailExpandedChanged { get; set; }
 
 	/// <summary>
+	/// Callback fired whenever <see cref="DoubleClick"/> is, straight after it, with the row's item and the mouse state of
+	/// the double-click, so a handler can tell whether Ctrl, Shift or the Meta key was held.
+	/// </summary>
+	[Parameter] public EventCallback<TableRowMouseEventArgs<TItem>> RowDoubleClick { get; set; }
+
+	/// <summary>
 	/// Gets whether right-clicking selects a row versus left-clicking.
 	/// </summary>
 	[Parameter] public bool RightClickSelectsRow { get; set; } = true;

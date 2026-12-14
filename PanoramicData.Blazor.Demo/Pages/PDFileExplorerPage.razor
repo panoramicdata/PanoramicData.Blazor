@@ -116,6 +116,26 @@
 		<span class="small text-muted ms-2">@_treeMenuResult</span>
 	</div>
 
+	<div class="mt-2">
+		<strong>Menus and double-click:</strong>
+		<div class="form-check form-check-inline ms-3">
+			<input class="form-check-input" type="checkbox" id="tidyMenuSeparators"
+				   checked="@TidySeparators"
+				   @onchange="@(() => TidySeparators = !TidySeparators)" />
+			<label class="form-check-label" for="tidyMenuSeparators">
+				Tidy the menus' separators (<code>TidyMenuSeparators</code>)
+			</label>
+		</div>
+		<span class="small text-muted ms-2">@_fileResult</span>
+	</div>
+
+	<p class="small text-muted mt-2 mb-0">
+		The table menu ends with a Properties item of the demo's own, after a separator the demo places and leaves showing:
+		Properties shows for a selection and is disabled, with a tooltip saying why, for more than one item. Untick the tidy
+		option and open the menu with nothing selected to see that separator left at the end. Double-click a file, with Ctrl
+		or Cmd held or not, to see <code>FileDoubleClick</code>.
+	</p>
+
 	<p class="small text-muted mt-2 mb-0">
 		Navigate to <code>/Library/Templates/</code> or <code>/Sharepoint/Public/</code> to see read-only files.
 		Try different combinations to compare: position (before/after), style (text/icon), and badge overlay.
@@ -133,6 +153,7 @@
 							ButtonSize="ButtonSizes.Small"
 							DataProvider=" _dataProvider"
 							DownloadUrlFunc="GetDownloadUrl"
+							FileDoubleClick="OnFileDoubleClick"
 							FolderChanged="OnFolderChanged"
 							GetItemCssClass="_ => string.Empty"
 							GetItemBadgeCssClass="GetBadgeIconCssClassToggleable"
@@ -151,6 +172,7 @@
 							TableContextMenuClick="OnTableContextMenuClick"
 							TableDownloadRequest="OnTableDownloadRequest"
 							TableRightClickSelectsRow="TableRightClickSelectsRowValue"
+							TidyMenuSeparators="TidySeparators"
 							ToolbarClick="OnToolbarClick"
 							TreeContextMenuClick="OnTreeContextMenuClick"
 							TreeRightClickMarksMenuTarget="TreeMarksMenuTarget"

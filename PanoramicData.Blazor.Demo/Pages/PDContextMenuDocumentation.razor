@@ -66,6 +66,17 @@
 		</DocExample>
 	</section>
 
+	<section id="tooltips">
+		<h2 class="doc-section">Tooltips</h2>
+		<p>
+			Set a <code>MenuItem</code>'s <code>ToolTip</code> to show text when the pointer rests on the item. It works on a
+			disabled item too, so a greyed item can say why it cannot be chosen, such as "Choose one file to open it": a disabled
+			item with a tooltip takes the pointer, with the ordinary arrow and no hover colour, and choosing it still does
+			nothing. An item without a tooltip has no <code>title</code> and behaves exactly as before. In the demo, rest the
+			pointer on the disabled item.
+		</p>
+	</section>
+
 	<section id="parameters">
 		<h2 class="doc-section">Parameters</h2>
 		<table class="table table-sm doc-props-table">
@@ -73,7 +84,7 @@
 				<tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
 			</thead>
 			<tbody>
-				<tr><td><code>Items</code></td><td><code>List&lt;MenuItem&gt;</code></td><td>Menu items to display</td></tr>
+				<tr><td><code>Items</code></td><td><code>List&lt;MenuItem&gt;</code></td><td>Menu items to display. An item's <code>ToolTip</code> is shown when the pointer rests on it, see Tooltips above</td></tr>
 				<tr><td><code>ChildContent</code></td><td><code>RenderFragment</code></td><td>Content to wrap with the context menu</td></tr>
 				<tr><td><code>Enabled</code></td><td><code>bool</code></td><td>Enable/disable the menu</td></tr>
 				<tr><td><code>ShowOnMouseUp</code></td><td><code>bool</code></td><td>Show on mouse up instead of down</td></tr>

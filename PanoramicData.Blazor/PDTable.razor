@@ -135,7 +135,7 @@ else
 							@ondragover:preventDefault="AllowDrop"
 							@onmouseup="@((args) => OnRowMouseUpAsync(args, item))"
 							@onclick="@(() => OnRowClick(item))"
-							@ondblclick="@(() => OnRowDoubleClick(item))"
+							@ondblclick="@((args) => OnRowDoubleClick(item, args))"
 							@ondragstart="@((args) => OnRowDragStart(args, item))"
 							@ondragend="OnDragEnd"
 							@ondrop:stopPropagation

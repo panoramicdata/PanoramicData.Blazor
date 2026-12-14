@@ -47,7 +47,7 @@ test.describe("PDContextMenu outline", () => {
 			test(`${look} on ${background}: one outline, unbroken at a disabled row under the pointer`, async ({ page }) => {
 				const menu = await openLook(page, look, background);
 
-				// The demo disables an item each time the menu opens; a disabled item takes no pointer events, so move to it
+				// The demo disables an item each time the menu opens, with a tooltip, so the item takes the pointer: move to it
 				const box = (await menu.locator(".pdcontextmenuitem.disabled").first().boundingBox())!;
 				await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 

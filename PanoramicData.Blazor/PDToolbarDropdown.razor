@@ -28,7 +28,8 @@
                     else
                     {
                         <tr class="pddropdownmenuitem @(item.IsDisabled ? "disabled" : "")"
-                            @onclick="() => OnItemClick(item)">
+                            title="@(string.IsNullOrWhiteSpace(item.ToolTip) ? null : item.ToolTip)"
+                            @onclick="args => OnItemClick(item, args)">
 
                             @if (string.IsNullOrWhiteSpace(item.Content))
                             {

@@ -138,7 +138,7 @@ public partial class PDTable<TItem>
 		}
 	}
 
-	private async Task OnRowDoubleClick(TItem item)
+	private async Task OnRowDoubleClick(TItem item, MouseEventArgs args)
 	{
 		// cancel pending edit mode
 		_editTimer?.Change(Timeout.Infinite, Timeout.Infinite);
@@ -151,6 +151,7 @@ public partial class PDTable<TItem>
 		if (IsEnabled)
 		{
 			await DoubleClick.InvokeAsync(item);
+			await RowDoubleClick.InvokeAsync(new TableRowMouseEventArgs<TItem>(item, args)).ConfigureAwait(true);
 		}
 	}
 

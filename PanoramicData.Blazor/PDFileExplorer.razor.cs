@@ -273,6 +273,12 @@ public partial class PDFileExplorer : IAsyncDisposable, IHandleEvent
 	[Parameter] public EventCallback<FileExplorerItem> ItemDoubleClick { get; set; }
 
 	/// <summary>
+	/// Event raised whenever <see cref="ItemDoubleClick"/> is, straight after it, with the file and the mouse state of the
+	/// double-click, so a host can tell whether Ctrl or the Meta key was held, such as to open the file in a new tab.
+	/// </summary>
+	[Parameter] public EventCallback<TableRowMouseEventArgs<FileExplorerItem>> FileDoubleClick { get; set; }
+
+	/// <summary>
 	/// Gets or sets the maximum file upload size in MB.
 	/// </summary>
 	[Parameter] public int UploadMaxSize { get; set; } = 256;
@@ -352,6 +358,15 @@ public partial class PDFileExplorer : IAsyncDisposable, IHandleEvent
 	/// it. A menu opened without a right-click acts on the selected folder. False by default.
 	/// </summary>
 	[Parameter] public bool TreeRightClickMarksMenuTarget { get; set; }
+
+	/// <summary>
+	/// Gets or sets whether, after <see cref="UpdateTableContextState"/> or <see cref="UpdateTreeContextState"/> has run,
+	/// the explorer sets the visibility of every separator in that menu, its own and the application's: a separator shows
+	/// only between two visible items, so never first, last or beside another. An application can then place separators
+	/// between its groups and leave their visibility alone. False by default, when only the explorer's own separators are
+	/// set, before the application's handler runs.
+	/// </summary>
+	[Parameter] public bool TidyMenuSeparators { get; set; }
 
 	/// <summary>
 	/// Determines whether the navigate up to the parent folder button is visible or not.

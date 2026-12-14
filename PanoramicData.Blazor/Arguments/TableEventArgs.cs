@@ -139,6 +139,23 @@ public class TableRowDetailEventArgs<TItem>(TItem item, bool isExpanded) : Table
 }
 
 /// <summary>
+/// The TableRowMouseEventArgs class holds the item of a row and the mouse state of an event on it, such as a
+/// double-click, so a handler can tell whether Ctrl, Shift or the Meta key was held.
+/// </summary>
+/// <remarks>
+/// Initializes a new instance of the TableRowMouseEventArgs class.
+/// </remarks>
+/// <param name="item">The item of the row the event relates to.</param>
+/// <param name="mouseArgs">The mouse state of the event.</param>
+public class TableRowMouseEventArgs<TItem>(TItem item, MouseEventArgs mouseArgs) : TableEventArgs<TItem>(item) where TItem : class
+{
+	/// <summary>
+	/// Gets the mouse state of the event.
+	/// </summary>
+	public MouseEventArgs MouseArgs { get; } = mouseArgs;
+}
+
+/// <summary>
 /// The TableSelectionEventArgs class holds data for an action that is performed on a selection of items.
 /// </summary>
 /// <remarks>

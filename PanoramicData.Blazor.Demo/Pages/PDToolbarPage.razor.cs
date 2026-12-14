@@ -11,7 +11,7 @@ public partial class PDToolbarPage
 		new MenuItem { Text = "&&New", IconCssClass = "fas fa-fw fa-file-word", ShortcutKey = (ShortcutKey)"ctrl-alt-n" },
 		new MenuItem { Key = "Open", Text = "&&Open...", IconCssClass = "fas fa-fw fa-folder-open", ShortcutKey = ShortcutKey.Create("ctrl-o") },
 		new MenuItem { IsSeparator = true },
-		new MenuItem { Text = "&&Save", IconCssClass = "fas fa-fw fa-save", IsDisabled = true, ShortcutKey = new ShortcutKey { Key = "s", CtrlKey = true } },
+		new MenuItem { Text = "&&Save", IconCssClass = "fas fa-fw fa-save", IsDisabled = true, ShortcutKey = new ShortcutKey { Key = "s", CtrlKey = true }, ToolTip = "Nothing to save yet" },
 		new MenuItem { Key = "SaveAs", Text = "Save &&As...", ShortcutKey = ShortcutKey.Create("ctrl-a") },
 		new MenuItem { Text = "Exit", IsVisible = false }
 	];
@@ -34,6 +34,12 @@ public partial class PDToolbarPage
 	private void OnKeypress(KeyboardEventArgs args) => EventManager?.Add(new Event("Keypress", new EventArgument("Key", args.Code)));
 
 	private void OnFileMenuClick(string itemKey) => EventManager?.Add(new Event("FileMenuClick", new EventArgument("Key", itemKey)));
+
+	// Raised after FileMenuClick, with the mouse state: try Ctrl or Shift as you click
+	private void OnFileMenuItemClick(KeyedEventArgs<MouseEventArgs> args) => EventManager?.Add(new Event("FileMenuItemClick",
+		new EventArgument("Key", args.Key),
+		new EventArgument("CtrlKey", args.Args.CtrlKey),
+		new EventArgument("ShiftKey", args.Args.ShiftKey)));
 
 	private void OnCleared() => EventManager?.Add(new Event("Cleared"));
 

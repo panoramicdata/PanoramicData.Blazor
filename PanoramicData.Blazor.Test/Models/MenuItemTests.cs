@@ -20,6 +20,7 @@ public class MenuItemTests
 		item.IsDisabled.Should().BeFalse();
 		item.IsSeparator.Should().BeFalse();
 		item.ShortcutKey.HasValue.Should().BeFalse();
+		item.ToolTip.Should().BeEmpty();
 	}
 
 	/// <summary>The convenience constructor defaults to enabled and visible.</summary>
@@ -68,10 +69,11 @@ public class MenuItemTests
 	{
 		var shortcut = new ShortcutKey { CtrlKey = true, Key = "s" };
 
-		var item = new MenuItem { Content = "<b>x</b>", IsSeparator = true, ShortcutKey = shortcut };
+		var item = new MenuItem { Content = "<b>x</b>", IsSeparator = true, ShortcutKey = shortcut, ToolTip = "Why" };
 
 		item.Content.Should().Be("<b>x</b>");
 		item.IsSeparator.Should().BeTrue();
 		item.ShortcutKey.Should().BeSameAs(shortcut);
+		item.ToolTip.Should().Be("Why");
 	}
 }

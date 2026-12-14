@@ -24,6 +24,12 @@
 	background-color: transparent;
 }
 
+/* A browser shows a title only under the pointer, so a disabled item with a tooltip takes it; its click does nothing */
+.pddropdownmenuitem.disabled[title] {
+	pointer-events: auto;
+	cursor: default;
+}
+
 .pddropdownmenuitem:hover:not(.disabled) {
 	background-color: var(--bs-secondary-bg, #eee);
 }

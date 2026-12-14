@@ -54,6 +54,13 @@ public partial class PDMenuItem
 	public bool IsSeparator { get; set; }
 
 	/// <summary>
+	/// Gets or sets the text shown when the pointer rests on the item, such as why a disabled item cannot be chosen.
+	/// Empty, the default, shows none.
+	/// </summary>
+	[Parameter]
+	public string ToolTip { get; set; } = string.Empty;
+
+	/// <summary>
 	/// Sets the short cut keys that will perform a click on this button.
 	/// </summary>
 	[Parameter]
