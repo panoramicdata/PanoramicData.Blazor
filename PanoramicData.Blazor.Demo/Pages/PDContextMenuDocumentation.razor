@@ -90,6 +90,7 @@
 			<tbody>
 				<tr><td><code>ItemClick</code></td><td><code>EventCallback&lt;MenuItem&gt;</code></td><td>Fired when a menu item is clicked</td></tr>
 				<tr><td><code>UpdateState</code></td><td><code>EventCallback&lt;MenuItemsEventArgs&gt;</code></td><td>Fired before showing, allows updating items</td></tr>
+				<tr><td><code>Closed</code></td><td><code>EventCallback</code></td><td>Fired once for each menu <code>UpdateState</code> was fired for, when it is finished with: when it closes on Escape, Tab, a click elsewhere or the window losing the focus; after <code>ItemClick</code> when an item is chosen; or straight away when it does not show. A host can undo here what it did as the menu opened, such as marking the item the menu was opened on</td></tr>
 			</tbody>
 		</table>
 	</section>

@@ -18,6 +18,16 @@ public partial class PDFileExplorerPage
 	protected bool ShowBadge { get; set; } = true;
 	protected ReadOnlyIndicatorPosition IndicatorPosition { get; set; } = ReadOnlyIndicatorPosition.Before;
 
+	// Right-click demo state: unticked, the table follows RightClickSelectsItem, as by default
+	protected bool TableSelectsRow { get; set; }
+	protected bool TreeMarksMenuTarget { get; set; }
+	private bool? TableRightClickSelectsRowValue => TableSelectsRow ? true : null;
+	private string? _treeMenuResult;
+
+	// Shows which folder the tree's menu acted on, as a host's own item would find it
+	private void OnTreeContextMenuClick(MenuItemEventArgs args)
+		=> _treeMenuResult = $"Tree menu: {args.MenuItem.Text} on {(args.Context as FileExplorerItem)?.Path}";
+
 	protected PDFileExplorer? FileExplorer { get; set; }
 
 	/// <summary>
