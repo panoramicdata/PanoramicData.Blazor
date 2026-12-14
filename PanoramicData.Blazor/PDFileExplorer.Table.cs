@@ -7,7 +7,16 @@ public partial class PDFileExplorer
 {
 	private string _pasteTarget = string.Empty;
 
+	// The file whose double-click has just raised ItemDoubleClick
+	private FileExplorerItem? _doubleClickedFile;
+
 	private bool TableRightClickSelects => TableRightClickSelectsRow ?? RightClickSelectsItem;
+
+	// Given to the table only when the application wants the mouse state, so the table is otherwise used as before
+	private EventCallback<TableRowMouseEventArgs<FileExplorerItem>> TableRowDoubleClick
+		=> FileDoubleClick.HasDelegate
+			? EventCallback.Factory.Create<TableRowMouseEventArgs<FileExplorerItem>>(this, OnTableRowDoubleClickAsync)
+			: default;
 
 	// Where a selected file row's Paste goes: nowhere, unless a right-click selects rows by choice
 	private string? FileRowPasteTarget => TableRightClickSelectsRow == true ? FolderPath : null;
@@ -71,6 +80,7 @@ public partial class PDFileExplorer
 
 	private async Task OnTableDoubleClickAsync(FileExplorerItem item)
 	{
+		_doubleClickedFile = null;
 		if (!Table!.IsEditing)
 		{
 			if (item.EntryType == FileExplorerItemType.Directory)
@@ -79,9 +89,19 @@ public partial class PDFileExplorer
 			}
 			else
 			{
+				_doubleClickedFile = item;
 				await ItemDoubleClick.InvokeAsync(item).ConfigureAwait(true);
 			}
 		}
+	}
+
+	// The table raises RowDoubleClick straight after DoubleClick, so FileDoubleClick follows only the ItemDoubleClick just
+	// raised, for the same file
+	private Task OnTableRowDoubleClickAsync(TableRowMouseEventArgs<FileExplorerItem> args)
+	{
+		var file = _doubleClickedFile;
+		_doubleClickedFile = null;
+		return file is not null && ReferenceEquals(file, args.Item) ? FileDoubleClick.InvokeAsync(args) : Task.CompletedTask;
 	}
 
 	private async Task OnTableBeforeEdit(TableBeforeEditEventArgs<FileExplorerItem> args)
@@ -225,6 +245,46 @@ public partial class PDFileExplorer
 		return idx <= 0 || !visibleItems[idx - 1].IsSeparator;
 	}
 
+	// Run after the application's handler, so its own items and separators are tidied with the explorer's
+	private void TidySeparatorsIfSet(List<MenuItem> items)
+	{
+		if (TidyMenuSeparators)
+		{
+			TidySeparators(items);
+		}
+	}
+
+	/// <summary>
+	/// Shows a separator only where a visible item comes before it, since the last separator shown, and one comes after it.
+	/// </summary>
+	private static void TidySeparators(List<MenuItem> items)
+	{
+		// the first separator since the last visible item, shown when another visible item follows
+		MenuItem? pending = null;
+		var hasItemBefore = false;
+		foreach (var item in items)
+		{
+			if (item.IsSeparator)
+			{
+				item.IsVisible = false;
+				if (hasItemBefore && pending is null)
+				{
+					pending = item;
+				}
+			}
+			else if (item.IsVisible)
+			{
+				if (pending is not null)
+				{
+					pending.IsVisible = true;
+					pending = null;
+				}
+
+				hasItemBefore = true;
+			}
+		}
+	}
+
 	private async Task OnTableContextMenuUpdateStateAsync(MenuItemsEventArgs args)
 	{
 		var selectedItems = Table!.GetSelectedItems() ?? [];
@@ -238,6 +298,7 @@ public partial class PDFileExplorer
 		// allow application to alter table context menu state
 		args.Context = selectedItems;
 		await UpdateTableContextState.InvokeAsync(args).ConfigureAwait(true);
+		TidySeparatorsIfSet(args.MenuItems);
 	}
 
 	private void UpdateTableFolderMenuItems(FileExplorerItem[] selectedItems)

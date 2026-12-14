@@ -28,6 +28,7 @@
 					 role="menuitem"
 					 tabindex="-1"
 					 aria-disabled="@(item.IsDisabled ? "true" : null)"
+					 title="@(string.IsNullOrWhiteSpace(item.ToolTip) ? null : item.ToolTip)"
 					 @onclick="@(() => ClickHandler(item))">
 					@if (string.IsNullOrWhiteSpace(item.Content))
 					{

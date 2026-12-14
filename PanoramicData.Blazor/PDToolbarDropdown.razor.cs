@@ -32,6 +32,13 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 	[Parameter] public EventCallback<string> Click { get; set; }
 
 	/// <summary>
+	/// Event raised for the same item clicks as <see cref="Click"/>, straight after it, with the item's key and the mouse
+	/// state, so a host can tell whether Ctrl, Shift or the Meta key was held. An item chosen by its shortcut key gives a
+	/// new <see cref="MouseEventArgs"/>.
+	/// </summary>
+	[Parameter] public EventCallback<KeyedEventArgs<MouseEventArgs>> ItemClick { get; set; }
+
+	/// <summary>
 	/// Gets or sets the unique identifier.
 	/// </summary>
 	[Parameter] public string Key { get; set; } = string.Empty;
@@ -141,7 +148,8 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 			IsVisible = item.IsVisible,
 			Key = item.Key,
 			ShortcutKey = item.ShortcutKey,
-			Text = item.Text
+			Text = item.Text,
+			ToolTip = item.ToolTip
 		});
 		StateHasChanged();
 	}
@@ -194,7 +202,7 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 		{
 			if (item.ShortcutKey.IsMatch(e.Key, e.Code, e.AltKey, e.CtrlKey, e.ShiftKey))
 			{
-				await InvokeAsync(async () => await OnItemClick(item).ConfigureAwait(true)).ConfigureAwait(true);
+				await InvokeAsync(async () => await OnItemClick(item, new MouseEventArgs()).ConfigureAwait(true)).ConfigureAwait(true);
 				break;
 			}
 		}
@@ -225,7 +233,7 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 		GC.SuppressFinalize(this);
 	}
 
-	private async Task OnItemClick(MenuItem item)
+	private async Task OnItemClick(MenuItem item, MouseEventArgs args)
 	{
 		// A disabled item, or any item of a disabled dropdown, must not raise its click, whether clicked or by shortcut.
 		if (!IsEnabled || item.IsDisabled)
@@ -233,7 +241,9 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 			return;
 		}
 
-		await Click.InvokeAsync(item.GetKeyOrText()).ConfigureAwait(true);
+		var key = item.GetKeyOrText();
+		await Click.InvokeAsync(key).ConfigureAwait(true);
+		await ItemClick.InvokeAsync(new KeyedEventArgs<MouseEventArgs>(key, args)).ConfigureAwait(true);
 	}
 
 	/// <summary>

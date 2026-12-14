@@ -69,6 +69,29 @@ public partial class PDContextMenuStyleTests
 		=> ComponentStylesheet.Declarations(Stylesheet, "[data-bs-theme=\"dark\"] .pdcontextmenuitem:focus-visible").Should().Equal(
 			"background-color: var(--pd-contextmenu-hover-bg, #343a40);");
 
+	/// <summary>
+	/// A disabled item takes no pointer, so it cannot be hovered; one with a tooltip takes it, as a browser shows a title
+	/// only for an element under the pointer, with the ordinary arrow rather than the hand of an item that can be chosen.
+	/// </summary>
+	[Fact]
+	public void A_disabled_item_takes_the_pointer_only_when_it_has_a_tooltip()
+	{
+		ComponentStylesheet.Declarations(Stylesheet, ".pdcontextmenuitem.disabled").Should().Contain("pointer-events: none;");
+		ComponentStylesheet.Declarations(Stylesheet, ".pdcontextmenuitem.disabled[title]").Should().Equal(
+			"pointer-events: auto;",
+			"cursor: default;");
+	}
+
+	/// <summary>A disabled item with a tooltip keeps the menu's background under the pointer, light or dark, as it is not hovered.</summary>
+	[Fact]
+	public void A_disabled_item_with_a_tooltip_does_not_look_hovered()
+	{
+		ComponentStylesheet.Declarations(Stylesheet, ".pdcontextmenuitem.disabled[title]:hover").Should().Equal(
+			"background-color: var(--pd-contextmenu-bg, #fff);");
+		ComponentStylesheet.Declarations(Stylesheet, "[data-bs-theme=\"dark\"] .pdcontextmenuitem.disabled[title]:hover").Should().Equal(
+			"background-color: var(--pd-contextmenu-bg, #2b2f33);");
+	}
+
 	/// <summary>Only the menu has corners; it clips the items to them.</summary>
 	[Fact]
 	public void Only_the_menu_has_corners()

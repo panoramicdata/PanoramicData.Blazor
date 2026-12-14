@@ -59,6 +59,27 @@ public class PDMenuItemTests : BunitContext
 		separator.Content.Should().Be("<b>custom</b>");
 	}
 
+	/// <summary>A declared item's tooltip is carried to the dropdown's item and shown as its row's title.</summary>
+	[Fact]
+	public void A_declared_items_tooltip_is_carried_to_the_dropdown()
+	{
+		var cut = Render<PDToolbarDropdown>(p => p
+			.Add(x => x.ChildContent, builder =>
+			{
+				builder.OpenComponent<PDMenuItem>(0);
+				builder.AddAttribute(1, nameof(PDMenuItem.Text), "Save");
+				builder.AddAttribute(2, nameof(PDMenuItem.IsDisabled), true);
+				builder.AddAttribute(3, nameof(PDMenuItem.ToolTip), "Nothing to save yet");
+				builder.CloseComponent();
+				builder.OpenComponent<PDMenuItem>(4);
+				builder.AddAttribute(5, nameof(PDMenuItem.Text), "Open");
+				builder.CloseComponent();
+			}));
+
+		cut.Instance.Items.Select(x => x.ToolTip).Should().Equal("Nothing to save yet", string.Empty);
+		cut.FindAll("tr.pddropdownmenuitem").Select(row => row.GetAttribute("title")).Should().Equal("Nothing to save yet", null);
+	}
+
 	/// <summary>A registered item is rendered as a row of the dropdown menu.</summary>
 	[Fact]
 	public void RegisteredItem_IsRenderedInTheMenu()

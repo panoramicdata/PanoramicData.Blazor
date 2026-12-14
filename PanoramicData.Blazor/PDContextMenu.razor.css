@@ -62,12 +62,23 @@
 	background-color: var(--pd-contextmenu-bg, #fff);
 }
 
+/* A browser shows a title only under the pointer, so a disabled item with a tooltip takes it, without looking hovered;
+   its click does nothing */
+.pdcontextmenuitem.disabled[title] {
+	pointer-events: auto;
+	cursor: default;
+}
+
 .pdcontextmenu.disabled:hover {
 	background-color: var(--pd-contextmenu-bg, #fff);
 }
 
 .pdcontextmenuitem:hover {
 	background-color: var(--pd-contextmenu-hover-bg, #eee);
+}
+
+.pdcontextmenuitem.disabled[title]:hover {
+	background-color: var(--pd-contextmenu-bg, #fff);
 }
 
 /* The keyboard's item looks hovered; its outline, transparent unless a host sets it, shows in forced colours, where the
@@ -100,6 +111,10 @@
 
 [data-bs-theme="dark"] .pdcontextmenuitem:hover {
 	background-color: var(--pd-contextmenu-hover-bg, #343a40);
+}
+
+[data-bs-theme="dark"] .pdcontextmenuitem.disabled[title]:hover {
+	background-color: var(--pd-contextmenu-bg, #2b2f33);
 }
 
 [data-bs-theme="dark"] .pdcontextmenuitem:focus-visible {

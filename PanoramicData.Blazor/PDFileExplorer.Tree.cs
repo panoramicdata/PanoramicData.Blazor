@@ -65,6 +65,7 @@ public partial class PDFileExplorer
 		// allow application to alter tree context menu state
 		args.Context = folder;
 		await UpdateTreeContextState.InvokeAsync(args).ConfigureAwait(true);
+		TidySeparatorsIfSet(args.MenuItems);
 	}
 
 	/// <summary>

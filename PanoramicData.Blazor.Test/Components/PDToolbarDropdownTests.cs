@@ -11,7 +11,7 @@ namespace PanoramicData.Blazor.Test;
 /// Tests that <see cref="PDToolbarDropdown"/> renders its menu items, raises clicks for them and honours
 /// their shortcut keys and its own.
 /// </summary>
-public class PDToolbarDropdownTests : BunitContext
+public partial class PDToolbarDropdownTests : BunitContext
 {
 	private const string DropDownModulePath = "./_content/PanoramicData.Blazor/PDDropDown.razor.js";
 
