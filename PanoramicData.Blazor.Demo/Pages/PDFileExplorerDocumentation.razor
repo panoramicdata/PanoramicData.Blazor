@@ -55,8 +55,41 @@
 				<tr><td><code>TableRightClickSelectsRow</code></td><td><code>bool?</code></td><td>Sets the table apart from the tree. Null, the default, follows <code>RightClickSelectsItem</code>. See Right-Click below</td></tr>
 				<tr><td><code>TreeRightClickSelectsItem</code></td><td><code>bool?</code></td><td>Sets the tree apart from the table. Null, the default, follows <code>RightClickSelectsItem</code></td></tr>
 				<tr><td><code>TreeRightClickMarksMenuTarget</code></td><td><code>bool</code></td><td>Where a right-click in the tree does not select, it marks the folder for the tree's menu instead. False by default. See Right-Click below</td></tr>
+				<tr><td><code>TidyMenuSeparators</code></td><td><code>bool</code></td><td>After the application's menu handler, every separator in that menu shows only between two visible items. False by default. See Context Menus below</td></tr>
 			</tbody>
 		</table>
+	</section>
+
+	<section id="events">
+		<h2 class="doc-section">Events</h2>
+		<table class="table table-sm doc-props-table">
+			<thead>
+				<tr><th>Event</th><th>Type</th><th>Description</th></tr>
+			</thead>
+			<tbody>
+				<tr><td><code>ItemDoubleClick</code></td><td><code>EventCallback&lt;FileExplorerItem&gt;</code></td><td>Fired when a file is double-clicked; a double-clicked folder is opened instead, and nothing is fired while a row is being renamed</td></tr>
+				<tr><td><code>FileDoubleClick</code></td><td><code>EventCallback&lt;TableRowMouseEventArgs&lt;FileExplorerItem&gt;&gt;</code></td><td>Fired whenever <code>ItemDoubleClick</code> is, straight after it, with the file as <code>Item</code> and the double-click's <code>MouseArgs</code>, so a host can tell whether Ctrl or the Meta key was held, such as to open the file in a new browser tab. With multiple selection, each click of a Ctrl+double-click toggles the row, so the rows selected afterwards are those selected before</td></tr>
+				<tr><td><code>UpdateTableContextState</code></td><td><code>EventCallback&lt;MenuItemsEventArgs&gt;</code></td><td>Fired before the table's menu shows, so the application can add, show, hide or disable its own items; <code>Context</code> is the selected items</td></tr>
+				<tr><td><code>UpdateTreeContextState</code></td><td><code>EventCallback&lt;MenuItemsEventArgs&gt;</code></td><td>Fired before the tree's menu shows; <code>Context</code> is the folder the menu acts on</td></tr>
+			</tbody>
+		</table>
+	</section>
+
+	<section id="context-menus">
+		<h2 class="doc-section">Context Menus</h2>
+		<p>
+			The explorer shows or hides its own separators before <code>UpdateTableContextState</code> or
+			<code>UpdateTreeContextState</code> runs, and knows only its own, so items the application shows or hides there can
+			leave a separator first, last or beside another. With <code>TidyMenuSeparators="true"</code>, once the
+			application's handler has run, the explorer sets the visibility of every separator in that menu, its own and the
+			application's: a separator shows only where a visible item comes before it and another after it. The application
+			then places its separators between its groups and never shows or hides them itself.
+		</p>
+		<p>
+			A <code>MenuItem</code>'s <code>ToolTip</code> shows when the pointer rests on it, on a disabled item too, so an
+			item the application disables can say why, such as "Choose one file to open it". See the PDContextMenu
+			documentation.
+		</p>
 	</section>
 
 	<section id="right-click">

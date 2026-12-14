@@ -125,6 +125,12 @@ public partial class PDTablePage
 
 	private void OnDoubleClick(Person item) => EventManager?.Add(new Event("DoubleClick", new EventArgument("Person", item.FirstName)));
 
+	// Raised after DoubleClick, with the mouse state: try Ctrl or Shift as you double-click
+	private void OnRowDoubleClick(TableRowMouseEventArgs<Person> args) => EventManager?.Add(new Event("RowDoubleClick",
+		new EventArgument("Person", args.Item.FirstName),
+		new EventArgument("CtrlKey", args.MouseArgs.CtrlKey),
+		new EventArgument("ShiftKey", args.MouseArgs.ShiftKey)));
+
 	private void OnDrop(DropEventArgs args)
 	{
 		if (args?.Payload != null && args.Target is Person row && args.Payload is IEnumerable<Person> rows)

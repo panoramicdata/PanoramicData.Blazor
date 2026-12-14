@@ -17,6 +17,8 @@ public partial class PDContextMenuPage
 
 	private PDContextMenu? _keyboardMenu;
 
+	private MenuItem? _disabledItem;
+
 	private string LookCssClass { get; set; } = "demo-look-gear";
 
 	private bool DarkBackground { get; set; } = true;
@@ -45,7 +47,7 @@ public partial class PDContextMenuPage
 		_items.Add(new MenuItem { Text = "Five", IconCssClass = "fas fa-dice-five" });
 		_items.Add(new MenuItem { Text = "Six", IconCssClass = "fas fa-dice-six" });
 		_items.Add(new MenuItem { IsSeparator = true });
-		_items.Add(new MenuItem { Text = "Help", IconCssClass = "fas fa-question-circle" });
+		_items.Add(new MenuItem { Text = "Help", IconCssClass = "fas fa-question-circle", ToolTip = "Shows how to use the menu" });
 		_items.Add(new MenuItem { Text = "About", IsVisible = false });
 	}
 
@@ -53,9 +55,16 @@ public partial class PDContextMenuPage
 	{
 		EventManager?.Add(new Event("UpdateState"));
 
-		// randomly disable one item
+		// randomly disable one item, whose tooltip says why
 		_items.ForEach(x => x.IsDisabled = false);
-		_items[RandomNumberGenerator.GetInt32(2, 8)].IsDisabled = true;
+		if (_disabledItem is not null)
+		{
+			_disabledItem.ToolTip = string.Empty;
+		}
+
+		_disabledItem = _items[RandomNumberGenerator.GetInt32(2, 8)];
+		_disabledItem.IsDisabled = true;
+		_disabledItem.ToolTip = "Not available this time: open the menu again for another choice";
 	}
 
 	public void OnItemClick(MenuItem item) => EventManager?.Add(new Event("ItemClick", new EventArgument("Text", item.Text)));

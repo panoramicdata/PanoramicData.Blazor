@@ -28,6 +28,16 @@ public partial class PDFileExplorerPage
 	private void OnTreeContextMenuClick(MenuItemEventArgs args)
 		=> _treeMenuResult = $"Tree menu: {args.MenuItem.Text} on {(args.Context as FileExplorerItem)?.Path}";
 
+	// Menus and double-click demo state: ticked, so the demo's own separator shows only where it separates
+	protected bool TidySeparators { get; set; } = true;
+	private string? _fileResult;
+
+	// A host could open the file in a new browser tab when Ctrl, or Cmd on a Mac, was held
+	private void OnFileDoubleClick(TableRowMouseEventArgs<FileExplorerItem> args)
+		=> _fileResult = args.MouseArgs.CtrlKey || args.MouseArgs.MetaKey
+			? $"Double-clicked {args.Item.Path} with Ctrl or Cmd: a host could open it in a new tab"
+			: $"Double-clicked {args.Item.Path}";
+
 	protected PDFileExplorer? FileExplorer { get; set; }
 
 	/// <summary>
@@ -243,6 +253,26 @@ public partial class PDFileExplorerPage
 		{
 			createFileButton.IsVisible = false;
 		}
+
+		UpdatePropertiesMenuItem(args.MenuItems);
+	}
+
+	// A group of the demo's own at the end of the menu, after a separator shown as placed: with TidyMenuSeparators the
+	// explorer then hides it where it would not separate two visible items
+	private void UpdatePropertiesMenuItem(List<MenuItem> items)
+	{
+		var properties = items.Find(x => x.Key == "properties");
+		if (properties == null)
+		{
+			properties = new MenuItem { Key = "properties", Text = "Properties", IconCssClass = "fas fa-fw fa-info-circle" };
+			items.AddRange([new MenuItem { Key = "properties-separator", IsSeparator = true }, properties]);
+		}
+
+		items.Single(x => x.Key == "properties-separator").IsVisible = true;
+		var selectionCount = FileExplorer?.SelectedFilesAndFolders.Length ?? 0;
+		properties.IsVisible = selectionCount > 0;
+		properties.IsDisabled = selectionCount > 1;
+		properties.ToolTip = selectionCount > 1 ? "Choose one item to see its properties" : string.Empty;
 	}
 
 	public async Task OnTableContextMenuClick(MenuItemEventArgs args)
@@ -250,6 +280,10 @@ public partial class PDFileExplorerPage
 		if (args.MenuItem.Key == "create-file")
 		{
 			await CreateFile().ConfigureAwait(true);
+		}
+		else if (args.MenuItem.Key == "properties")
+		{
+			_fileResult = $"Properties of {FileExplorer?.SelectedFilesAndFolders.FirstOrDefault()}";
 		}
 	}
 

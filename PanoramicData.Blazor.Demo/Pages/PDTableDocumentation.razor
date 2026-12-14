@@ -251,6 +251,11 @@
 					<td>Fired when a row is double-clicked</td>
 				</tr>
 				<tr>
+					<td><code>RowDoubleClick</code></td>
+					<td><code>EventCallback&lt;TableRowMouseEventArgs&lt;TItem&gt;&gt;</code></td>
+					<td>Fired whenever <code>DoubleClick</code> is, straight after it, with the row's <code>Item</code> and the double-click's <code>MouseArgs</code>, so a handler can tell whether Ctrl, Shift or the Meta key was held. With multiple selection, each click of a Ctrl+double-click toggles the row, so the rows selected afterwards are those selected before</td>
+				</tr>
+				<tr>
 					<td><code>SortChanged</code></td>
 					<td><code>EventCallback&lt;SortCriteria&gt;</code></td>
 					<td>Fired when sort order changes</td>

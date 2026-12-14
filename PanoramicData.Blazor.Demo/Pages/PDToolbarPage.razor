@@ -18,7 +18,8 @@
 						   Items="_fileMenuItems"
 						   ShowOnMouseEnter="true"
 						   Size="_size"
-						   Click="OnFileMenuClick" />
+						   Click="OnFileMenuClick"
+						   ItemClick="OnFileMenuItemClick" />
 
 		<PDToolbarDropdown Click="OnEditMenuClick"
 						   Text="Edit"
@@ -31,7 +32,8 @@
 						   Size="_size">
 
 			<PDMenuItem Text="Redo"
-						IconCssClass="fas fa-redo" />
+						IconCssClass="fas fa-redo"
+						ToolTip="Makes the change you last undid again" />
 
 			<PDMenuItem Text="Undo"
 						IconCssClass="fas fa-undo" />
