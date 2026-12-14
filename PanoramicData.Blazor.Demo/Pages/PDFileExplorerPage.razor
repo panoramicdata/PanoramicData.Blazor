@@ -95,9 +95,31 @@
 		<span class="small text-muted ms-2">@_openFolderResult</span>
 	</div>
 
+	<div class="mt-2">
+		<strong>Right-click:</strong>
+		<div class="form-check form-check-inline ms-3">
+			<input class="form-check-input" type="checkbox" id="tableRightClickSelectsRow"
+				   checked="@TableSelectsRow"
+				   @onchange="@(() => TableSelectsRow = !TableSelectsRow)" />
+			<label class="form-check-label" for="tableRightClickSelectsRow">
+				Table selects the row (<code>TableRightClickSelectsRow</code>)
+			</label>
+		</div>
+		<div class="form-check form-check-inline">
+			<input class="form-check-input" type="checkbox" id="treeRightClickMarksMenuTarget"
+				   checked="@TreeMarksMenuTarget"
+				   @onchange="@(() => TreeMarksMenuTarget = !TreeMarksMenuTarget)" />
+			<label class="form-check-label" for="treeRightClickMarksMenuTarget">
+				Tree marks the folder for its menu (<code>TreeRightClickMarksMenuTarget</code>)
+			</label>
+		</div>
+		<span class="small text-muted ms-2">@_treeMenuResult</span>
+	</div>
+
 	<p class="small text-muted mt-2 mb-0">
 		Navigate to <code>/Library/Templates/</code> or <code>/Sharepoint/Public/</code> to see read-only files.
 		Try different combinations to compare: position (before/after), style (text/icon), and badge overlay.
+		Here <code>RightClickSelectsItem</code> is off, so a right-click selects nothing until a right-click option is ticked.
 	</p>
 </div>
 
@@ -128,7 +150,10 @@
 							ShowUploadProgressDialog="true"
 							TableContextMenuClick="OnTableContextMenuClick"
 							TableDownloadRequest="OnTableDownloadRequest"
+							TableRightClickSelectsRow="TableRightClickSelectsRowValue"
 							ToolbarClick="OnToolbarClick"
+							TreeContextMenuClick="OnTreeContextMenuClick"
+							TreeRightClickMarksMenuTarget="TreeMarksMenuTarget"
 							TreeSort="OnTreeSort"
 							UploadUrl="@(NavigationManager.ToAbsoluteUri("/files/Upload").ToString())"
 							UploadMaxSize="256"

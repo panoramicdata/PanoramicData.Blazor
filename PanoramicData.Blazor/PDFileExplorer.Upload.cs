@@ -22,11 +22,14 @@ public partial class PDFileExplorer
 				}
 			}
 
+			// the dialog's files go where it was opened for, and any other drop into the open folder
+			var folder = ReferenceEquals(args.Sender, DropZone1) ? _uploadDialogFolder : null;
+
 			// set current folder
-			args.BaseFolder = FolderPath;
+			args.BaseFolder = folder ?? FolderPath;
 
 			// add current path so it can be passed along with uploads
-			args.State = Tree.SelectedNode.Data.Path;
+			args.State = folder ?? Tree.SelectedNode.Data.Path;
 		}
 	}
 

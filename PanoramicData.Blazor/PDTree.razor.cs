@@ -199,6 +199,15 @@ public partial class PDTree<TItem> : IDisposable, IHandleEvent where TItem : cla
     [Parameter] public bool RightClickSelectsItem { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets whether a right-click on a node that does not select it, because <see cref="RightClickSelectsItem"/>
+    /// is false, marks it as the target of a context menu instead, as the folder pane of Windows Explorer does. The node
+    /// becomes <see cref="MenuTargetNode"/> and takes the <c>menu-target</c> class until <see cref="ClearMenuTarget"/> is
+    /// called, as a host does when the menu's <see cref="PDContextMenu.Closed"/> is raised; the selection is not changed.
+    /// False by default.
+    /// </summary>
+    [Parameter] public bool RightClickMarksMenuTarget { get; set; }
+
+    /// <summary>
     /// Gets or sets whether <see cref="RefreshAsync"/> raises <see cref="SelectionChange"/> for a selected node that
     /// survives the refresh. True by default, matching earlier versions, where a refresh always re-announced the
     /// selection; a consumer that reloads a detail view on that event keeps working. Set false for an
@@ -253,6 +262,39 @@ public partial class PDTree<TItem> : IDisposable, IHandleEvent where TItem : cla
     /// Gets the currently selected tree node.
     /// </summary>
     public TreeNode<TItem>? SelectedNode { get; private set; }
+
+    /// <summary>
+    /// Gets the node a right-click marked as the target of a context menu, or null. See <see cref="RightClickMarksMenuTarget"/>.
+    /// </summary>
+    public TreeNode<TItem>? MenuTargetNode { get; private set; }
+
+    /// <summary>
+    /// Removes the mark from the node a right-click marked as the target of a context menu, if there is one.
+    /// </summary>
+    public void ClearMenuTarget() => SetMenuTarget(null);
+
+    private void SetMenuTarget(TreeNode<TItem>? node)
+    {
+        if (MenuTargetNode == node)
+        {
+            return;
+        }
+
+        // both nodes re-render, also with OptimizeRendering
+        var previous = MenuTargetNode;
+        MenuTargetNode = node;
+        if (previous != null)
+        {
+            RefreshNode(previous);
+        }
+
+        if (node != null)
+        {
+            RefreshNode(node);
+        }
+
+        StateHasChanged();
+    }
 
     /// <summary>
     /// Scrolls the node with the specified ID into view using JavaScript interop.

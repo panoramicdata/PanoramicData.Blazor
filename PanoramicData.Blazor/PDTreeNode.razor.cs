@@ -157,18 +157,16 @@ public partial class PDTreeNode<TItem> where TItem : class
 	/// <param name="node">The rendered node.</param>
 	private async Task SelectEditTextAsync(TreeNode<TItem> node)
 	{
-		if (node.IsEditing && node.BeginEditEvent.WaitOne(0))
+		// A node edited as soon as it is created, before its script has loaded, is focused once the script loads
+		if (node.IsEditing && _commonModule != null && node.BeginEditEvent.WaitOne(0))
 		{
-			if (_commonModule != null)
+			try
 			{
-				try
-				{
-					await _commonModule.InvokeVoidAsync("selectText", $"PDTNE{node.Id}", 0, node.Text.Length).ConfigureAwait(true);
-				}
-				catch (JSDisconnectedException)
-				{
-					// The circuit is gone, so there is nothing left to do.
-				}
+				await _commonModule.InvokeVoidAsync("selectText", $"PDTNE{node.Id}", 0, node.Text.Length).ConfigureAwait(true);
+			}
+			catch (JSDisconnectedException)
+			{
+				// The circuit is gone, so there is nothing left to do.
 			}
 
 			node.BeginEditEvent.Reset();
@@ -194,6 +192,9 @@ public partial class PDTreeNode<TItem> where TItem : class
 			}
 		}
 	}
+
+	// The node a right-click marked as the target of the tree's context menu
+	private string? MenuTargetCssClass => Node != null && Tree?.MenuTargetNode == Node ? "menu-target" : null;
 
 	private void OnContentMouseDown(MouseEventArgs args)
 	{

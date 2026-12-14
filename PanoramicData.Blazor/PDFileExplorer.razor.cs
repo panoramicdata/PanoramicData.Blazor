@@ -329,6 +329,31 @@ public partial class PDFileExplorer : IAsyncDisposable, IHandleEvent
 	[Parameter] public bool RightClickSelectsItem { get; set; } = true;
 
 	/// <summary>
+	/// Gets or sets whether a right-click on a row of the file table selects it, as in Windows Explorer: a row that is not
+	/// selected becomes the only one selected, and a row already in the selection keeps the whole selection. Null, the
+	/// default, follows <see cref="RightClickSelectsItem"/> exactly as before. Set to true, a row's menu also keeps New
+	/// Folder and Upload Files, and a file row's menu offers Paste when something is copied, all acting on the open folder,
+	/// so they can be reached when the table has no empty space to right-click.
+	/// </summary>
+	[Parameter] public bool? TableRightClickSelectsRow { get; set; }
+
+	/// <summary>
+	/// Gets or sets whether a right-click on a folder in the tree selects it, and so opens it. Null, the default, follows
+	/// <see cref="RightClickSelectsItem"/>.
+	/// </summary>
+	[Parameter] public bool? TreeRightClickSelectsItem { get; set; }
+
+	/// <summary>
+	/// Gets or sets whether a right-click in the tree that does not select marks the folder under the pointer as the
+	/// target of the tree's menu instead, as the folder pane of Windows Explorer does. The folder takes the
+	/// <c>menu-target</c> class until the menu closes, the selection and the open folder stay as they were, every item of
+	/// the menu acts on the marked folder, and <see cref="UpdateTreeContextState"/> and <see cref="TreeContextMenuClick"/>
+	/// are given it as their Context. New Folder expands the folder and renames the new folder in place, without opening
+	/// it. A menu opened without a right-click acts on the selected folder. False by default.
+	/// </summary>
+	[Parameter] public bool TreeRightClickMarksMenuTarget { get; set; }
+
+	/// <summary>
 	/// Determines whether the navigate up to the parent folder button is visible or not.
 	/// </summary>
 	[Parameter] public bool ShowNavigateUpButton { get; set; } = true;

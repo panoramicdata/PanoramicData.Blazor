@@ -129,6 +129,18 @@
 					<td>false</td>
 					<td>Enable drag-and-drop</td>
 				</tr>
+				<tr>
+					<td><code>RightClickSelectsItem</code></td>
+					<td><code>bool</code></td>
+					<td>true</td>
+					<td>A right-click on a node selects it</td>
+				</tr>
+				<tr>
+					<td><code>RightClickMarksMenuTarget</code></td>
+					<td><code>bool</code></td>
+					<td>false</td>
+					<td>Where a right-click does not select, it marks the node as the target of a context menu instead, as the folder pane of Windows Explorer does: the node becomes <code>MenuTargetNode</code> and takes the <code>menu-target</code> class, and the selection stays where it was. Call <code>ClearMenuTarget()</code> from the menu's <code>Closed</code> event</td>
+				</tr>
 			</tbody>
 		</table>
 	</section>
@@ -195,6 +207,16 @@
 					<td>Start editing the selected node</td>
 				</tr>
 				<tr>
+					<td><code>BeginEditAsync(node)</code></td>
+					<td><code>Task</code></td>
+					<td>Start editing the given node in place, whether or not it is selected, leaving the selection where it is. <code>IsEditing</code> says whether any node is being edited</td>
+				</tr>
+				<tr>
+					<td><code>ClearMenuTarget()</code></td>
+					<td><code>void</code></td>
+					<td>Remove the mark a right-click made with <code>RightClickMarksMenuTarget</code></td>
+				</tr>
+				<tr>
 					<td><code>RefreshAsync()</code></td>
 					<td><code>Task</code></td>
 					<td>Reload tree data</td>
@@ -217,6 +239,8 @@
 				<tr><td><code>--pd-tree-selected-color</code></td><td><code>inherit</code></td><td>The selected node's text</td></tr>
 				<tr><td><code>--pd-tree-node-radius</code></td><td><code>0</code></td><td>The corner radius of a node's hover and selection</td></tr>
 				<tr><td><code>--pd-tree-node-inset-end</code></td><td><code>0</code></td><td>The gap between a node's hover and selection and the end of the tree, so rounded corners stay clear of the panel's edge</td></tr>
+				<tr><td><code>--pd-tree-menu-target-outline</code></td><td><code>1px solid var(--bs-primary, #0d6efd)</code>; in the dark theme the primary colour mixed 60% with white</td><td>The outline of the node a right-click marked as a context menu's target (<code>RightClickMarksMenuTarget</code>), drawn just inside its edges</td></tr>
+				<tr><td><code>--pd-tree-menu-target-bg</code></td><td><code>color-mix(in srgb, var(--bs-primary, #0d6efd) 10%, transparent)</code>; 25% in the dark theme</td><td>The background of the marked node, unless it is also the selected node</td></tr>
 			</tbody>
 		</table>
 	</section>

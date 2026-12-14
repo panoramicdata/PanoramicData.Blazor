@@ -51,8 +51,39 @@
 				<tr><td><code>AllowRename</code></td><td><code>bool</code></td><td>Enable renaming</td></tr>
 				<tr><td><code>AllowNewFolder</code></td><td><code>bool</code></td><td>Enable folder creation</td></tr>
 				<tr><td><code>ShowToolbar</code></td><td><code>bool</code></td><td>Show the toolbar. Without it the explorer has the <code>pdfe-no-toolbar</code> class and its panes take the full height</td></tr>
+				<tr><td><code>RightClickSelectsItem</code></td><td><code>bool</code></td><td>A right-click selects the folder or row under the pointer, in the tree and the table alike. True by default</td></tr>
+				<tr><td><code>TableRightClickSelectsRow</code></td><td><code>bool?</code></td><td>Sets the table apart from the tree. Null, the default, follows <code>RightClickSelectsItem</code>. See Right-Click below</td></tr>
+				<tr><td><code>TreeRightClickSelectsItem</code></td><td><code>bool?</code></td><td>Sets the tree apart from the table. Null, the default, follows <code>RightClickSelectsItem</code></td></tr>
+				<tr><td><code>TreeRightClickMarksMenuTarget</code></td><td><code>bool</code></td><td>Where a right-click in the tree does not select, it marks the folder for the tree's menu instead. False by default. See Right-Click below</td></tr>
 			</tbody>
 		</table>
+	</section>
+
+	<section id="right-click">
+		<h2 class="doc-section">Right-Click</h2>
+		<p>
+			By default a right-click selects the folder or row under the pointer, in both panes. In the tree, selecting a folder
+			opens it. With <code>RightClickSelectsItem="false"</code> a right-click selects nothing, and both menus act on what
+			was already selected.
+		</p>
+		<p>
+			<code>TableRightClickSelectsRow="true"</code> makes a right-click in the table select the row under the pointer, as
+			Windows Explorer does, while the tree keeps its own setting: a row that is not selected becomes the only one
+			selected, and a row already in the selection keeps the whole selection, so the menu acts on all of it. A row's menu
+			then also keeps New Folder and Upload Files, and a file row's menu offers Paste when something has been copied, all
+			acting on the open folder, never on the row right-clicked, so they can be reached when the table has no empty space
+			to right-click. A folder row's Paste pastes into that folder, as before.
+		</p>
+		<p>
+			<code>TreeRightClickMarksMenuTarget="true"</code>, where a right-click in the tree does not select, marks the folder
+			under the pointer as the target of the tree's menu, as the folder pane of Windows Explorer does. The folder takes the
+			<code>menu-target</code> class until the menu closes, however it closes, and the open folder stays open. Every item
+			of the menu acts on the marked folder: New Folder creates the new folder in it, expands it and renames the new
+			folder in place without opening it, Rename edits it in place, Delete, Copy and Cut take it, Paste pastes into it,
+			and Upload Files uploads into it. <code>UpdateTreeContextState</code> and
+			<code>TreeContextMenuClick</code> are given the marked folder as their <code>Context</code>, so a host's own items can
+			act on it too. A menu opened without a right-click acts on the selected folder.
+		</p>
 	</section>
 
 	<section id="styling">
@@ -60,6 +91,11 @@
 		<p>
 			A line separates the toolbar from the folders and files below it. It is drawn with <code>--pd-file-explorer-toolbar-border</code>,
 			which defaults to <code>1px solid var(--bs-border-color)</code>. Set it to <code>none</code> to leave the line out.
+		</p>
+		<p>
+			The folder marked for the tree's menu has an outline from <code>--pd-tree-menu-target-outline</code> and a
+			background from <code>--pd-tree-menu-target-bg</code>; their defaults follow the page's Bootstrap primary colour,
+			lightened on a dark page. See the PDTree documentation.
 		</p>
 	</section>
 

@@ -129,6 +129,7 @@
 		<PDSplitPanel Size="1">
 
 			<PDContextMenu Items="TreeContextItems"
+					   Closed="TreeContextMenuClosed"
 					   Enabled="ShowContextMenu"
 					   ExceptionHandler="ChildExceptionHandler"
 					   UpdateState="OnTreeContextMenuUpdateStateAsync"
@@ -172,7 +173,8 @@
 							LoadOnDemand="true"
 							ParentKeyField="x => x.ParentPath"
 							Ready="OnTreeReady"
-							RightClickSelectsItem="RightClickSelectsItem"
+							RightClickMarksMenuTarget="TreeMarksMenuTarget"
+							RightClickSelectsItem="TreeRightClickSelects"
 							SelectionChange="OnTreeSelectionChangeAsync"
 							Sort="OnTreeSort"
 							TextField="x => GetItemDisplayName(x)"
@@ -265,7 +267,7 @@
 							 ItemsLoaded="OnTableItemsLoaded"
 							 KeyDown="OnTableKeyDownAsync"
 							 KeyField="x => x.Path"
-							 RightClickSelectsRow="RightClickSelectsItem"
+							 RightClickSelectsRow="TableRightClickSelects"
 							 RowClass="@(x => $"{(x.IsUploading ? "uploading" : "")}")"
 							 SearchText="@FolderPath"
 							 SelectionMode="SelectionMode"

@@ -63,11 +63,26 @@ public partial class PDContextMenu
 			return;
 		}
 
-		await CloseFromKeyboardAsync().ConfigureAwait(true);
-		await ItemClick.InvokeAsync(shown[index]).ConfigureAwait(true);
+		var show = TakeOpenShow();
+		await CloseInScriptAsync().ConfigureAwait(true);
+		try
+		{
+			await ItemClick.InvokeAsync(shown[index]).ConfigureAwait(true);
+		}
+		finally
+		{
+			await RaiseClosedAsync(show).ConfigureAwait(true);
+		}
 	}
 
-	private Task CloseFromKeyboardAsync()
+	private async Task CloseFromKeyboardAsync()
+	{
+		var show = TakeOpenShow();
+		await CloseInScriptAsync().ConfigureAwait(true);
+		await RaiseClosedAsync(show).ConfigureAwait(true);
+	}
+
+	private Task CloseInScriptAsync()
 	{
 		_keyboardIndex = null;
 		return InvokeKeyboardScriptAsync(_closeMenu, Id);

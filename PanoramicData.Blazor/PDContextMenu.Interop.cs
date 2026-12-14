@@ -81,6 +81,8 @@ public partial class PDContextMenu : IAsyncDisposable
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync()
 	{
+		// A menu going away is not closed for its host
+		_openShow = 0;
 		try
 		{
 			GC.SuppressFinalize(this);
@@ -94,5 +96,7 @@ public partial class PDContextMenu : IAsyncDisposable
 		{
 			// Too bad...
 		}
+
+		_closedReference?.Dispose();
 	}
 }

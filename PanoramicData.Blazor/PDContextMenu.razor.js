@@ -2,6 +2,9 @@
 var popper = null;
 // Where the focus was as the menu opened, which closing it from the keyboard gives it back to
 var opener = null;
+// The host told when the open menu closes, given only by a host that asked, and the number of its show
+let closeReporter = null;
+let closeShow = 0;
 
 // Keys the menu's items handle, which must not also scroll the page or move the focus on
 const menuKeys = ["ArrowDown", "ArrowUp", "Home", "End", "Enter", " ", "Tab"];
@@ -28,9 +31,15 @@ export function hasPopperJs() {
 	return typeof Popper !== "undefined";
 }
 
-export function showMenu(menuId, x, y) {
+export function showMenu(menuId, x, y, reporter, show) {
+	// A menu still open is no longer this module's to close, so its host is told
+	reportClosed();
+	closeReporter = reporter ?? null;
+	closeShow = show ?? 0;
 	menuEl = document.getElementById(menuId);
-	if (menuEl) {
+	if (!menuEl) {
+		reportClosed();
+	} else {
 		if (!menuEl.contains(document.activeElement)) {
 			opener = document.activeElement;
 		}
@@ -72,6 +81,21 @@ export function hideMenu() {
 		}
 	}
 	opener = null;
+	reportClosed();
+}
+
+// Tells the host that asked that its menu has closed, once
+function reportClosed() {
+	const reporter = closeReporter;
+	closeReporter = null;
+	reporter
+		?.invokeMethodAsync(
+			"PanoramicData.Blazor.PDContextMenu.OnMenuClosed",
+			closeShow,
+		)
+		.catch(() => {
+			// The menu's component has gone
+		});
 }
 
 // Hides the menu and gives the focus back to where it was as the menu opened, if that can still take it
