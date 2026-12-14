@@ -89,7 +89,10 @@ function reportClosed() {
 	const reporter = closeReporter;
 	closeReporter = null;
 	reporter
-		?.invokeMethodAsync("PanoramicData.Blazor.PDContextMenu.OnMenuClosed", closeShow)
+		?.invokeMethodAsync(
+			"PanoramicData.Blazor.PDContextMenu.OnMenuClosed",
+			closeShow,
+		)
 		.catch(() => {
 			// The menu's component has gone
 		});

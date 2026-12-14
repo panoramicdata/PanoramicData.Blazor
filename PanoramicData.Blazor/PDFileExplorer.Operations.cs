@@ -10,6 +10,9 @@ public partial class PDFileExplorer
 	private string[] _conflictDialogList = [];
 	private double[] _lastSplitSizes = [20, 60, 20];
 
+	// The folder the upload dialog's files go into, when not the open folder
+	private string? _uploadDialogFolder;
+
 	private async Task OnTogglePreviewPanelAsync()
 	{
 		if (Splitter != null)

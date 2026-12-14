@@ -5,9 +5,6 @@
 /// </summary>
 public partial class PDFileExplorer
 {
-	// The folder the upload dialog's files go into, when not the open folder
-	private string? _uploadDialogFolder;
-
 	private async Task OnFilesDroppedAsync(DropZoneEventArgs args)
 	{
 		if (Tree?.SelectedNode?.Data != null)
