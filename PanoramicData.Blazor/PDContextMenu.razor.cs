@@ -75,21 +75,32 @@ public partial class PDContextMenu : IHandleEvent
 	/// </summary>
 	public async Task ClickHandler(MenuItem item)
 	{
-		if (!item.IsDisabled)
+		if (item.IsDisabled)
 		{
-			if (_module != null)
-			{
-				try
-				{
-					await _module.InvokeVoidAsync("hideMenu", Id).ConfigureAwait(true);
-				}
-				catch (JSDisconnectedException)
-				{
-					// The circuit is gone, so there is nothing left to do.
-				}
-			}
+			return;
+		}
 
+		// Closed follows the item's action, not the script's report of hiding the menu
+		var show = TakeOpenShow();
+		if (_module != null)
+		{
+			try
+			{
+				await _module.InvokeVoidAsync("hideMenu", Id).ConfigureAwait(true);
+			}
+			catch (JSDisconnectedException)
+			{
+				// The circuit is gone, so there is nothing left to do.
+			}
+		}
+
+		try
+		{
 			await ItemClick.InvokeAsync(item).ConfigureAwait(true);
+		}
+		finally
+		{
+			await RaiseClosedAsync(show).ConfigureAwait(true);
 		}
 	}
 
@@ -174,19 +185,23 @@ public partial class PDContextMenu : IHandleEvent
 		};
 
 		await UpdateState.InvokeAsync(cancelArgs).ConfigureAwait(true);
-		if (!cancelArgs.Cancel && _module != null && await IsPopperAvailableAsync(_module).ConfigureAwait(true))
+		if (cancelArgs.Cancel || _module is null || !await IsPopperAvailableAsync(_module).ConfigureAwait(true))
 		{
-			try
-			{
-				await _module.InvokeVoidAsync("showMenu", Id, clientX, clientY).ConfigureAwait(true);
-			}
-			catch (JSDisconnectedException)
-			{
-				// The circuit is gone, so there is nothing left to do.
-				return;
-			}
-
-			await FocusFirstAsync().ConfigureAwait(true);
+			// It does not show, so it is finished with straight away
+			await Closed.InvokeAsync().ConfigureAwait(true);
+			return;
 		}
+
+		try
+		{
+			await ShowInScriptAsync(_module, clientX, clientY).ConfigureAwait(true);
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, so there is nothing left to do.
+			return;
+		}
+
+		await FocusFirstAsync().ConfigureAwait(true);
 	}
 }

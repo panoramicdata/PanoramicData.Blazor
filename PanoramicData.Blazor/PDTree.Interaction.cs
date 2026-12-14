@@ -10,6 +10,7 @@ public partial class PDTree<TItem>
 	private int _clickCount;
 	private Timer? _clickTimer;
 	private TreeNode<TItem>? _clickedNode;
+	private TreeNode<TItem>? _editNode;
 
 	/// <summary>
 	/// Handles the click timer callback for distinguishing between single and double clicks.
@@ -84,9 +85,14 @@ public partial class PDTree<TItem>
 	/// <param name="args">The mouse event arguments.</param>
 	public void NodeMouseDown(TreeNode<TItem> node, MouseEventArgs args)
 	{
-		// ignore right button?
+		// ignore right button, or mark the node for a context menu?
 		if (args.Button == 2 && !RightClickSelectsItem)
 		{
+			if (RightClickMarksMenuTarget)
+			{
+				SetMenuTarget(node);
+			}
+
 			return;
 		}
 
@@ -123,10 +129,7 @@ public partial class PDTree<TItem>
 		}
 
 		// end edit mode
-		if (SelectedNode != null)
-		{
-			await CommitEdit().ConfigureAwait(true);
-		}
+		await CommitEdit().ConfigureAwait(true);
 
 		// select new node
 		if (SelectedNode != node)
@@ -243,40 +246,65 @@ public partial class PDTree<TItem>
 	/// </summary>
 	public async Task BeginEdit()
 	{
-		if (AllowEdit && SelectedNode != null)
+		if (SelectedNode != null)
 		{
-			// commit any other edits
-			RootNode.Walk((x) => { x.CommitEdit(); return true; });
-
-			// notify and allow cancel
-			var args = new TreeNodeBeforeEditEventArgs<TItem>(SelectedNode);
-			await BeforeEdit.InvokeAsync(args).ConfigureAwait(true);
-			if (!args.Cancel)
-			{
-				SelectedNode.BeginEdit();
-				StateHasChanged();
-			}
+			await BeginEditAsync(SelectedNode).ConfigureAwait(true);
 		}
 	}
+
+	/// <summary>
+	/// Places the given node into edit mode, whether or not it is selected, leaving the selection as it is.
+	/// </summary>
+	/// <param name="node">The node to edit.</param>
+	public async Task BeginEditAsync(TreeNode<TItem> node)
+	{
+		ArgumentNullException.ThrowIfNull(node);
+		if (!AllowEdit)
+		{
+			return;
+		}
+
+		// commit any other edits
+		RootNode.Walk((x) => { x.CommitEdit(); return true; });
+
+		// notify and allow cancel
+		var args = new TreeNodeBeforeEditEventArgs<TItem>(node);
+		await BeforeEdit.InvokeAsync(args).ConfigureAwait(true);
+		if (!args.Cancel)
+		{
+			_editNode = node;
+			node.BeginEdit();
+			StateHasChanged();
+		}
+	}
+
+	/// <summary>
+	/// Gets whether a node is being edited.
+	/// </summary>
+	public bool IsEditing => EditingNode?.IsEditing == true;
+
+	// The node being edited: the one BeginEditAsync was given, or else the selected node
+	private TreeNode<TItem>? EditingNode => _editNode is { IsEditing: true } ? _editNode : SelectedNode;
 
 	/// <summary>
 	/// Saves the current edit.
 	/// </summary>
 	public async Task CommitEdit()
 	{
-		if (SelectedNode?.IsEditing != true)
+		var node = EditingNode;
+		if (node?.IsEditing != true)
 		{
 			return;
 		}
 
-		if (string.IsNullOrWhiteSpace(SelectedNode.EditText))
+		if (string.IsNullOrWhiteSpace(node.EditText))
 		{
-			SelectedNode.CancelEdit();
+			node.CancelEdit();
 			await ExceptionHandler.InvokeAsync(new PDTreeException("A value is required")).ConfigureAwait(true);
 		}
 		else
 		{
-			await CommitEditTextAsync(SelectedNode).ConfigureAwait(true);
+			await CommitEditTextAsync(node).ConfigureAwait(true);
 		}
 	}
 
@@ -316,9 +344,9 @@ public partial class PDTree<TItem>
 	/// </summary>
 	public void CancelEdit()
 	{
-		if (SelectedNode?.IsEditing == true)
+		if (EditingNode is { IsEditing: true } node)
 		{
-			SelectedNode.CancelEdit();
+			node.CancelEdit();
 		}
 	}
 
@@ -353,7 +381,7 @@ public partial class PDTree<TItem>
 	{
 		await HandleEditKeyAsync(args.Code).ConfigureAwait(true);
 
-		if (SelectedNode?.IsEditing == false)
+		if (SelectedNode != null && !IsEditing)
 		{
 			await HandleNavigationKeyAsync(SelectedNode, args.Code).ConfigureAwait(true);
 		}

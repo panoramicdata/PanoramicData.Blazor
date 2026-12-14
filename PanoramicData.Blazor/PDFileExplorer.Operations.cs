@@ -56,7 +56,7 @@ public partial class PDFileExplorer
 		{
 			"navigate-up" => NavigateUpAsync(),
 			"open" => OpenSelectedFolderAsync(),
-			"create-folder" => CreateNewFolderAsync(false),
+			"create-folder" => CreateNewTableFolderAsync(),
 			"delete" => DeleteFilesAsync(),
 			"upload" => ShowUploadDialogAsync(),
 			"refresh" => RefreshAllAsync(),
@@ -144,8 +144,19 @@ public partial class PDFileExplorer
 		}
 	}
 
-	private async Task ShowUploadDialogAsync()
+	// The dialog's files go into the open folder
+	private Task ShowUploadDialogAsync() => ShowUploadDialogForAsync(null);
+
+	// The dialog's files go into the folder the tree's menu acts on
+	private Task ShowUploadDialogAsync(TreeNode<FileExplorerItem> node)
+		=> ShowUploadDialogForAsync(node == Tree?.SelectedNode ? null : node.Data?.Path);
+
+	/// <summary>
+	/// Shows the upload dialog for files to go into the given folder, or into the open folder when null.
+	/// </summary>
+	private async Task ShowUploadDialogForAsync(string? folderPath)
 	{
+		_uploadDialogFolder = folderPath;
 		if (UploadDialog != null)
 		{
 			await UploadDialog.ShowAsync().ConfigureAwait(true);
@@ -192,34 +203,28 @@ public partial class PDFileExplorer
 		}
 	}
 
-	private async Task CreateNewFolderAsync(bool createInTree = true)
+	// In the open folder, as from the table or the toolbar
+	private Task CreateNewTableFolderAsync()
+		=> Tree?.SelectedNode is { } node ? CreateNewFolderAsync(node, false) : Task.CompletedTask;
+
+	private async Task CreateNewFolderAsync(TreeNode<FileExplorerItem> node, bool createInTree)
 	{
-		if (Tree?.SelectedNode?.Data is not { } folder)
+		if (Tree is null || node.Data is null)
 		{
 			return;
 		}
 
 		// determine default name
 		var newFolderName = createInTree
-			? await GetUniqueTreeFolderNameAsync(Tree.SelectedNode).ConfigureAwait(true)
+			? await GetUniqueTreeFolderNameAsync(node).ConfigureAwait(true)
 			: GetUniqueTableFolderName();
 
-		// create new folder via api
-		var newItem = new FileExplorerItem
-		{
-			EntryType = FileExplorerItemType.Directory,
-			Name = newFolderName,
-			Path = $"{folder.Path.TrimEnd('/')}/{newFolderName}",
-			HasSubFolders = false
-		};
-		var result = await DataProvider.CreateAsync(newItem, CancellationToken.None).ConfigureAwait(true);
-		if (!result.Success)
+		// create new folder, then select new node and finally begin edit mode
+		if (await CreateFolderAsync(node, newFolderName).ConfigureAwait(true) is not { } newItem)
 		{
 			return;
 		}
 
-		// refresh current node, select new node and finally begin edit mode
-		await Tree.RefreshNodeAsync(Tree.SelectedNode).ConfigureAwait(true);
 		if (createInTree)
 		{
 			await EditNewTreeFolderAsync(newItem.Path).ConfigureAwait(true);
@@ -228,6 +233,58 @@ public partial class PDFileExplorer
 		{
 			await EditNewTableFolderAsync(newFolderName).ConfigureAwait(true);
 		}
+	}
+
+	/// <summary>
+	/// Creates a folder in a marked folder, as the folder pane of Windows Explorer does: the marked folder is expanded and
+	/// the new folder renamed in place, while the open folder and the selection stay as they were.
+	/// </summary>
+	private async Task CreateNewFolderInPlaceAsync(TreeNode<FileExplorerItem> node)
+	{
+		if (Tree is null || node.Data is not { } folder)
+		{
+			return;
+		}
+
+		var newFolderName = await GetUniqueTreeFolderNameAsync(node).ConfigureAwait(true);
+		if (await CreateFolderAsync(node, newFolderName).ConfigureAwait(true) is not { } newItem)
+		{
+			return;
+		}
+
+		// the open folder shows the new folder as a row
+		if (folder.Path == FolderPath)
+		{
+			await RefreshTableAsync().ConfigureAwait(true);
+		}
+
+		if (Tree.RootNode.Find(newItem.Path) is { } newNode)
+		{
+			await Tree.BeginEditAsync(newNode).ConfigureAwait(true);
+		}
+	}
+
+	/// <summary>
+	/// Creates a folder with the given name in the folder of the given node, and reloads the node's folders.
+	/// </summary>
+	/// <returns>The new folder, or null when the provider refused it.</returns>
+	private async Task<FileExplorerItem?> CreateFolderAsync(TreeNode<FileExplorerItem> node, string name)
+	{
+		var newItem = new FileExplorerItem
+		{
+			EntryType = FileExplorerItemType.Directory,
+			Name = name,
+			Path = $"{node.Data!.Path.TrimEnd('/')}/{name}",
+			HasSubFolders = false
+		};
+		var result = await DataProvider.CreateAsync(newItem, CancellationToken.None).ConfigureAwait(true);
+		if (!result.Success)
+		{
+			return null;
+		}
+
+		await Tree!.RefreshNodeAsync(node).ConfigureAwait(true);
+		return newItem;
 	}
 
 	/// <summary>
@@ -282,9 +339,9 @@ public partial class PDFileExplorer
 		}
 	}
 
-	private async Task DeleteFolderAsync()
+	private async Task DeleteFolderAsync(TreeNode<FileExplorerItem> node)
 	{
-		if (_selectedNode?.Data is not { } folder || DeleteDialog == null)
+		if (node.Data is not { } folder || DeleteDialog == null)
 		{
 			return;
 		}
@@ -292,27 +349,60 @@ public partial class PDFileExplorer
 		var deleteArgs = await RequestDeleteAsync([folder], items => $"Are you sure you wish to delete '{items[0].Name}'?").ConfigureAwait(true);
 		if (deleteArgs.Resolution == DeleteArgs.DeleteResolutions.Delete && deleteArgs.Items.Length > 0)
 		{
-			await DeleteTreeFolderAsync(deleteArgs.Items[0]).ConfigureAwait(true);
+			await DeleteTreeFolderAsync(deleteArgs.Items[0], node).ConfigureAwait(true);
 		}
 	}
 
 	/// <summary>
-	/// Deletes a folder, removing the selected tree node once it is gone.
+	/// Deletes a folder, removing its tree node once it is gone.
 	/// </summary>
-	private async Task DeleteTreeFolderAsync(FileExplorerItem folder)
+	private async Task DeleteTreeFolderAsync(FileExplorerItem folder, TreeNode<FileExplorerItem> node)
 	{
 		try
 		{
 			var result = await DataProvider.DeleteAsync(folder, CancellationToken.None).ConfigureAwait(true);
-			if (result.Success && Tree?.SelectedNode != null)
+			if (result.Success)
 			{
-				await Tree.RemoveNodeAsync(Tree.SelectedNode).ConfigureAwait(true);
+				await RemoveDeletedFolderAsync(node).ConfigureAwait(true);
 			}
 		}
 		catch (Exception ex)
 		{
 			await OnException(ex).ConfigureAwait(true);
 		}
+	}
+
+	/// <summary>
+	/// Takes a deleted folder out of the tree. When it was or held the open folder its parent is opened, as before;
+	/// otherwise the open folder stays open, its table refreshed when the folder was one of its rows.
+	/// </summary>
+	private async Task RemoveDeletedFolderAsync(TreeNode<FileExplorerItem> node)
+	{
+		if (IsOpenFolderOrAbove(node))
+		{
+			await Tree!.RemoveNodeAsync(node).ConfigureAwait(true);
+			return;
+		}
+
+		await RefreshTreeAsync().ConfigureAwait(true);
+		if (node.Data?.ParentPath == FolderPath)
+		{
+			await RefreshTableAsync().ConfigureAwait(true);
+			await RefreshToolbarAsync().ConfigureAwait(true);
+		}
+	}
+
+	private bool IsOpenFolderOrAbove(TreeNode<FileExplorerItem> node)
+	{
+		for (var open = Tree?.SelectedNode; open != null; open = open.ParentNode)
+		{
+			if (open == node)
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private async Task DeleteFilesAsync()

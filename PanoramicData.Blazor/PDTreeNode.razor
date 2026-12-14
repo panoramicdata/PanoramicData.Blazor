@@ -16,7 +16,7 @@
         {
             <i class="far @(Node.IsExpanded ? "fa-minus-square" : "fa-plus-square") pd-pointer" @onclick="OnToggleExpandAsync"></i>
         }
-        <div id="@($"pdtnc-{Node?.Id}")" @ref="ContentRef" class="pdtreenode_content @((Node?.IsSelected ?? false) ? "selected" : null) @ContentDragCssClass"
+        <div id="@($"pdtnc-{Node?.Id}")" @ref="ContentRef" class="pdtreenode_content @((Node?.IsSelected ?? false) ? "selected" : null) @MenuTargetCssClass @ContentDragCssClass"
              @oncontextmenu:preventDefault
              @oncontextmenu="() => { }"
              @onmousedown="OnContentMouseDown"

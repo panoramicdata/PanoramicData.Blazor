@@ -7,6 +7,11 @@ public partial class PDFileExplorer
 {
 	private string _pasteTarget = string.Empty;
 
+	private bool TableRightClickSelects => TableRightClickSelectsRow ?? RightClickSelectsItem;
+
+	// Where a selected file row's Paste goes: nowhere, unless a right-click selects rows by choice
+	private string? FileRowPasteTarget => TableRightClickSelectsRow == true ? FolderPath : null;
+
 	private void OnTableItemsLoaded(List<FileExplorerItem> items)
 	{
 		// insert special .. folder?
@@ -237,7 +242,10 @@ public partial class PDFileExplorer
 
 	private void UpdateTableFolderMenuItems(FileExplorerItem[] selectedItems)
 	{
-		var canAddToFolder = selectedItems.Length == 0 && _selectedNode?.Data?.CanAddItems == true;
+		// where a right-click selects rows by choice, a row's menu keeps the open folder's items, as there may be no
+		// empty space to right-click
+		var isForOpenFolder = selectedItems.Length == 0 || TableRightClickSelectsRow == true;
+		var canAddToFolder = isForOpenFolder && _selectedNode?.Data?.CanAddItems == true;
 		_menuOpen.IsVisible = selectedItems.Length == 1 && selectedItems[0].EntryType == FileExplorerItemType.Directory;
 		_menuNewFolder.IsVisible = canAddToFolder;
 		_menuUploadFiles.IsVisible = canAddToFolder;
@@ -280,10 +288,11 @@ public partial class PDFileExplorer
 	/// </summary>
 	private string? GetPasteTarget(ElementInfo? sourceElement, FileExplorerItem[] selectedItems)
 	{
-		// did user right click in selected row? - can only paste if selected item is a folder
+		// did user right click in selected row? - can only paste if selected item is a folder, or into the open folder
+		// where a right-click selects rows by choice, as there may be no empty space to right-click
 		if (IsInSelectedRow(sourceElement))
 		{
-			return selectedItems[0].EntryType == FileExplorerItemType.Directory ? selectedItems[0].Path : null;
+			return selectedItems[0].EntryType == FileExplorerItemType.Directory ? selectedItems[0].Path : FileRowPasteTarget;
 		}
 
 		// if user right clicked in whitespace then use current folder
@@ -328,7 +337,7 @@ public partial class PDFileExplorer
 			"Download" => TableDownloadRequest.InvokeAsync(new TableSelectionEventArgs<FileExplorerItem>(Table.GetSelectedItems())),
 			"Copy" or "Cut" => SetCopyPayload(Table.GetSelectedItems(), menuItem.Text == "Cut"),
 			"Paste" => PasteAsync(_pasteTarget),
-			"New Folder" => CreateNewFolderAsync(false),
+			"New Folder" => CreateNewTableFolderAsync(),
 			"Upload Files" => ShowUploadDialogAsync(),
 			_ => Task.CompletedTask
 		}).ConfigureAwait(true);
