@@ -11,6 +11,9 @@ public class TimelineGeneralOptions
 	/// <summary>Gets or sets a value indicating whether the timeline automatically refreshes data when the view range changes. Defaults to <c>true</c>.</summary>
 	public bool AutoRefresh { get; set; } = true;
 
+	/// <summary>Gets or sets how the series are drawn: stacked into bars (the default) or as separate lines.</summary>
+	public TimelineChartType ChartType { get; set; } = TimelineChartType.StackedBars;
+
 	/// <summary>Gets or sets the date format string used for axis labels. Defaults to <c>"dd/MM/yy"</c>.</summary>
 	public string DateFormat { get; set; } = "dd/MM/yy";
 

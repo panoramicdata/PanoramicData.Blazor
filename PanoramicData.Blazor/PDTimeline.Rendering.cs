@@ -7,18 +7,11 @@ public partial class PDTimeline
 {
 	private double GetMaxValue(DataPoint[] points)
 	{
-		double max = 0;
-
-		DataPoint[] tempArray = [.. points.Where(x => x != null && x.SeriesValues.Length > 0)];
-		if (tempArray.Length != 0)
-		{
-			max = tempArray.Max(x => x.SeriesValues.Sum(y => YValueTransform(y)));
-		}
-
-		return max;
+		var tallest = GetTallestPlotted(points);
+		return tallest?.Plotted ?? 0;
 	}
 
-	/// <summary>The value shown by the maximum label: the configured maximum, or the untransformed total of the tallest bar.</summary>
+	/// <summary>The value shown by the maximum label: the configured maximum, or the untransformed value at the top of the plot.</summary>
 	private double GetMaxLabelValue(DataPoint[] points)
 	{
 		if (Options.YAxis.MaxValue.HasValue)
@@ -26,11 +19,35 @@ public partial class PDTimeline
 			return Options.YAxis.MaxValue.Value;
 		}
 
-		var tallest = points
-			.Where(x => x != null && x.SeriesValues.Length > 0)
-			.MaxBy(x => x.SeriesValues.Sum(y => YValueTransform(y)));
-		return tallest?.SeriesValues.Sum() ?? 0;
+		return GetTallestPlotted(points)?.Raw ?? 0;
 	}
+
+	/// <summary>
+	/// The highest thing on the plot, as its transformed height and its own value: the tallest bar's total when stacked,
+	/// the largest single value when drawn as lines, or a higher reference line.
+	/// </summary>
+	private (double Plotted, double Raw)? GetTallestPlotted(DataPoint[] points)
+	{
+		var candidates = Options.General.ChartType == TimelineChartType.Lines
+			? LineCandidates(points)
+			: StackedCandidates(points);
+		var all = candidates
+			.Concat(Options.YAxis.ReferenceLines.Select(r => (Plotted: YValueTransform(r.Value), Raw: r.Value)))
+			.ToList();
+		return all.Count == 0 ? null : all.MaxBy(c => c.Plotted);
+	}
+
+	private IEnumerable<(double Plotted, double Raw)> StackedCandidates(DataPoint[] points)
+		=> points
+			.Where(x => x != null && x.SeriesValues.Length > 0)
+			.Select(x => (x.SeriesValues.Sum(y => YValueTransform(y)), x.SeriesValues.Sum()));
+
+	private IEnumerable<(double Plotted, double Raw)> LineCandidates(DataPoint[] points)
+		=> points
+			.Where(x => x != null)
+			.SelectMany(x => x.SeriesValues)
+			.Where(double.IsFinite)
+			.Select(v => (YValueTransform(v), v));
 
 	private string FormatMaxLabel(double value) => value.ToString(Options.YAxis.MaxValueFormat, CultureInfo.CurrentCulture);
 

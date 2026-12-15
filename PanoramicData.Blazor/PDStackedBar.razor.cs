@@ -96,6 +96,12 @@ public partial class PDStackedBar : IEnablable
 			var count = Math.Min(Options.Series.Length, DataPoint.SeriesValues.Length);
 			for (var i = 0; i < count; i++)
 			{
+				// a value that is not a number is a gap in a line chart, not a reading
+				if (!double.IsFinite(DataPoint.SeriesValues[i]))
+				{
+					continue;
+				}
+
 				sb.Append(Options.Series[i].Label)
 				  .Append(": ")
 				  .AppendLine(DataPoint.SeriesValues[i].ToString(Options.Series[i].Format, CultureInfo.InvariantCulture));

@@ -28,4 +28,10 @@ public class TimelineYAxisOptions
 
 	/// <summary>Gets or sets the colour of the gridlines.</summary>
 	public string GridLineColour { get; set; } = "rgba(128, 128, 128, 0.25)";
+
+	/// <summary>
+	/// Gets or sets horizontal lines drawn at fixed values, such as thresholds. Unless <see cref="MaxValue"/> is set, the
+	/// axis maximum rises to include the highest of them; a line above a set maximum is not drawn.
+	/// </summary>
+	public TimelineReferenceLine[] ReferenceLines { get; set; } = [];
 }
