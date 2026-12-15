@@ -33,7 +33,7 @@ public partial class PDTimelineDocumentation
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 		var points = new List<DataPoint>();
-		for (var day = start.Date; day < end && day < _linesMaxDate; day = day.AddDays(1))
+		for (var day = scale.PeriodStart(start); day < end && day < _linesMaxDate; day = day.AddDays(1))
 		{
 			var index = (day - _linesMinDate).TotalDays;
 			points.Add(new DataPoint
