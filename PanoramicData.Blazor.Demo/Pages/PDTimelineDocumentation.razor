@@ -34,6 +34,34 @@
 				</p>
 			</Description>
 		</DocExample>
+
+		<DocExample Title="Lines and Reference Lines"
+					AnchorId="lines-and-reference-lines"
+					Code="@_linesExampleCode"
+					Language="razor"
+					DemoStyle="height: 220px;">
+			<DemoContent>
+				<PDTimeline MinDateTime="@_linesMinDate"
+							MaxDateTime="@_linesMaxDate"
+							Scale="TimelineScale.Days"
+							DataProvider="GetLineDataAsync"
+							Options="@_lineOptions" />
+			</DemoContent>
+			<Description>
+				<p>
+					Set <code>Options.General.ChartType</code> to <code>TimelineChartType.Lines</code> to draw each series as its
+					own line instead of stacking them. Use it for levels, such as a size per server, where adding the series
+					together means nothing. The axis then scales to the largest single value, and a <code>double.NaN</code>
+					value, or one a column does not carry, leaves a gap rather than a fall to zero.
+				</p>
+				<p>
+					<code>Options.YAxis.ReferenceLines</code> draws horizontal lines at fixed values, such as warning and
+					alarm thresholds, in either chart type. The axis rises to include them unless <code>YAxis.MaxValue</code>
+					is set. Because the timeline never adds points together, a provider plotting levels should return one
+					value per period, such as the period's largest.
+				</p>
+			</Description>
+		</DocExample>
 	</section>
 
 	<section id="parameters">

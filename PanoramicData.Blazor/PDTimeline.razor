@@ -36,6 +36,29 @@
 				}
 			}
 
+			@* REFERENCE LINES *@
+			foreach (var reference in GetReferenceLines(axisMax))
+			{
+				<g class="tl-reference-line">
+					<line shape-rendering="crispEdges"
+						  stroke="@reference.Line.Colour"
+						  stroke-dasharray="@reference.Line.DashArray"
+						  x1="0"
+						  x2="@_canvasWidth"
+						  y1="@reference.Y"
+						  y2="@reference.Y" />
+					@if (!string.IsNullOrEmpty(reference.Line.Label))
+					{
+						<text>
+							<text fill="@reference.Line.Colour"
+								  text-anchor="end"
+								  x="@(_canvasWidth - 4)"
+								  y="@reference.LabelY">@reference.Line.Label</text>
+						</text>
+					}
+				</g>
+			}
+
 			@* SELECTION RANGE *@
 			if(_selectionStartIndex > -1 && _selectionEndIndex > -1)
 			{
@@ -59,6 +82,31 @@
 								  Options="Options"
 								  X="@(i * Options.Bar.Width)"
 								  YValueTransform="YValueTransform" />
+				}
+			}
+
+			@* LINES *@
+			if (IsLineChart)
+			{
+				foreach (var segment in GetLineSegments(points, axisMax))
+				{
+					if (segment.Points.Count == 1)
+					{
+						<circle class="tl-series-point"
+								cx="@segment.Points[0].X"
+								cy="@segment.Points[0].Y"
+								fill="@segment.Colour"
+								r="@Options.Line.PointRadius" />
+					}
+					else
+					{
+						<polyline class="tl-series-line"
+								  fill="none"
+								  points="@segment.PointsAttribute"
+								  stroke="@segment.Colour"
+								  stroke-linejoin="round"
+								  stroke-width="@Options.Line.Width" />
+					}
 				}
 			}
 

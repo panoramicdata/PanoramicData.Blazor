@@ -14,6 +14,8 @@ public class TimelineOptions
 	public TimelineGeneralOptions General { get; set; } = new TimelineGeneralOptions();
 	/// <summary>Gets or sets the current-time indicator options.</summary>
 	public TimelineIndicatorOptions Indicator { get; set; } = new TimelineIndicatorOptions();
+	/// <summary>Gets or sets the line options used when the chart type is <see cref="TimelineChartType.Lines"/>.</summary>
+	public TimelineLineOptions Line { get; set; } = new TimelineLineOptions();
 	/// <summary>Gets or sets pan region options.</summary>
 	public TimelinePanOptions Pan { get; set; } = new TimelinePanOptions();
 	/// <summary>Gets or sets selection highlight options.</summary>

@@ -5,7 +5,17 @@
 	 x="@X">
 	@{
 		var y = Height;
-		@if (DataPoint != null)
+		@if (Options.General.ChartType == TimelineChartType.Lines)
+		{
+			@* the timeline draws the lines; the column only carries the hover title *@
+			<rect class="tl-hit-area"
+				  fill="transparent"
+				  height="@Height"
+				  width="@Options.Bar.Width"
+				  x="0"
+				  y="0" />
+		}
+		else if (DataPoint != null)
 		{
 			for (var i = 0; i < DataPoint.SeriesValues.Length; i++)
 			{

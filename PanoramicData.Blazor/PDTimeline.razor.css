@@ -35,8 +35,14 @@
 	cursor: move;
 }
 
-.tl-grid-line, .tl-max-value {
+/* Drawn over the columns, so they must not take the hover that shows a column's tooltip. */
+.tl-grid-line, .tl-max-value, .tl-reference-line, .tl-series-line, .tl-series-point {
 	pointer-events: none;
+}
+
+.tl-reference-line text {
+	font-family: sans-serif;
+	font-size: 11px;
 }
 
 .tl-max-value text {
