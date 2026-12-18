@@ -91,6 +91,15 @@
 						 Size="_size"
 						 CssClass="btn-secondary d-none d-sm-none d-md-none d-lg-inline"
 						 Click="() => { ShowButtons = !ShowButtons; }" />
+
+		<PDToolbarDropdown Text="View"
+						   IconCssClass="fas fa-fw fa-eye"
+						   TextCssClass="d-none d-sm-none d-md-inline"
+						   IsVisible="ShowButtons"
+						   IsEnabled="EnableButtons"
+						   Items="_viewMenuItems"
+						   Size="_size"
+						   Click="OnViewMenuClick" />
 	</PDToolbar>
 
 	<EventView />

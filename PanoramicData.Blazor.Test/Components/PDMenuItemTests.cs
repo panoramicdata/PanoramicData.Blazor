@@ -80,6 +80,24 @@ public class PDMenuItemTests : BunitContext
 		cut.FindAll("tr.pddropdownmenuitem").Select(row => row.GetAttribute("title")).Should().Equal("Nothing to save yet", null);
 	}
 
+	/// <summary>A declared item's text trimming and CSS class are carried to the dropdown's item.</summary>
+	[Fact]
+	public void TextTrimming_and_CssClass_are_copied_to_the_dropdowns_item()
+	{
+		var cut = Render<PDToolbarDropdown>(p => p
+			.Add(x => x.ChildContent, builder =>
+			{
+				builder.OpenComponent<PDMenuItem>(0);
+				builder.AddAttribute(1, nameof(PDMenuItem.Text), @"D:\Reports\Monthly\Summary.docx");
+				builder.AddAttribute(2, nameof(PDMenuItem.TextTrimming), MenuTextTrimming.Path);
+				builder.AddAttribute(3, nameof(PDMenuItem.CssClass), "recent");
+				builder.CloseComponent();
+			}));
+
+		cut.Instance.Items[0].TextTrimming.Should().Be(MenuTextTrimming.Path);
+		cut.Instance.Items[0].CssClass.Should().Be("recent");
+	}
+
 	/// <summary>A registered item is rendered as a row of the dropdown menu.</summary>
 	[Fact]
 	public void RegisteredItem_IsRenderedInTheMenu()

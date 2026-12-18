@@ -1,4 +1,8 @@
-﻿/* The toolbar button is PDDropDown markup, so its styles live in wwwroot/css/main.scss. */
+﻿/* The toolbar button is PDDropDown markup, so its styles live in wwwroot/css/main.scss.
+   Settings:
+   --pd-dropdown-text-max-width: the widest a trimmed item's text grows before it is cut (32rem)
+   --pd-dropdown-submenu-open-delay: how long the pointer rests on an item before its submenu opens (150ms)
+   --pd-dropdown-submenu-close-delay: how long a submenu stays after the pointer leaves it (300ms) */
 
 .pddropdownmenuitem {
 	cursor: pointer;
@@ -39,6 +43,93 @@
 	margin: 0.5rem 0;
 }
 
+/* An item with a submenu: the submenu is laid out against the whole row, hidden, so it can be measured and placed first */
+.pddropdownmenuitem-parent {
+	position: relative;
+}
+
+.pddropdownmenuitem-arrowcell {
+	text-align: right;
+	white-space: nowrap;
+}
+
+/* Its first item level with its parent, padded as PDDropDown pads the menu; as wide as its widest item, which a
+   trimmed item keeps to the maximum */
+.pddropdownsubmenu {
+	display: block;
+	position: absolute;
+	top: calc(-1 * (0.25rem + var(--bs-dropdown-border-width, 1px)));
+	left: 100%;
+	width: max-content;
+	padding: 0.25rem 0;
+	text-align: left;
+	visibility: hidden;
+	transition: visibility 0s linear var(--pd-dropdown-submenu-close-delay, 300ms);
+}
+
+.pddropdownsubmenu-start {
+	left: auto;
+	right: 100%;
+}
+
+.pddropdownsubmenu-up {
+	top: auto;
+	bottom: calc(-1 * (0.25rem + var(--bs-dropdown-border-width, 1px)));
+}
+
+.pddropdownmenuitem-parent:not(.disabled):hover > td > .pddropdownsubmenu {
+	visibility: visible;
+	transition-delay: var(--pd-dropdown-submenu-open-delay, 150ms);
+}
+
+/* A click, or a tap, focuses the item and opens its submenu at once */
+.pddropdownmenuitem-parent:not(.disabled):focus-within > td > .pddropdownsubmenu {
+	visibility: visible;
+	transition-delay: 0s;
+}
+
+.pddropdownmenuitem-parent:focus-within {
+	background-color: var(--bs-secondary-bg, #eee);
+}
+
+/* Trimmed text: one line, cut at the maximum width, or at the room the script finds for a submenu that has too little
+   on either side of it */
+.pddropdownmenuitem-trim-end {
+	display: inline-block;
+	max-width: min(var(--pd-dropdown-text-max-width, 32rem), var(--pd-dropdown-submenu-text-room, 100vw));
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: bottom;
+}
+
+.pddropdownmenuitem-trim-path {
+	display: inline-flex;
+	max-width: min(var(--pd-dropdown-text-max-width, 32rem), var(--pd-dropdown-submenu-text-room, 100vw));
+	white-space: nowrap;
+	vertical-align: bottom;
+}
+
+.pddropdownmenuitem-path-start {
+	flex: none;
+}
+
+/* The folders between give way first, from no width at all so the file name keeps every pixel it needs, then the
+   file name */
+.pddropdownmenuitem-path-middle {
+	flex: 1 1 0;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.pddropdownmenuitem-path-end {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
 /* Dark mode support */
 [data-bs-theme="dark"] .pddropdownmenuitem:hover:not(.disabled) {
 	background-color: var(--bs-secondary-bg, #343a40);
@@ -46,4 +137,8 @@
 
 [data-bs-theme="dark"] .pddropdownseparator {
 	border-bottom-color: var(--bs-border-color, #495057);
+}
+
+[data-bs-theme="dark"] .pddropdownmenuitem-parent:focus-within {
+	background-color: var(--bs-secondary-bg, #343a40);
 }

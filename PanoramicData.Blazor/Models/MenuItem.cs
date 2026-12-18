@@ -82,6 +82,25 @@ public class MenuItem
 	public bool IsSeparator { get; set; }
 
 	/// <summary>
+	/// Gets or sets the items of a submenu opened from this item, such as a list of recent files; null, the default,
+	/// for an ordinary item. An item with a submenu shows an arrow and never raises a click itself; choosing one of its
+	/// items raises the click for that item. An empty list, or one with no visible item, shows this item greyed.
+	/// Used by <see cref="PDToolbarDropdown"/>; <see cref="PDContextMenu"/> ignores it.
+	/// </summary>
+	public List<MenuItem>? Items { get; set; }
+
+	/// <summary>
+	/// Gets or sets how the item's text is shortened when it is wider than the menu allows. With trimming on, the item
+	/// shows its text as plain text, and its full text as its tooltip when it has no <see cref="ToolTip"/> of its own.
+	/// </summary>
+	public MenuTextTrimming TextTrimming { get; set; }
+
+	/// <summary>
+	/// Gets or sets CSS classes added to the item's row, so that one menu, or one submenu, can be styled on its own.
+	/// </summary>
+	public string CssClass { get; set; } = string.Empty;
+
+	/// <summary>
 	/// Sets the short cut keys that will perform a click on this button.
 	/// In format: 'ctrl-s', 'alt-ctrl-w' (case in-sensitive)
 	/// </summary>

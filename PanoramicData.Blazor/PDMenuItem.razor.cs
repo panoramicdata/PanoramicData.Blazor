@@ -61,6 +61,18 @@ public partial class PDMenuItem
 	public string ToolTip { get; set; } = string.Empty;
 
 	/// <summary>
+	/// Gets or sets how the item's text is shortened when it is wider than the menu allows.
+	/// </summary>
+	[Parameter]
+	public MenuTextTrimming TextTrimming { get; set; }
+
+	/// <summary>
+	/// Gets or sets CSS classes added to the item's row.
+	/// </summary>
+	[Parameter]
+	public string CssClass { get; set; } = string.Empty;
+
+	/// <summary>
 	/// Sets the short cut keys that will perform a click on this button.
 	/// </summary>
 	[Parameter]

@@ -97,8 +97,97 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 		set => _dropDown = value;
 	}
 
-	// Icons keep the menu's text aligned only when some item has one; otherwise the space is just an indent.
-	private bool HasIcons => Items.Any(item => item.IsVisible && !item.IsSeparator && !string.IsNullOrWhiteSpace(item.IconCssClass));
+	// How many submenus deep a menu is drawn and searched. A menu that contains itself is also stopped where it would open
+	// again, as recursing until the stack overflowed would end the whole server process, not only the circuit.
+	private const int MaxSubmenuDepth = 8;
+
+	// Icons keep a menu's text aligned only when some item has one; otherwise the space is just an indent.
+	private static bool HasIcons(IEnumerable<MenuItem> items)
+		=> items.Any(item => item is { IsVisible: true, IsSeparator: false } && !string.IsNullOrWhiteSpace(item.IconCssClass));
+
+	// The top-level menu keeps its shortcut column's width, as it always has; a submenu only while it has a shortcut
+	private static string ShortcutCellCssClass(IEnumerable<MenuItem> items, IReadOnlyList<MenuItem> path)
+		=> path.Count == 0 || items.Any(item => item is { IsVisible: true, ShortcutKey.HasValue: true })
+			? "text-nowrap text-muted small mw-100-px text-right"
+			: "text-nowrap text-muted small text-right";
+
+	private static bool IsParent(MenuItem item) => item.Items is not null;
+
+	// A path is a file's name, shown exactly; other trimmed text drops its accelerator marker, which it does not underline
+	private static string PlainText(MenuItem item)
+	{
+		var text = item.Text ?? string.Empty;
+		var marker = text.IndexOf("&&", StringComparison.Ordinal);
+		return item.TextTrimming == MenuTextTrimming.Path || marker < 0 ? text : text.Remove(marker, 2);
+	}
+
+	private static string TextSpacing(MenuItem item) => item.ShortcutKey.HasValue ? string.Empty : "pe-1";
+
+	// A trimmed item shows its full text on hover, unless it has a tooltip of its own
+	private static string? TitleOf(MenuItem item)
+	{
+		if (!string.IsNullOrWhiteSpace(item.ToolTip))
+		{
+			return item.ToolTip;
+		}
+
+		return item.TextTrimming == MenuTextTrimming.None || string.IsNullOrWhiteSpace(item.Text) ? null : PlainText(item);
+	}
+
+	// A parent with nothing to show, such as no recent files yet, is greyed rather than opening an empty menu
+	private static bool IsAvailable(MenuItem item)
+		=> !item.IsDisabled && (item.Items is null || item.Items.Any(child => child is { IsVisible: true, IsSeparator: false }));
+
+	// Within the depth drawn, and not already open further up this path
+	private static bool IsWithinReach(MenuItem item, IReadOnlyList<MenuItem> path)
+		=> path.Count < MaxSubmenuDepth && !path.Any(ancestor => ReferenceEquals(ancestor, item));
+
+	private static bool CanOpen(MenuItem item, IReadOnlyList<MenuItem> path) => IsWithinReach(item, path) && IsAvailable(item);
+
+	private static string RowCssClass(MenuItem item, bool isAvailable)
+	{
+		string[] classes = ["pddropdownmenuitem", IsParent(item) ? "pddropdownmenuitem-parent" : string.Empty, isAvailable ? string.Empty : "disabled", item.CssClass];
+		return string.Join(' ', classes.Where(css => !string.IsNullOrWhiteSpace(css)));
+	}
+
+	// Every item a menu can show, for registering and unregistering their shortcuts
+	private static IEnumerable<MenuItem> Descendants(IEnumerable<MenuItem>? items) => Descendants(items, []);
+
+	private static IEnumerable<MenuItem> Descendants(IEnumerable<MenuItem>? items, IReadOnlyList<MenuItem> path)
+	{
+		foreach (var item in (items ?? []).Where(item => item is not null))
+		{
+			yield return item;
+			if (IsWithinReach(item, path))
+			{
+				foreach (var child in Descendants(item.Items, [.. path, item]))
+				{
+					yield return child;
+				}
+			}
+		}
+	}
+
+	// The items a shortcut can choose: a parent's children can be reached only while it is enabled
+	private static IEnumerable<MenuItem> ShortcutItems(IEnumerable<MenuItem>? items) => ShortcutItems(items, []);
+
+	private static IEnumerable<MenuItem> ShortcutItems(IEnumerable<MenuItem>? items, IReadOnlyList<MenuItem> path)
+	{
+		foreach (var item in (items ?? []).Where(item => item is not null && (!item.IsDisabled || !IsParent(item))))
+		{
+			if (!IsParent(item))
+			{
+				yield return item;
+			}
+			else if (IsWithinReach(item, path))
+			{
+				foreach (var child in ShortcutItems(item.Items, [.. path, item]))
+				{
+					yield return child;
+				}
+			}
+		}
+	}
 
 	/// <summary>
 	/// Gets or sets whether the toolbar item is positioned further to the right of the previous toolbar item.
@@ -142,6 +231,7 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 		Items.Add(new MenuItem
 		{
 			Content = item.Content,
+			CssClass = item.CssClass,
 			IconCssClass = item.IconCssClass,
 			IsDisabled = item.IsDisabled,
 			IsSeparator = item.IsSeparator,
@@ -149,6 +239,7 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 			Key = item.Key,
 			ShortcutKey = item.ShortcutKey,
 			Text = item.Text,
+			TextTrimming = item.TextTrimming,
 			ToolTip = item.ToolTip
 		});
 		StateHasChanged();
@@ -176,7 +267,7 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 			GlobalEventService.RegisterShortcutKey(ShortcutKey);
 		}
 
-		foreach (var item in Items)
+		foreach (var item in Descendants(Items))
 		{
 			if (item.ShortcutKey.HasValue)
 			{
@@ -198,7 +289,7 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 			return;
 		}
 
-		foreach (var item in Items)
+		foreach (var item in ShortcutItems(Items))
 		{
 			if (item.ShortcutKey.IsMatch(e.Key, e.Code, e.AltKey, e.CtrlKey, e.ShiftKey))
 			{
@@ -220,7 +311,7 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 			GlobalEventService.UnregisterShortcutKey(ShortcutKey);
 		}
 
-		foreach (var item in Items)
+		foreach (var item in Descendants(Items))
 		{
 			if (item.ShortcutKey.HasValue)
 			{
@@ -235,8 +326,9 @@ public partial class PDToolbarDropdown : IDisposable, IEnablable
 
 	private async Task OnItemClick(MenuItem item, MouseEventArgs args)
 	{
-		// A disabled item, or any item of a disabled dropdown, must not raise its click, whether clicked or by shortcut.
-		if (!IsEnabled || item.IsDisabled)
+		// A disabled item, or any item of a disabled dropdown, must not raise its click, whether clicked or by shortcut; a
+		// parent only opens its submenu.
+		if (!IsEnabled || item.IsDisabled || IsParent(item))
 		{
 			return;
 		}
