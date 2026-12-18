@@ -176,6 +176,50 @@
 			</Description>
 		</DocExample>
 
+		<DocExample Title="With Submenus"
+					AnchorId="with-submenus"
+					Code="@_submenuExampleCode"
+					Language="razor"
+					DemoStyle="min-height: 160px;">
+			<DemoContent>
+				<PDToolbar>
+					<PDToolbarDropdown Text="File" IconCssClass="fas fa-file" Items="_submenuExampleItems" />
+				</PDToolbar>
+			</DemoContent>
+			<Description>
+				<p>
+					Give a <code>MenuItem</code> child <code>Items</code> to open a submenu from it, such as a list of recent files.
+					It shows an arrow and opens its submenu beside it when the pointer rests on it for a moment, or at once when it
+					is clicked or tapped; it stays open for a moment as the pointer crosses another item on the way to it. Choosing
+					a child raises <code>Click</code> and <code>ItemClick</code> with the child's key; the item with the submenu
+					never raises them itself. A submenu can have submenus of its own, drawn up to eight deep.
+				</p>
+				<p>
+					<code>Items</code> left <code>null</code>, the default, keeps an ordinary item. An empty list, or one with no
+					visible item, shows the item greyed with its arrow, so a page with no recent files yet shows no empty menu.
+					A submenu that would run past the right of the window opens to the left when there is room, and one that would
+					run past the bottom opens upwards.
+				</p>
+				<p>
+					Set <code>TextTrimming</code> to keep long text to one line. <code>MenuTextTrimming.End</code> cuts it at the end;
+					<code>MenuTextTrimming.Path</code> keeps the first folder and the last folder with the file name, and cuts the
+					folders between, as in <code>D:\Source\Rep…\Pages\Report.razor</code>. A trimmed item shows its full text as
+					its tooltip unless it has a <code>ToolTip</code> of its own, and shows its text as plain text, never as markup,
+					since it is often a name a person chose.
+				</p>
+				<p>
+					<code>CssClass</code> adds classes to an item's row, so one menu can be styled on its own. The widest a
+					trimmed text grows is <code>--pd-dropdown-text-max-width</code> (32rem), and the pauses before a submenu opens and
+					closes are <code>--pd-dropdown-submenu-open-delay</code> (150ms) and
+					<code>--pd-dropdown-submenu-close-delay</code> (300ms).
+				</p>
+				<p>
+					Submenus are a <code>PDToolbarDropdown</code> feature: <code>PDContextMenu</code> ignores <code>Items</code>.
+					The menu has no arrow-key navigation.
+				</p>
+			</Description>
+		</DocExample>
+
 		<DocExample Title="With Search Box"
 					AnchorId="with-search"
 					Code="@_example3Code"

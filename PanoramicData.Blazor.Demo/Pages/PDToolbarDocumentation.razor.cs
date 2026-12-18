@@ -42,6 +42,72 @@ public partial class PDToolbarDocumentation
 		</PDToolbar>
 		""";
 
+	private readonly List<MenuItem> _submenuExampleItems =
+	[
+		new MenuItem { Key = "open", Text = "Open...", IconCssClass = "fas fa-fw fa-folder-open" },
+		new MenuItem
+		{
+			Key = "recent",
+			Text = "Recent Files",
+			IconCssClass = "fas fa-fw fa-history",
+			Items =
+			[
+				new MenuItem { Key = "recent:1", Text = @"1 D:\Projects\Website\Pages\Products\Index.razor", TextTrimming = MenuTextTrimming.Path },
+				new MenuItem { Key = "recent:2", Text = "2 /Reports/Monthly/Summary.docx", TextTrimming = MenuTextTrimming.Path },
+				new MenuItem { Key = "recent:3", Text = @"3 C:\Temp\notes.txt", TextTrimming = MenuTextTrimming.Path }
+			]
+		},
+		new MenuItem
+		{
+			Key = "export",
+			Text = "Export",
+			IconCssClass = "fas fa-fw fa-file-export",
+			Items =
+			[
+				new MenuItem { Key = "export-pdf", Text = "PDF" },
+				new MenuItem { Key = "export-word", Text = "Word" }
+			]
+		}
+	];
+
+	private const string _submenuExampleCode = """
+		<PDToolbar>
+		    <PDToolbarDropdown Text="File"
+		                       IconCssClass="fas fa-file"
+		                       Items="_items" />
+		</PDToolbar>
+
+		@code {
+		    private readonly List<MenuItem> _items =
+		    [
+		        new MenuItem { Key = "open", Text = "Open...", IconCssClass = "fas fa-fw fa-folder-open" },
+		        new MenuItem
+		        {
+		            Key = "recent",
+		            Text = "Recent Files",
+		            IconCssClass = "fas fa-fw fa-history",
+		            Items =
+		            [
+		                new MenuItem { Key = "recent:1", Text = @"1 D:\Projects\Website\Pages\Products\Index.razor", TextTrimming = MenuTextTrimming.Path },
+		                new MenuItem { Key = "recent:2", Text = "2 /Reports/Monthly/Summary.docx", TextTrimming = MenuTextTrimming.Path },
+		                new MenuItem { Key = "recent:3", Text = @"3 C:\Temp\notes.txt", TextTrimming = MenuTextTrimming.Path }
+		            ]
+		        },
+		        new MenuItem
+		        {
+		            Key = "export",
+		            Text = "Export",
+		            IconCssClass = "fas fa-fw fa-file-export",
+		            Items =
+		            [
+		                new MenuItem { Key = "export-pdf", Text = "PDF" },
+		                new MenuItem { Key = "export-word", Text = "Word" }
+		            ]
+		        }
+		    ];
+		}
+		""";
+
 	private const string _example3Code = """
 		<PDToolbar>
 		    <PDToolbarButton Text="Refresh" 
