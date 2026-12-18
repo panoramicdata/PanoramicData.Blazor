@@ -42,6 +42,33 @@ public partial class PDToolbarDropdownTests : BunitContext
 		=> RenderDropdown(StandardItems(), p => p.Add(x => x.ToolTip, "Open or save files"))
 			.Find("button.dropdown-toggle").GetAttribute("title").Should().Be("Open or save files");
 
+	/// <summary>
+	/// Guards that a menu using no submenus, trimming or item classes renders exactly as it did before they were added.
+	/// </summary>
+	[Fact]
+	public void A_menu_without_submenus_or_trimming_renders_as_before()
+		=> RenderDropdown(StandardItems()).Find("table").MarkupMatches(ExpectedStandardTable);
+
+	// Captured from the menu as it rendered before submenus and trimming were added
+	private const string ExpectedStandardTable = """
+		<table b-c2b1bju46t=""><tbody>
+			<tr class="pddropdownmenuitem" b-c2b1bju46t="">
+				<td class="text-nowrap" b-c2b1bju46t=""><span class="pddropdownmenuitem-icon fas fa-folder" b-c2b1bju46t=""></span><span class="text-nowrap" b-c2b1bju46t="">Open</span></td>
+				<td class="text-nowrap text-muted small mw-100-px text-right" b-c2b1bju46t=""><span class="pe-1" b-c2b1bju46t="">Ctrl-O</span></td>
+			</tr>
+			<tr class="pddropdownseparator" b-c2b1bju46t=""><td colspan="2" b-c2b1bju46t=""></td></tr>
+			<tr class="pddropdownmenuitem" b-c2b1bju46t="">
+				<td class="text-nowrap" b-c2b1bju46t=""><span class="pddropdownmenuitem-icon fa fa-fw" b-c2b1bju46t=""></span><span class="text-nowrap pe-1" b-c2b1bju46t=""><span>Save <u>A</u>s</span></span></td>
+				<td class="text-nowrap text-muted small mw-100-px text-right" b-c2b1bju46t=""></td>
+			</tr>
+			<tr class="pddropdownmenuitem disabled" b-c2b1bju46t="">
+				<td class="text-nowrap" b-c2b1bju46t=""><span class="pddropdownmenuitem-icon fa fa-fw" b-c2b1bju46t=""></span><span class="text-nowrap pe-1" b-c2b1bju46t="">Off</span></td>
+				<td class="text-nowrap text-muted small mw-100-px text-right" b-c2b1bju46t=""></td>
+			</tr>
+			<tr class="pddropdownmenuitem" b-c2b1bju46t=""><td colspan="2" b-c2b1bju46t=""><b class="custom">Custom</b></td></tr>
+		</tbody></table>
+		""";
+
 	private static List<MenuItem> StandardItems() =>
 	[
 		new MenuItem { Key = "open", Text = "Open", IconCssClass = "fas fa-folder", ShortcutKey = ShortcutKey.Create("ctrl-o") },

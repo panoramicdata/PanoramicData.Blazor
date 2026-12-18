@@ -1,4 +1,5 @@
 ﻿@using PanoramicData.Blazor.Extensions
+@using PanoramicData.Blazor.Helpers
 
 <div class="pdtoolbaritem pdtoolbardropdown @(IsVisible ? "" : "pd-hidden") @(ShiftRight ? "align-right" : "") @ItemCssClass">
 
@@ -14,50 +15,7 @@
                 ToolTip="@ToolTip"
                 Visible="@IsVisible">
 
-        <table>
-            @foreach (var item in Items)
-            {
-                if (item.IsVisible)
-                {
-                    @if (item.IsSeparator)
-                    {
-                        <tr class="pddropdownseparator">
-                            <td colspan="2"></td>
-                        </tr>
-                    }
-                    else
-                    {
-                        <tr class="pddropdownmenuitem @(item.IsDisabled ? "disabled" : "")"
-                            title="@(string.IsNullOrWhiteSpace(item.ToolTip) ? null : item.ToolTip)"
-                            @onclick="args => OnItemClick(item, args)">
-
-                            @if (string.IsNullOrWhiteSpace(item.Content))
-                            {
-                                <td class="text-nowrap">
-                                    @if (HasIcons)
-                                    {
-                                        <span class="pddropdownmenuitem-icon @(string.IsNullOrWhiteSpace(item.IconCssClass) ? "fa fa-fw" : item.IconCssClass)"></span>
-                                    }
-                                    <span class="text-nowrap @(item.ShortcutKey.HasValue ? "" : " pe-1")">@item.Text.GetShortcutMarkup()</span>
-                                </td>
-                                <td class="text-nowrap text-muted small mw-100-px text-right">
-                                    @if (item.ShortcutKey.HasValue)
-                                    {
-                                        <span class="pe-1">@item.ShortcutKey.ToString()</span>
-                                    }
-                                </td>
-                            }
-                            else
-                            {
-                                <td colspan="2">
-                                    @((MarkupString)item.Content)
-                                </td>
-                            }
-                        </tr>
-                    }
-                }
-            }
-        </table>
+        @MenuTable(Items ?? [], [])
 
     </PDDropDown>
 
@@ -65,3 +23,97 @@
 <CascadingValue Value="(PDToolbarDropdown)this" Name="ToolbarDropdown">
     @ChildContent
 </CascadingValue>
+
+@code {
+
+	// The menu, and each submenu, keeps an icon space only when one of its own items has an icon. The path is the items
+	// whose submenus hold these items.
+	private RenderFragment MenuTable(IReadOnlyList<MenuItem> items, IReadOnlyList<MenuItem> path) => MenuTable(items, HasIcons(items), path);
+
+	private RenderFragment MenuTable(IReadOnlyList<MenuItem> items, bool hasIcons, IReadOnlyList<MenuItem> path) => @<table>
+		@foreach (var item in items.Where(item => item is { IsVisible: true }))
+		{
+			@if (item.IsSeparator)
+			{
+				<tr class="pddropdownseparator">
+					<td colspan="2"></td>
+				</tr>
+			}
+			else if (IsParent(item))
+			{
+				@ParentRow(item, hasIcons, path)
+			}
+			else
+			{
+				<tr class="@RowCssClass(item, !item.IsDisabled)"
+					title="@TitleOf(item)"
+					@onclick="args => OnItemClick(item, args)">
+
+					@if (string.IsNullOrWhiteSpace(item.Content))
+					{
+						@TextCell(item, hasIcons)
+						<td class="@ShortcutCellCssClass(items, path)">
+							@if (item.ShortcutKey.HasValue)
+							{
+								<span class="pe-1">@item.ShortcutKey.ToString()</span>
+							}
+						</td>
+					}
+					else
+					{
+						<td colspan="2">
+							@((MarkupString)item.Content)
+						</td>
+					}
+				</tr>
+			}
+		}
+	</table>;
+
+	// Its submenu is drawn inside it, beside the arrow, and opened by the stylesheet on hover or focus
+	private RenderFragment ParentRow(MenuItem item, bool hasIcons, IReadOnlyList<MenuItem> path) => @<tr class="@RowCssClass(item, CanOpen(item, path))"
+		title="@TitleOf(item)"
+		tabindex="@(CanOpen(item, path) ? "-1" : null)"
+		aria-haspopup="@(CanOpen(item, path) ? "true" : null)"
+		@onclick="args => OnItemClick(item, args)">
+
+		@if (string.IsNullOrWhiteSpace(item.Content))
+		{
+			@TextCell(item, hasIcons)
+		}
+		else
+		{
+			<td>@((MarkupString)item.Content)</td>
+		}
+		<td class="pddropdownmenuitem-arrowcell">
+			<span class="pddropdownmenuitem-arrow fas fa-chevron-right text-muted small"></span>
+			@if (CanOpen(item, path))
+			{
+				<div class="dropdown-menu pddropdownsubmenu">
+					@MenuTable(item.Items!, [.. path, item])
+				</div>
+			}
+		</td>
+	</tr>;
+
+	private static RenderFragment TextCell(MenuItem item, bool hasIcons) => @<td class="text-nowrap">
+		@if (hasIcons)
+		{
+			<span class="pddropdownmenuitem-icon @(string.IsNullOrWhiteSpace(item.IconCssClass) ? "fa fa-fw" : item.IconCssClass)"></span>
+		}
+		@if (item.TextTrimming == MenuTextTrimming.None)
+		{
+			<span class="text-nowrap @(item.ShortcutKey.HasValue ? "" : " pe-1")">@item.Text.GetShortcutMarkup()</span>
+		}
+		else
+		{
+			@TrimmedText(item)
+		}
+	</td>;
+
+	// Trimmed text is often a name a person chose, such as a file's, so it is shown as text, never as markup
+	private static RenderFragment TrimmedText(MenuItem item)
+		=> item.TextTrimming == MenuTextTrimming.Path && MenuPathText.Split(PlainText(item)) is { } path
+			? @<span class="pddropdownmenuitem-trim-path @TextSpacing(item)"><span class="pddropdownmenuitem-path-start">@path.Start</span><span class="pddropdownmenuitem-path-middle">@path.Middle</span><span class="pddropdownmenuitem-path-end">@path.End</span></span>
+			: @<span class="pddropdownmenuitem-trim-end @TextSpacing(item)">@PlainText(item)</span>;
+}

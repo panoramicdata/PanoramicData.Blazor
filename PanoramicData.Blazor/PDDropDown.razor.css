@@ -38,6 +38,12 @@
 	min-width: 200px;
 }
 
+/* A menu holding a PDToolbarDropdown submenu lets it show beside it, rather than cutting it away */
+.pd-dropdown .dropdown-menu:has(.pddropdownsubmenu)
+{
+	overflow: visible;
+}
+
 .pd-dropdown .dropdown-menu > div
 {
 	border-radius: inherit;

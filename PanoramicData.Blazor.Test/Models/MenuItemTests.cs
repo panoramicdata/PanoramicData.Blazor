@@ -21,6 +21,9 @@ public class MenuItemTests
 		item.IsSeparator.Should().BeFalse();
 		item.ShortcutKey.HasValue.Should().BeFalse();
 		item.ToolTip.Should().BeEmpty();
+		item.Items.Should().BeNull();
+		item.TextTrimming.Should().Be(MenuTextTrimming.None);
+		item.CssClass.Should().BeEmpty();
 	}
 
 	/// <summary>The convenience constructor defaults to enabled and visible.</summary>
