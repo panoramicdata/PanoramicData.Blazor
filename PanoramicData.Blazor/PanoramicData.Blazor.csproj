@@ -27,7 +27,7 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>Each result set in PDStudioResultGrid keeps its own sort, which fixes PDStudio sorting one document's results by the same column as another's. In PDStudio, sorting one document's results leaves every other document's in their own order, and choosing a document again shows its results sorted as they were left, with the sort mark and aria-sort to match, even after a document with no results was shown in between. A new run's results show in their own order until a heading is clicked. A PDStudioResultGrid used on its own keeps the sort of each result set it is given in the same way. Nothing changes for a host: it works with VirtualizeRows on and off.</PackageReleaseNotes>
+    <PackageReleaseNotes>PDStudio tells its host where the code editor's cursor is, for a footer's Ln and Col. PDStudio.CursorPositionChanged is raised with a PDStudioCursorPosition (the document's key, the line and column, and how many characters are selected) as the cursor moves or the selection changes, and when another document is chosen, with where its cursor was left; it is raised with null while the chosen document shows in the host's own editor. PDMonacoEditor.CursorPositionChanged reports the same for any editor, with the document each move was made in. Both are opt-in: the browser reports cursor moves only while one is bound, so a host that does not bind them sees no change.</PackageReleaseNotes>
   </PropertyGroup>
   <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="/" />

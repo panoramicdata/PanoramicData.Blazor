@@ -71,6 +71,12 @@
 	font-family: Consolas, "Cascadia Mono", monospace;
 }
 
+/* On the footer's right, as a code editor's status bar shows it */
+.pd-studio-tabs-demo-cursor {
+	margin-left: auto;
+	font-variant-numeric: tabular-nums;
+}
+
 .pd-studio-tabs-demo-heading {
 	margin-top: 1.5rem;
 	font-size: 1rem;
