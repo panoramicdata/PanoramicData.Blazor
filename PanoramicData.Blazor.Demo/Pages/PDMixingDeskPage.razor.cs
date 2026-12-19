@@ -137,6 +137,24 @@ public partial class PDMixingDeskPage
 	protected double Channel4Mute { get; set; }
 	protected double Channel4Pfl { get; set; }
 
+	// Popups section - more strips than fit, so the desk scrolls
+	protected List<PopupStrip> PopupStrips { get; } =
+	[
+		.. Enumerable.Range(1, 16).Select(i => new PopupStrip($"Fx {i}", i % 2 == 0 ? "#0d6efd" : "#dc3545"))
+	];
+
+	/// <summary>
+	/// A desk strip with a colour and a level.
+	/// </summary>
+	protected sealed class PopupStrip(string name, string colour)
+	{
+		public string Name { get; } = name;
+
+		public string Colour { get; set; } = colour;
+
+		public double Level { get; set; } = 0.5;
+	}
+
 	// Separate event managers for each section
 	private readonly EventManager _basicEventManager = new();
 	private readonly EventManager _colorEventManager = new();
