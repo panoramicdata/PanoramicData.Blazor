@@ -27,7 +27,7 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>Large results in PDStudio show quickly; opt-in, so a host that does not turn it on sees the results grid behave exactly as before. PDStudioOptions.VirtualizeResultRows, also PDStudioResults.VirtualizeResultRows and PDStudioResultGrid.VirtualizeRows, draws only the result rows in view and a few either side, so 10,000 rows show in a fraction of a second as a run ends and each time their document is chosen again, rather than in several seconds. Sorting still orders every row, the columns keep the widths every row needs so they do not change while scrolling, rows are striped by their number, and Tab and Shift+Tab move on to rows not yet drawn while a host handles row clicks. Selecting text copies only the rows drawn.</PackageReleaseNotes>
+    <PackageReleaseNotes>Each result set in PDStudioResultGrid keeps its own sort, which fixes PDStudio sorting one document's results by the same column as another's. In PDStudio, sorting one document's results leaves every other document's in their own order, and choosing a document again shows its results sorted as they were left, with the sort mark and aria-sort to match, even after a document with no results was shown in between. A new run's results show in their own order until a heading is clicked. A PDStudioResultGrid used on its own keeps the sort of each result set it is given in the same way. Nothing changes for a host: it works with VirtualizeRows on and off.</PackageReleaseNotes>
   </PropertyGroup>
   <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="/" />
