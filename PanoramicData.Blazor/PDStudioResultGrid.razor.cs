@@ -1,7 +1,10 @@
+using PanoramicData.Blazor.Helpers;
+
 namespace PanoramicData.Blazor;
 
 /// <summary>
-/// Shows a <see cref="PDStudioResultSet"/> as a table whose columns sort when their heading is clicked.
+/// Shows a <see cref="PDStudioResultSet"/> as a table whose columns sort when their heading is clicked. Each result set keeps
+/// its own sort: given another and then this one again, the grid shows it as it was left.
 /// </summary>
 public partial class PDStudioResultGrid : PDComponentBase, IAsyncDisposable
 {
@@ -13,8 +16,8 @@ public partial class PDStudioResultGrid : PDComponentBase, IAsyncDisposable
 	// Rows drawn beyond each edge of the view, so scrolling and Tab seldom wait for rows to be drawn.
 	private const int _overscanCount = 10;
 
-	private int? _sortColumn;
-	private bool _sortDescending;
+	private readonly StudioResultSorts _ownSorts = new();
+	private StudioResultSorts? _sharedSorts;
 	private List<GridRow>? _gridRows;
 	private string[]? _widestValues;
 	private PDStudioResultSet? _measuredResultSet;
@@ -51,6 +54,19 @@ public partial class PDStudioResultGrid : PDComponentBase, IAsyncDisposable
 	/// </summary>
 	[Parameter] public bool VirtualizeRows { get; set; }
 
+	// From PDStudioResults, which stays while the grid goes for a document with no result
+	[CascadingParameter]
+	internal StudioResultSorts? SharedSorts
+	{
+		get => _sharedSorts;
+		set => _sharedSorts = value;
+	}
+
+	// Kept by result, so another result, or a new run's, shows in its own order until sorted.
+	private StudioResultSorts Sorts => _sharedSorts ?? _ownSorts;
+
+	private StudioResultSort? Sort => Sorts.Of(ResultSet) is { } sort && sort.Column < ResultSet.Columns.Count ? sort : null;
+
 	private string GridCssClass => VirtualizeRows
 		? $"pd-studio-grid pd-studio-grid-virtual {CssClass}"
 		: $"pd-studio-grid {CssClass}";
@@ -66,14 +82,14 @@ public partial class PDStudioResultGrid : PDComponentBase, IAsyncDisposable
 		get
 		{
 			var rows = ResultSet.Rows.Select((row, index) => (index, row));
-			if (_sortColumn is not int column)
+			if (Sort is not { } sort)
 			{
 				return rows;
 			}
 
-			return _sortDescending
-				? rows.OrderByDescending(r => r.row[column], ValueComparer.Instance)
-				: rows.OrderBy(r => r.row[column], ValueComparer.Instance);
+			return sort.Descending
+				? rows.OrderByDescending(r => r.row[sort.Column], ValueComparer.Instance)
+				: rows.OrderBy(r => r.row[sort.Column], ValueComparer.Instance);
 		}
 	}
 
@@ -139,11 +155,6 @@ public partial class PDStudioResultGrid : PDComponentBase, IAsyncDisposable
 	/// <inheritdoc />
 	protected override void OnParametersSet()
 	{
-		if (_sortColumn >= ResultSet.Columns.Count)
-		{
-			_sortColumn = null;
-		}
-
 		// Another result, as when a host shows another document's, or rows added to this one
 		if (!ReferenceEquals(ResultSet, _measuredResultSet) || ResultSet.Rows.Count != _measuredRowCount)
 		{
@@ -212,28 +223,20 @@ public partial class PDStudioResultGrid : PDComponentBase, IAsyncDisposable
 	// Ascending, then descending, then back to the original order.
 	private void SortBy(int column)
 	{
-		if (_sortColumn != column)
+		Sorts.Set(ResultSet, Sort switch
 		{
-			_sortColumn = column;
-			_sortDescending = false;
-		}
-		else if (!_sortDescending)
-		{
-			_sortDescending = true;
-		}
-		else
-		{
-			_sortColumn = null;
-		}
-
+			{ Descending: false } sort when sort.Column == column => sort with { Descending = true },
+			{ Descending: true } sort when sort.Column == column => null,
+			_ => new StudioResultSort(column, false)
+		});
 		_gridRows = null;
 	}
 
 	private string SortMark(int column)
-		=> _sortColumn != column ? string.Empty : _sortDescending ? " ▼" : " ▲";
+		=> Sort is not { } sort || sort.Column != column ? string.Empty : sort.Descending ? " ▼" : " ▲";
 
 	private string AriaSort(int column)
-		=> _sortColumn != column ? "none" : _sortDescending ? "descending" : "ascending";
+		=> Sort is not { } sort || sort.Column != column ? "none" : sort.Descending ? "descending" : "ascending";
 
 	// A row as drawn: its number on screen, its index in ResultSet.Rows and its values.
 	private readonly record struct GridRow(int Number, int Index, object?[] Row);
