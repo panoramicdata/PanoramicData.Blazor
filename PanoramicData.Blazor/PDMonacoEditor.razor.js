@@ -180,7 +180,10 @@ export function trackCursor(editorKey, objRef) {
 				_documents.get(editorKey)?.currentKey ?? null,
 				event.selection.positionLineNumber,
 				event.selection.positionColumn,
-				selectedCharacters(editor.getModel(), [event.selection, ...event.secondarySelections]),
+				selectedCharacters(editor.getModel(), [
+					event.selection,
+					...event.secondarySelections,
+				]),
 			)
 			.catch(() => {
 				// The component went while the call was on its way
@@ -195,7 +198,10 @@ function selectedCharacters(model, selections) {
 	}
 
 	const lf = getMonaco().editor.EndOfLinePreference.LF;
-	return selections.reduce((count, selection) => count + model.getCharacterCountInRange(selection, lf), 0);
+	return selections.reduce(
+		(count, selection) => count + model.getCharacterCountInRange(selection, lf),
+		0,
+	);
 }
 
 // The model showing is never disposed
