@@ -225,6 +225,13 @@ public class PDStudioOptions
 	/// <summary>Gets or sets the text shown in the results before anything has run.</summary>
 	public string ResultsPlaceholderText { get; set; } = "Execute code to see results here";
 
+	/// <summary>
+	/// Gets or sets whether the results grid draws only the rows in view, and a few either side, rather than every row, so a
+	/// large result shows quickly, including on switching back to its document. Rows are then one line high, and selecting
+	/// text copies only the rows drawn. Off, the default, draws every row.
+	/// </summary>
+	public bool VirtualizeResultRows { get; set; }
+
 	/// <summary>Gets or sets how many messages are kept; the oldest are dropped first.</summary>
 	public int MaxMessages { get; set; } = 1000;
 

@@ -70,7 +70,9 @@
 	font-family: var(--bs-font-monospace, monospace);
 }
 
-.pd-studio-grid tbody tr:nth-child(even) {
+/* Virtualised rows are striped by their number, as their place among those drawn changes while scrolling. */
+.pd-studio-grid:not(.pd-studio-grid-virtual) tbody tr:nth-child(even),
+.pd-studio-grid-virtual tbody tr.pd-studio-grid-stripe {
 	background-color: var(--_pdg-stripe-bg);
 }
 
@@ -114,5 +116,16 @@
 .pd-studio-grid-empty {
 	color: var(--_pdg-muted);
 	text-align: center !important;
+	user-select: none;
+}
+
+/* Virtualised only: a row with no height holding each column's longest value, so widths suit every row, not only those drawn. */
+.pd-studio-grid-sizer td {
+	height: 0;
+	padding-top: 0;
+	padding-bottom: 0;
+	border-bottom: none;
+	line-height: 0;
+	visibility: hidden;
 	user-select: none;
 }

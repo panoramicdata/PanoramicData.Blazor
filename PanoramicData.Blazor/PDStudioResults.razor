@@ -36,7 +36,7 @@
 	<div class="pd-studio-results-content">
 		@if (ResultSet is not null)
 		{
-			<PDStudioResultGrid ResultSet="@ResultSet" OnRowClick="@OnResultRowClick" />
+			<PDStudioResultGrid ResultSet="@ResultSet" OnRowClick="@OnResultRowClick" VirtualizeRows="@VirtualizeResultRows" />
 		}
 		else if (string.IsNullOrWhiteSpace(Content))
 		{

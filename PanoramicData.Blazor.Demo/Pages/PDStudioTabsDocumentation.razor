@@ -175,6 +175,26 @@
 		</DocExample>
 	</section>
 
+	<section id="large-results">
+		<h2 class="doc-section">Large Results</h2>
+		<p>
+			The results grid draws every row it is given, and it is drawn afresh for the document shown, so a result of
+			thousands of rows takes seconds to show, both as its run ends and each time its document is chosen again. Turn on
+			<code>VirtualizeResultRows</code> and the grid draws only the rows in view, and a few either side, as it scrolls.
+			It is off by default, so a studio that does not set it behaves as it always has. In the tabs demo, choosing
+			<strong>Readings.sql</strong> again once it has run, with 10,000 rows, takes 6 to 9 seconds with it off and about
+			60 milliseconds with it on.
+		</p>
+		<table class="table table-sm doc-props-table">
+			<thead>
+				<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+			</thead>
+			<tbody>
+				<tr><td><code>PDStudioOptions.VirtualizeResultRows</code></td><td><code>bool</code></td><td>Draws only the result rows in view, and a few either side. Sorting still orders every row, and the row numbers follow it. The columns keep the widths every row needs, taken from each column's longest value, so they do not change while scrolling, and the scroll bar covers every row. Rows are striped by their number, and Tab and Shift+Tab move on to rows not yet drawn while the host handles <code>OnResultRowClick</code>. Selecting text copies only the rows drawn, so offer a download, such as <code>PDStudioResultSet.ToCsv</code>, for every row. False by default</td></tr>
+			</tbody>
+		</table>
+	</section>
+
 	<section id="limits">
 		<h2 class="doc-section">Things to Know</h2>
 		<ul>
