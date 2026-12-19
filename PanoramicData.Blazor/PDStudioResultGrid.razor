@@ -1,7 +1,8 @@
 @namespace PanoramicData.Blazor
+@using Microsoft.AspNetCore.Components.Web.Virtualization
 @inherits PDComponentBase
 
-<div class="pd-studio-grid @CssClass">
+<div class="@GridCssClass" @ref="Grid">
 	<table>
 		<thead>
 			<tr>
@@ -17,26 +18,37 @@
 					</th>
 				}
 			</tr>
-		</thead>
-		<tbody>
-			@{ var rowNumber = 0; }
-			@foreach (var (index, row) in SortedRows)
+			@if (VirtualizeRows && ResultSet.Rows.Count > 0)
 			{
-				rowNumber++;
-				<tr @attributes="RowAttributes(index, row)">
-					<td class="pd-studio-grid-rownumber">@rowNumber</td>
-					@foreach (var value in row)
+				@* Never seen: each column's longest value keeps the widths every row needs, not only those drawn *@
+				<tr class="pd-studio-grid-sizer" aria-hidden="true">
+					<td>@ResultSet.Rows.Count</td>
+					@foreach (var value in WidestValues)
 					{
-						@if (value is null or DBNull)
-						{
-							<td class="pd-studio-grid-null">NULL</td>
-						}
-						else
-						{
-							<td class="@(PDStudioResultSet.IsNumber(value) ? "pd-studio-grid-number" : null)">@PDStudioResultSet.FormatValue(value)</td>
-						}
+						<td>@value</td>
 					}
 				</tr>
+			}
+		</thead>
+		<tbody>
+			@if (VirtualizeRows)
+			{
+				<Virtualize Items="@GridRows" Context="item" ItemSize="@_rowHeight" OverscanCount="@_overscanCount" SpacerElement="tr">
+					<tr @key="item.Index" @attributes="RowAttributes(item)">
+						@RowCells(item.Number, item.Row)
+					</tr>
+				</Virtualize>
+			}
+			else
+			{
+				var rowNumber = 0;
+				foreach (var (index, row) in SortedRows)
+				{
+					rowNumber++;
+					<tr @attributes="RowAttributes(index, row)">
+						@RowCells(rowNumber, row)
+					</tr>
+				}
 			}
 			@if (ResultSet.Rows.Count == 0)
 			{
@@ -47,3 +59,20 @@
 		</tbody>
 	</table>
 </div>
+
+@code {
+	private static RenderFragment RowCells(int number, object?[] row) => @<text>
+		<td class="pd-studio-grid-rownumber">@number</td>
+		@foreach (var value in row)
+		{
+			@if (value is null or DBNull)
+			{
+				<td class="pd-studio-grid-null">NULL</td>
+			}
+			else
+			{
+				<td class="@(PDStudioResultSet.IsNumber(value) ? "pd-studio-grid-number" : null)">@PDStudioResultSet.FormatValue(value)</td>
+			}
+		}
+	</text>;
+}

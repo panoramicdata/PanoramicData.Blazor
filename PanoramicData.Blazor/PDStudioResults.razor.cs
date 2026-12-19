@@ -156,6 +156,12 @@ public partial class PDStudioResults : PDComponentBase
 	/// </summary>
 	[Parameter] public EventCallback<PDStudioResultRowClickEventArgs> OnResultRowClick { get; set; }
 
+	/// <summary>
+	/// Gets or sets whether the <see cref="ResultSet"/> grid draws only the rows in view, and a few either side, rather than
+	/// every row. See <see cref="PDStudioResultGrid.VirtualizeRows"/>.
+	/// </summary>
+	[Parameter] public bool VirtualizeResultRows { get; set; }
+
 	private string Summary
 	{
 		get
