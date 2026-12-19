@@ -1,3 +1,5 @@
+using PanoramicData.Blazor.Helpers;
+
 namespace PanoramicData.Blazor;
 
 /// <summary>
@@ -6,6 +8,9 @@ namespace PanoramicData.Blazor;
 public partial class PDStudioResults : PDComponentBase
 {
 	private string _lastContent = string.Empty;
+
+	// Given to the grid, which goes while the shown document has no result, so each result keeps its sort meanwhile
+	private readonly StudioResultSorts _resultSorts = new();
 
 	[Inject] private IJSRuntime JSRuntime { get; set; } = null!;
 

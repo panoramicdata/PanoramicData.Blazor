@@ -7,7 +7,9 @@
 			editor. The host owns the list: it adds, closes, renames and reorders documents in answer to the studio's events,
 			so its own rules (a limit on tabs, asking before an unsaved document is closed, where an opened file goes) stay
 			its own. The studio shows the chosen document, keeps each document's code, undo history, cursor and scroll in a
-			Monaco model of its own, and keeps each document's results, messages, status and result dot.
+			Monaco model of its own, and keeps each document's results, messages, status and result dot. Each document's
+			results keep their own sort, so choosing a document again shows them sorted as they were left, and a new run's
+			results show in their own order until a heading is clicked.
 		</p>
 		<p>
 			With no documents the studio has no tabs and works as one editor, as it always has.

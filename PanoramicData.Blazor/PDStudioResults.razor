@@ -34,9 +34,12 @@
 
 	<!-- Results Content -->
 	<div class="pd-studio-results-content">
-		@if (ResultSet is not null)
+		@if (ResultSet is { } resultSet)
 		{
-			<PDStudioResultGrid ResultSet="@ResultSet" OnRowClick="@OnResultRowClick" VirtualizeRows="@VirtualizeResultRows" />
+			@* The cascade draws the grid later, by which time ResultSet may be null, so it gets the one read here *@
+			<CascadingValue Value="@_resultSorts" IsFixed="true">
+				<PDStudioResultGrid ResultSet="@resultSet" OnRowClick="@OnResultRowClick" VirtualizeRows="@VirtualizeResultRows" />
+			</CascadingValue>
 		}
 		else if (string.IsNullOrWhiteSpace(Content))
 		{
