@@ -106,6 +106,7 @@
 						  DocumentMoved="MoveDocument"
 						  DocumentContextMenu="ShowTabMenuAsync"
 						  DocumentCodeChanged="OnDocumentCodeChanged"
+						  CursorPositionChanged="OnCursorPositionChanged"
 						  EditorContent="@NotesEditor"
 						  EditorContentCode="@(() => Notes)"
 						  RunOutcome="@RunOutcome"
@@ -120,6 +121,9 @@
 										 IsEnabled="@ChosenCanBeSaved"
 										 Click="SaveChosen" />
 					</ToolbarStartContent>
+					<FooterContent>
+						<span class="pd-studio-tabs-demo-cursor">@CursorText</span>
+					</FooterContent>
 				</PDStudio>
 			</div>
 

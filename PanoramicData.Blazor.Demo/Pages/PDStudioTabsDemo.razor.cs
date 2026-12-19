@@ -36,6 +36,7 @@ public partial class PDStudioTabsDemo
 	private DemoMaxTabWidth _maxTabWidth;
 	private bool _roundedMenus;
 	private bool _endsOnRealResult;
+	private PDStudioCursorPosition? _cursor;
 
 	[Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
 
@@ -243,6 +244,17 @@ public partial class PDStudioTabsDemo
 	private void MarkUnsaved(string key) => Replace(key, document => document.IsUnsaved ? document : document with { IsUnsaved = true });
 
 	private void OnChosenKeyChanged() => AddEvent("ChosenDocumentKeyChanged", TitleOf(ChosenKey ?? string.Empty));
+
+	// Not added to Recent Events, which every move would fill
+	private void OnCursorPositionChanged(PDStudioCursorPosition? position) => _cursor = position;
+
+	// As a code editor's status bar shows it; nothing while Notes shows in the host's own editor
+	private string CursorText => _cursor switch
+	{
+		null => string.Empty,
+		{ SelectionLength: > 0 } => string.Create(CultureInfo.InvariantCulture, $"Ln {_cursor.LineNumber}, Col {_cursor.Column} ({_cursor.SelectionLength} selected)"),
+		_ => string.Create(CultureInfo.InvariantCulture, $"Ln {_cursor.LineNumber}, Col {_cursor.Column}")
+	};
 
 	private void OnDocumentCodeChanged(PDStudioDocumentCodeChangedEventArgs change)
 	{

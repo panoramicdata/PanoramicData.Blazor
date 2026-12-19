@@ -46,6 +46,7 @@
 				<tr><td><code>DocumentMoved</code></td><td><code>EventCallback&lt;PDStudioDocumentMovedEventArgs&gt;</code></td><td>A tab was dragged onto another's place</td></tr>
 				<tr><td><code>DocumentContextMenu</code></td><td><code>EventCallback&lt;PDStudioDocumentContextMenuEventArgs&gt;</code></td><td>A tab was right-clicked, with the point; while bound the browser's own menu does not show. <code>PDContextMenu.ShowAsync</code> opens a menu there</td></tr>
 				<tr><td><code>DocumentCodeChanged</code></td><td><code>EventCallback&lt;PDStudioDocumentCodeChangedEventArgs&gt;</code></td><td>A document's code changed, shown or not; <code>CodeChanged</code> is raised as well for the document shown</td></tr>
+				<tr><td><code>CursorPositionChanged</code></td><td><code>EventCallback&lt;PDStudioCursorPosition?&gt;</code></td><td>Where the code editor's cursor is in the document shown; see <a href="#cursor-position">Cursor Position</a>. Unbound by default</td></tr>
 				<tr><td><code>RunOutcome</code></td><td><code>Func&lt;PDStudioRunOutcome?&gt;?</code></td><td>Says how a run ended, asked once its service returns, so its messages end on the host's line rather than a green one; see <a href="#runs">Runs</a>. Null by default</td></tr>
 			</tbody>
 		</table>
@@ -195,6 +196,20 @@
 				<tr><td><code>PDStudioOptions.VirtualizeResultRows</code></td><td><code>bool</code></td><td>Draws only the result rows in view, and a few either side. Sorting still orders every row, and the row numbers follow it. The columns keep the widths every row needs, taken from each column's longest value, so they do not change while scrolling, and the scroll bar covers every row. Rows are striped by their number, and Tab and Shift+Tab move on to rows not yet drawn while the host handles <code>OnResultRowClick</code>. Selecting text copies only the rows drawn, so offer a download, such as <code>PDStudioResultSet.ToCsv</code>, for every row. False by default</td></tr>
 			</tbody>
 		</table>
+	</section>
+
+	<section id="cursor-position">
+		<h2 class="doc-section">Cursor Position</h2>
+		<p>
+			Bind <code>CursorPositionChanged</code> to show where the cursor is, as the demo's footer shows Ln and Col. It is
+			raised with a <code>PDStudioCursorPosition</code>: the document's key, the cursor's line and column, from 1, and
+			<code>SelectionLength</code>, how many characters are selected in every selection, a line break counting one. It
+			is raised as the cursor moves or the selection changes, and when another document is chosen, with where its cursor
+			was left, line 1, column 1 for one never focused; while the code editor is hidden, as when the chosen document
+			shows in the host's own editor, it is raised with null. Each position is raised once, and without documents the
+			key is null. The column counts a tab as one. A studio that does not bind it behaves as it always has, and the
+			browser does not report cursor moves.
+		</p>
 	</section>
 
 	<section id="limits">
