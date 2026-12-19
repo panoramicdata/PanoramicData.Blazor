@@ -505,6 +505,11 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 
 	private static PDStudioResultSet SqlResultSet(string code)
 	{
+		if (code.Contains("FROM Readings", StringComparison.OrdinalIgnoreCase))
+		{
+			return Readings();
+		}
+
 		if (code.Contains("SUM", StringComparison.OrdinalIgnoreCase) || code.Contains("GROUP BY", StringComparison.OrdinalIgnoreCase))
 		{
 			return new PDStudioResultSet
@@ -526,6 +531,27 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 			Duration = TimeSpan.FromMilliseconds(23)
 		};
 	}
+	private static readonly string[] _readingSites = ["Head Office", "Leeds", "Warehouse 2", "Bristol"];
+
+	// 10,000 rows, the most SQL Studio's Row limit allows, for PDStudioOptions.VirtualizeResultRows; one site name far
+	// down is the longest, to show the columns are sized for every row and not only those drawn.
+	private static PDStudioResultSet Readings() => new()
+	{
+		Columns = [new("id", "integer"), new("device", "text"), new("site", "text"), new("reading", "numeric"), new("recorded", "timestamp")],
+		Rows =
+		[
+			.. Enumerable.Range(1, 10_000).Select(i => new object?[]
+			{
+				i,
+				$"DEV-{i % 250:D3}",
+				i == 9_000 ? "Warehouse 2, loading bay (north side)" : _readingSites[i % _readingSites.Length],
+				i % 13 == 0 ? null : Math.Round(i * 0.37m % 100, 2),
+				new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc).AddMinutes(i * 7)
+			})
+		],
+		Duration = TimeSpan.FromMilliseconds(380)
+	};
+
 	private static string GenerateSqlOutput(string sql)
 	{
 		// Mock SQL execution results

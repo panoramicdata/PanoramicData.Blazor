@@ -52,6 +52,7 @@ public partial class PDStudioDemo : IDisposable
 			GROUP BY c.id, c.name
 			ORDER BY total_spent DESC
 			""", "sql"),
+		new("10,000 readings", "SELECT Id, Device, Site, Reading, Recorded FROM Readings", "sql"),
 		new("Heading and paragraph", "<h1>Hello World</h1>\n<p>This is a sample HTML document.</p>", "html"),
 		new("Counting loop", "for (let i = 0; i < 5; i++) {\n  console.log('Count: ' + i);\n}", "javascript")
 	];

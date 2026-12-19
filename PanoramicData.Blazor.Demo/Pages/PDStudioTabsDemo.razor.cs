@@ -165,6 +165,7 @@ public partial class PDStudioTabsDemo
 			SqlDocument("settings-devices", "Settings.sql", "Device Summary", "-- Read-only, so its tab shows a lock and Save stays greyed\nSELECT * FROM Devices") with { IsReadOnly = true },
 			SqlDocument("long", "Long Query.sql", null, _longQuery),
 			SqlDocument("long-name", "QuarterlyServiceDeskTicketVolumesByCustomerPriorityAndBreach.sql", "Reports", "-- A long name with no spaces, read-only and unsaved: at a maximum tab width it ends in an ellipsis\nSELECT Customer, Priority, COUNT(*) AS Tickets\nFROM Tickets\nGROUP BY Customer, Priority") with { IsReadOnly = true, IsUnsaved = true },
+			SqlDocument("readings", "Readings.sql", "Reports", "-- 10,000 rows: run it, choose another tab, then come back to it.\n-- Tick Virtualize Result Rows above to draw only the rows in view.\nSELECT Id, Device, Site, Reading, Recorded\nFROM Readings"),
 			new("broken", "Broken.ncalc") { ToolTip = "Runs and fails, so its tab shows a red dot", IconCssClass = "fas fa-calculator", Language = "ncalc", InitialCode = "1 +" },
 			new("slow", "Slow.ncalc") { ToolTip = "Runs for eight seconds, then stops at the time limit", IconCssClass = "fas fa-calculator", Language = "ncalc", InitialCode = "sleep(10)" },
 			new("notes", "Notes") { ToolTip = "Edited in the host's own editor", IconCssClass = "fas fa-sticky-note", Language = "plaintext", UsesCodeEditor = false }

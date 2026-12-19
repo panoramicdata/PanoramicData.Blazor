@@ -29,6 +29,7 @@
 			<li>Tick <strong>Show Running on the Arrows and List</strong>, run <strong>Slow.ncalc</strong>, which runs for eight seconds, and scroll its tab out of sight (add tabs until they overflow): the arrow on its side pulses beside any unsaved dot, its tooltip names the run, and its entry in the open tabs list pulses too.</li>
 			<li>Run <strong>Broken.ncalc</strong>: it ends on a green "completed successfully" line after its own red error. Tick <strong>End Each Run on Its Real Result</strong> and run it again: it ends on its error. The read-only <strong>Settings.sql</strong> in <em>Device Summary</em> asks for every column, so with the tick its run ends on a warning.</li>
 			<li>Tick <strong>Count Only Problems on Messages</strong>: the Messages count goes after a clean run, reads "1 warning" in amber after that Settings.sql run, and "1 error" in red once a run fails; run that tab again cleanly and the count goes, as its dot turns green, while the error line stays until Clear. Its tooltip says what it counts.</li>
+			<li>Run <strong>Readings.sql</strong> in <em>Reports</em>, which returns 10,000 rows, then choose another tab and come back to it: every row is drawn again, which takes seconds. Tick <strong>Virtualize Result Rows</strong> and do the same: only the rows in view are drawn, and they show at once. Scroll down: the site column was already wide enough for row 9,000's longer name.</li>
 			<li>Tick <strong>Write Messages to the Server Log at Information at Most</strong> and run <strong>Broken.ncalc</strong>: its error line is still red here and counted, but PDStudio writes it to the demo server's console as <code>info</code> rather than <code>fail</code>, so a user's own mistakes raise no alert where errors in the log do. The demo's own service still logs its exception as an error: what a host's service logs is the host's to decide.</li>
 		</ul>
 
@@ -78,6 +79,10 @@
 			<div class="form-check">
 				<input id="tabsDemoServerLog" class="form-check-input" type="checkbox" @bind="CapsServerLog" />
 				<label class="form-check-label" for="tabsDemoServerLog">Write Messages to the Server Log at Information at Most (MessagesServerLogMaxLevel)</label>
+			</div>
+			<div class="form-check">
+				<input id="tabsDemoVirtualize" class="form-check-input" type="checkbox" @bind="StudioOptions.VirtualizeResultRows" />
+				<label class="form-check-label" for="tabsDemoVirtualize">Virtualize Result Rows (VirtualizeResultRows)</label>
 			</div>
 		</div>
 
