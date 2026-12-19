@@ -157,12 +157,45 @@ export function showModel(editorKey, key, value, language) {
 		documents.entries.set(key, entry);
 	}
 
+	// Before the switch, as the cursor moves it makes are reported with the key showing
+	documents.currentKey = key;
 	editor.setModel(entry.model);
 	if (entry.viewState) {
 		editor.restoreViewState(entry.viewState);
 	}
+}
 
-	documents.currentKey = key;
+// Each move is reported with the document it was made in, read as it happens: the switch moves the cursor before .NET
+// learns it has been made
+export function trackCursor(editorKey, objRef) {
+	const editor = _ownedEditors.get(editorKey)?.editor;
+	if (!editor || !objRef) {
+		return;
+	}
+
+	editor.onDidChangeCursorSelection((event) => {
+		objRef
+			.invokeMethodAsync(
+				"OnCursorPositionChangedAsync",
+				_documents.get(editorKey)?.currentKey ?? null,
+				event.selection.positionLineNumber,
+				event.selection.positionColumn,
+				selectedCharacters(editor.getModel(), [event.selection, ...event.secondarySelections]),
+			)
+			.catch(() => {
+				// The component went while the call was on its way
+			});
+	});
+}
+
+// As a status bar counts them: every selection, a line break counting one
+function selectedCharacters(model, selections) {
+	if (!model) {
+		return 0;
+	}
+
+	const lf = getMonaco().editor.EndOfLinePreference.LF;
+	return selections.reduce((count, selection) => count + model.getCharacterCountInRange(selection, lf), 0);
 }
 
 // The model showing is never disposed

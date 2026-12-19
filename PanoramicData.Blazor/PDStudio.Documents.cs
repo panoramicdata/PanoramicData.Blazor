@@ -206,6 +206,7 @@ public partial class PDStudio
 		}
 
 		ForgetGoneDocumentCode();
+		ForgetGoneCursorPositions();
 		ForgetGoneOutputs();
 	}
 

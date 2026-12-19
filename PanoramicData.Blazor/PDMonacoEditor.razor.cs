@@ -423,7 +423,11 @@ public partial class PDMonacoEditor : IAsyncDisposable
 	/// <summary>
 	/// Applies parameter-driven updates such as theme changes to the underlying editor.
 	/// </summary>
-	protected override Task OnParametersSetAsync() => ApplyThemeAsync();
+	protected override async Task OnParametersSetAsync()
+	{
+		await ApplyThemeAsync().ConfigureAwait(true);
+		await TrackCursorAsync().ConfigureAwait(true);
+	}
 
 	// A theme can only reach the editor once BlazorMonaco has created it in the browser (OnDidInit), so one that
 	// arrives earlier is applied then; and it counts as applied only when the update succeeded, so it is retried.
@@ -449,6 +453,7 @@ public partial class PDMonacoEditor : IAsyncDisposable
 	{
 		_isEditorInitialised = true;
 		await RunOnModuleAsync("trackEditor", _editorKey, Id).ConfigureAwait(true);
+		await TrackCursorAsync().ConfigureAwait(true);
 		await ShowPendingModelAsync().ConfigureAwait(true);
 
 		var pending = _pendingOptions.ToList();

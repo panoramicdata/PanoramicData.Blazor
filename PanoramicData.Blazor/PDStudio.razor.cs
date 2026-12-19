@@ -155,6 +155,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		}
 
 		await SwitchDocumentAsync();
+		await ReportCursorPositionAsync();
 		await RelayOutEditorIfBackAsync();
 		await ReportActiveTabAsync();
 		await InitializeLeftPanelHandleAsync();
