@@ -11,10 +11,17 @@ const numberOf = (row) => Number(row.cells[0]?.textContent);
 
 const drawnRows = (grid) => [...grid.querySelectorAll(rowSelector)];
 
+const isPlainTab = (event) =>
+	event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey;
+
 // Virtualize keeps a row with no cells beside those drawn, with height while rows that way are not drawn yet
 function moreBeyond(row, back) {
 	const beside = back ? row.previousElementSibling : row.nextElementSibling;
-	return beside instanceof HTMLTableRowElement && beside.cells.length === 0 && beside.offsetHeight > 0;
+	if (!(beside instanceof HTMLTableRowElement)) {
+		return false;
+	}
+
+	return beside.cells.length === 0 && beside.offsetHeight > 0;
 }
 
 function stop(state) {
@@ -22,12 +29,17 @@ function stop(state) {
 	state.target = null;
 }
 
+// Whether Tab heading for the target has nowhere further to go: it is drawn, or no rows lie beyond the edge
+function arrived(target, edge, back) {
+	return target !== undefined || !edge || !moreBeyond(edge, back);
+}
+
 // Focuses the row Tab is heading for once it is drawn; until then the drawn row nearest it, so the keys stay in the grid
 function settle(grid, state) {
 	const rows = drawnRows(grid);
 	const target = rows.find((row) => numberOf(row) === state.target);
 	const edge = state.back ? rows[0] : rows.at(-1);
-	if (target !== undefined || edge === undefined || !moreBeyond(edge, state.back)) {
+	if (arrived(target, edge, state.back)) {
 		stop(state);
 		(target ?? edge)?.focus();
 		return;
@@ -38,21 +50,30 @@ function settle(grid, state) {
 	}
 }
 
+// The focused row a Tab press would leave the drawn rows from; null when the browser can move on by itself
+function rowToCarry(grid, state, event) {
+	const target = event.target;
+	const row = target instanceof Element ? target.closest(rowSelector) : null;
+	if (row === null || row !== target || !grid.contains(row)) {
+		return null;
+	}
+
+	const moving = state.target !== null;
+	return moving || moreBeyond(row, event.shiftKey) ? row : null;
+}
+
+// Each press moves one row on, and the view with it, as Tab would; Virtualize then draws the rows in view
 function onKeyDown(grid, state, event) {
-	if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey || !(event.target instanceof Element)) {
+	const row = isPlainTab(event) ? rowToCarry(grid, state, event) : null;
+	if (row === null) {
 		return;
 	}
 
-	const row = event.target.closest(rowSelector);
-	if (row !== event.target || !grid.contains(row) || (state.target === null && !moreBeyond(row, event.shiftKey))) {
-		return;
-	}
-
-	// Each press moves one row on, and the view with it, as Tab would; Virtualize then draws the rows in view
 	event.preventDefault();
 	state.back = event.shiftKey;
-	state.target = (state.target ?? numberOf(row)) + (state.back ? -1 : 1);
-	grid.scrollTop += (state.back ? -1 : 1) * row.offsetHeight;
+	const step = state.back ? -1 : 1;
+	state.target = (state.target ?? numberOf(row)) + step;
+	grid.scrollTop += step * row.offsetHeight;
 	clearTimeout(state.timer);
 	state.timer = setTimeout(() => stop(state), patience);
 	settle(grid, state);
@@ -60,7 +81,8 @@ function onKeyDown(grid, state, event) {
 
 // Focus taken elsewhere, by a click or the host, ends the move; a drawn row going away takes focus to nothing instead
 function onFocusOut(grid, state, event) {
-	if (state.target !== null && event.relatedTarget instanceof Element && !grid.contains(event.relatedTarget)) {
+	const to = event.relatedTarget;
+	if (state.target !== null && to instanceof Element && !grid.contains(to)) {
 		stop(state);
 	}
 }

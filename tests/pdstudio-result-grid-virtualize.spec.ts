@@ -3,10 +3,9 @@ import { test, expect as baseExpect, type Page } from "@playwright/test";
 // A cold server is slow to start Blazor and Monaco.
 const expect = baseExpect.configure({ timeout: 15000 });
 
-const clickableRows = (page: Page) => page.locator(".pd-studio-grid tbody tr.pd-studio-grid-clickable");
-
+// The row whose number cell reads exactly this number, through Playwright's exact text match
 const rowNumbered = (page: Page, number: number) =>
-	clickableRows(page).filter({ has: page.locator("td.pd-studio-grid-rownumber", { hasText: new RegExp(`^${number}$`) }) });
+	page.locator(`.pd-studio-grid tbody tr.pd-studio-grid-clickable:has(> td.pd-studio-grid-rownumber:text-is("${number}"))`);
 
 const focusedRowNumber = (page: Page) => page.locator(".pd-studio-grid tbody tr:focus > td.pd-studio-grid-rownumber");
 
