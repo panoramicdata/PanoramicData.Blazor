@@ -33,7 +33,7 @@ export function monacoSurface(editor, monaco) {
 	const model = () => editor.getModel();
 	let ghost = [];
 	let disposables = [];
-	return {
+	const surface = {
 		isPhone: false,
 		text: () => model().getValue(monaco.editor.EndOfLinePreference.LF),
 		caret: () => model().getOffsetAt(editor.getPosition()),
@@ -120,6 +120,7 @@ export function monacoSurface(editor, monaco) {
 			ghost = editor.deltaDecorations(ghost, []);
 		},
 	};
+	return surface;
 }
 
 function toggleAttribute(element, name, value) {
@@ -149,7 +150,7 @@ function inputKeys(event) {
 
 export function textAreaSurface(area, chipsHolder) {
 	let handlers = [];
-	return {
+	const surface = {
 		isPhone: true,
 		text: () => area.value,
 		caret: () => area.selectionStart,
@@ -225,4 +226,5 @@ export function textAreaSurface(area, chipsHolder) {
 			);
 		},
 	};
+	return surface;
 }
