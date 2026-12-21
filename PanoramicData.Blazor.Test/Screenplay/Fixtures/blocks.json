@@ -1,0 +1,42 @@
+{
+	"description": "Return, new blocks, verse, lyrics, headings, free directions and paste. The text gives the caret as |, or the end when there is none.",
+	"defaults": {
+		"cast": [ { "name": "ANA" }, { "name": "SAM" } ],
+		"text": ".SCENE 1\n\nANA\nHello.|"
+	},
+	"cases": [
+		{ "name": "Begin in writing", "keys": "", "expect": { "text": ".SCENE 1\n\nANA\nHello.|", "mode": "Text" } },
+		{ "name": "Begin at an empty text is a new block", "text": "", "keys": "", "expect": { "text": "|", "mode": "Block", "prompt": "Letter, then Space: speaker. Letter, then Tab: direction. Return: end of scene, act or interval." } },
+		{ "name": "Begin on an empty line after a blank line is a new block", "text": ".SCENE 1\n\nANA\nHello.\n\n", "keys": "", "expect": { "text": ".SCENE 1\n\nANA\nHello.\n\n|", "mode": "Block" } },
+		{ "name": "Begin on an empty line after text is writing", "text": ".SCENE 1\n\nANA\nHello.\n", "keys": "", "expect": { "text": ".SCENE 1\n\nANA\nHello.\n|", "mode": "Text" } },
+		{ "name": "Return continues the element", "keys": "{Enter}", "expect": { "text": ".SCENE 1\n\nANA\nHello.\n|", "mode": "Text" } },
+		{ "name": "Return twice opens a new block", "keys": "{Enter}{Enter}", "expect": { "text": ".SCENE 1\n\nANA\nHello.\n\n|", "mode": "Block" } },
+		{ "name": "Verse keeps its line breaks", "keys": "{Enter}Goodbye.{Enter}Farewell.", "expect": { "text": ".SCENE 1\n\nANA\nHello.\nGoodbye.\nFarewell.|", "mode": "Text" } },
+		{ "name": "One Return on an empty line opens a new block", "text": ".SCENE 1\n\nANA\nHello.\n", "keys": "{Enter}", "expect": { "text": ".SCENE 1\n\nANA\nHello.\n\n|", "mode": "Block" } },
+		{ "name": "Return in the middle of a line splits it", "text": "ANA\nHel|lo.", "keys": "{Enter}", "expect": { "text": "ANA\nHel\n|lo.", "mode": "Text" } },
+		{ "name": "Return twice before a block keeps a blank line after it", "text": "ANA\nHello.|\n\nSAM\nHi.", "keys": "{Enter}{Enter}", "expect": { "text": "ANA\nHello.\n\n|\n\nSAM\nHi.", "mode": "Block" } },
+		{ "name": "A new block between paragraphs adds the blank line it needs", "text": "ANA\nHello.\n|\nSAM\nHi.", "keys": "{Enter}", "expect": { "text": "ANA\nHello.\n\n|\n\nSAM\nHi.", "mode": "Block" } },
+		{ "name": "Return after a scene heading opens a new block", "text": ">ACT ONE<\n\n.SCENE 1", "keys": "{Enter}", "expect": { "text": ">ACT ONE<\n\n.SCENE 1\n\n|", "mode": "Block" } },
+		{ "name": "Return after a centred line opens a new block", "text": ">ACT ONE<", "keys": "{Enter}", "expect": { "text": ">ACT ONE<\n\n|", "mode": "Block" } },
+		{ "name": "Return after an INT heading opens a new block", "text": "INT. KITCHEN - NIGHT", "keys": "{Enter}", "expect": { "text": "INT. KITCHEN - NIGHT\n\n|", "mode": "Block" } },
+		{ "name": "Return inside a heading splits it", "text": ".SCENE| 1", "keys": "{Enter}", "expect": { "text": ".SCENE\n| 1", "mode": "Text" } },
+		{ "name": "A lyric continues with a tilde", "text": ".SCENE 1\n\n~Over the hills", "keys": "{Enter}and far away", "expect": { "text": ".SCENE 1\n\n~Over the hills\n~and far away|", "mode": "Text" } },
+		{ "name": "An empty lyric line ends the song", "text": ".SCENE 1\n\n~Over the hills", "keys": "{Enter}{Enter}", "expect": { "text": ".SCENE 1\n\n~Over the hills\n\n|", "mode": "Block" } },
+		{ "name": "Backspace at a new block goes back to writing", "text": "ANA\nHello.\n\n", "keys": "{Backspace}", "expect": { "text": "ANA\nHello.\n|", "mode": "Text" } },
+		{ "name": "Backspace onto an empty line after a blank line is a new block", "text": "ANA\nHello.\n\nx", "keys": "{Backspace}", "expect": { "text": "ANA\nHello.\n\n|", "mode": "Block" } },
+		{ "name": "Backspace at the start does nothing", "text": "|ANA", "keys": "{Backspace}", "expect": { "text": "|ANA", "mode": "Text" } },
+		{ "name": "Escape in writing does nothing", "keys": "{Escape}", "expect": { "text": ".SCENE 1\n\nANA\nHello.|", "mode": "Text" } },
+		{ "name": "Tab after a word that names no one does nothing", "keys": "{Tab}", "expect": { "text": ".SCENE 1\n\nANA\nHello.|", "mode": "Text" } },
+		{ "name": "Pasted text is not put through the grammar", "text": "ANA\nHello.\n\n", "keys": "{Paste:s }", "expect": { "text": "ANA\nHello.\n\ns |", "mode": "Text" } },
+		{ "name": "Pasted text that ends at a new block leaves a new block", "text": "ANA\nHello.\n\n", "keys": "{Paste:Lights up.\n\n}", "expect": { "text": "ANA\nHello.\n\nLights up.\n\n|", "mode": "Block" } },
+		{ "name": "Pasting in a pick ends the pick", "text": "ANA\nHello.\n\n", "keys": "a{Paste:nd so}", "expect": { "text": "ANA\nHello.\n\nand so|", "mode": "Text" } },
+		{ "name": "Tab alone starts a free direction", "text": "ANA\nHello.\n\n", "keys": "{Tab}", "expect": { "text": "ANA\nHello.\n\n|", "mode": "Direction", "prompt": "Stage direction." } },
+		{ "name": "A free direction is written as typed", "text": "ANA\nHello.\n\n", "keys": "{Tab}sam waits.", "expect": { "text": "ANA\nHello.\n\nsam waits.|", "mode": "Text" } },
+		{ "name": "Escape leaves a free direction for the block", "text": "ANA\nHello.\n\n", "keys": "{Tab}{Escape}", "expect": { "text": "ANA\nHello.\n\n|", "mode": "Block" } },
+		{ "name": "Return leaves a free direction for the block", "text": "ANA\nHello.\n\n", "keys": "{Tab}{Enter}", "expect": { "text": "ANA\nHello.\n\n|", "mode": "Block" } },
+		{ "name": "Tab again in a free direction does nothing", "text": "ANA\nHello.\n\n", "keys": "{Tab}{Tab}", "expect": { "text": "ANA\nHello.\n\n|", "mode": "Direction" } },
+		{ "name": "Other characters at a new block are written", "text": "ANA\nHello.\n\n", "keys": "[[A note.]]", "expect": { "text": "ANA\nHello.\n\n[[A note.]]|", "mode": "Text" } },
+		{ "name": "Escape at a new block does nothing", "text": "ANA\nHello.\n\n", "keys": "{Escape}", "expect": { "text": "ANA\nHello.\n\n|", "mode": "Block" } },
+		{ "name": "Undo with no automatic choice is left to the editor", "keys": "{Undo}", "expect": { "text": ".SCENE 1\n\nANA\nHello.|", "mode": "Text" } }
+	]
+}

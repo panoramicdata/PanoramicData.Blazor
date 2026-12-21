@@ -1,0 +1,248 @@
+@namespace PanoramicData.Blazor
+@inherits JSModuleComponentBase
+@using PanoramicData.Blazor.Screenplay
+
+<div class="pd-screenplay-studio @ReadingCssClass @CssClass" id="@Id">
+	<PDToolbar CssClass="pd-screenplay-toolbar">
+		<PDToolbarGroup Label="Reading view">
+			<PDToolbarButton Key="larger" Text="Larger text" IconCssClass="fas fa-text-height" CssClass="@ToggleCssClass(_larger)" ToolTip="Show the text larger" Click="@(() => ToggleReadingAsync(ReadingToggle.Larger))" />
+			<PDToolbarButton Key="dyslexia" Text="Dyslexia-friendly font" IconCssClass="fas fa-font" CssClass="@ToggleCssClass(_dyslexia)" ToolTip="Use a font that is easier to read with dyslexia" Click="@(() => ToggleReadingAsync(ReadingToggle.Dyslexia))" />
+			<PDToolbarButton Key="contrast" Text="High contrast" IconCssClass="fas fa-adjust" CssClass="@ToggleCssClass(_contrast)" ToolTip="Show the text in high contrast" Click="@(() => ToggleReadingAsync(ReadingToggle.Contrast))" />
+		</PDToolbarGroup>
+		<PDToolbarPlaceholder ShiftRight="true">
+			<span class="pd-screenplay-status" role="status">@SaveStatus</span>
+		</PDToolbarPlaceholder>
+	</PDToolbar>
+
+	@if (IsPhone)
+	{
+		<div class="pd-screenplay-phone-centre">
+			@CentrePane
+		</div>
+	}
+	else
+	{
+		<PDSplitter Direction="SplitDirection.Horizontal" CssClass="pd-screenplay-split" GutterToolTip="Drag to resize">
+			<PDSplitPanel Size="20" MinSize="120" CssClass="pd-screenplay-left">
+				<nav class="pd-screenplay-outline" aria-label="Outline">
+					<h2 class="pd-screenplay-heading">Outline</h2>
+					@if (_outline.Count == 0)
+					{
+						<p class="pd-screenplay-empty">No acts or scenes yet.</p>
+					}
+					else
+					{
+						<ul>
+							@foreach (var item in _outline)
+							{
+								<li class="@(item.IsAct ? "pd-screenplay-outline-act" : "pd-screenplay-outline-scene")">
+									<button type="button" class="pd-screenplay-link" @onclick="() => GoToLineAsync(item.Line)">@item.Title</button>
+								</li>
+							}
+						</ul>
+					}
+				</nav>
+				<section class="pd-screenplay-cast" aria-label="Cast">
+					<h2 class="pd-screenplay-heading">Cast</h2>
+					<ul>
+						@foreach (var line in _cast)
+						{
+							<li class="pd-screenplay-cast-member">
+								<span class="pd-screenplay-cast-swatch" style="@SwatchStyle(line)" aria-hidden="true"></span>
+								@if (_renaming == line.Name)
+								{
+									<input class="form-control form-control-sm" aria-label="@($"New name for {line.Name}")" @bind="_renameTo" @onkeydown="OnRenameKeyAsync" />
+									<button type="button" class="btn btn-sm btn-primary" @onclick="RenameAsync">Rename</button>
+									<button type="button" class="btn btn-sm btn-secondary" @onclick="CancelCastEdit">Cancel</button>
+								}
+								else if (_merging == line.Name)
+								{
+									<select class="form-select form-select-sm" aria-label="@($"Merge {line.Name} into")" @bind="_mergeInto">
+										@foreach (var other in _cast.Where(other => other.Name != line.Name))
+										{
+											<option value="@other.Name">@other.Name</option>
+										}
+									</select>
+									<button type="button" class="btn btn-sm btn-primary" @onclick="MergeAsync">Merge</button>
+									<button type="button" class="btn btn-sm btn-secondary" @onclick="CancelCastEdit">Cancel</button>
+								}
+								else
+								{
+									<span class="pd-screenplay-cast-name" title="@line.Character?.Description">@line.Name</span>
+									<span class="pd-screenplay-cast-count">@CountText(line)</span>
+									<button type="button" class="pd-screenplay-link" aria-label="@($"Rename {line.Name}")" @onclick="() => StartRename(line.Name)" disabled="@IsReadOnly">Rename</button>
+									@if (_cast.Count > 1)
+									{
+										<button type="button" class="pd-screenplay-link" aria-label="@($"Merge {line.Name} into another character")" @onclick="() => StartMerge(line.Name)" disabled="@IsReadOnly">Merge</button>
+									}
+								}
+							</li>
+						}
+					</ul>
+					<form class="pd-screenplay-add" @onsubmit="AddCharacterAsync">
+						<input class="form-control form-control-sm" placeholder="New character" aria-label="New character" @bind="_newCharacter" disabled="@IsReadOnly" />
+						<button type="submit" class="btn btn-sm btn-secondary" disabled="@IsReadOnly">Add</button>
+					</form>
+				</section>
+			</PDSplitPanel>
+
+			<PDSplitPanel Size="50" MinSize="240" CssClass="pd-screenplay-centre">
+				@CentrePane
+			</PDSplitPanel>
+
+			<PDSplitPanel Size="30" MinSize="160" CssClass="pd-screenplay-right">
+				<div class="pd-screenplay-pane-tabs" role="tablist" aria-label="Side pane">
+					@foreach (var pane in Panes)
+					{
+						<button type="button" role="tab" id="@($"{Id}-tab-{pane}")" aria-selected="@(pane == _pane ? "true" : "false")" aria-controls="@($"{Id}-pane")" class="@(pane == _pane ? "active" : null)" @onclick="() => ShowPaneAsync(pane)">@PaneTitle(pane)</button>
+					}
+				</div>
+				<div class="pd-screenplay-pane" id="@($"{Id}-pane")" role="tabpanel" aria-labelledby="@($"{Id}-tab-{_pane}")">
+					@switch (_pane)
+					{
+						case ScreenplayPane.History:
+							@HistoryPane
+							break;
+						case ScreenplayPane.Directions:
+							@DirectionsPane
+							break;
+						default:
+							@PreviewPane
+							break;
+					}
+				</div>
+			</PDSplitPanel>
+		</PDSplitter>
+	}
+</div>
+
+@code {
+	private RenderFragment CentrePane => @<div class="pd-screenplay-centre-content">
+		@if (Documents.Count > 0)
+		{
+			<PDStudioDocumentTabs Documents="Documents" ChosenKey="@CurrentKey" Chosen="ChooseAsync" CloseRequested="DocumentCloseRequested" AddRequested="DocumentAddRequested" />
+		}
+		@if (_penHolder is not null)
+		{
+			<div class="pd-screenplay-banner alert alert-info" role="status">
+				<span>@_penHolder is writing. Their changes show here as they make them.</span>
+				<button type="button" class="btn btn-sm btn-primary" @onclick="TakeOverAsync">Take over</button>
+			</div>
+		}
+		@if (_conflict is not null)
+		{
+			<div class="pd-screenplay-banner alert alert-warning" role="alert">
+				<span>This script was changed elsewhere, so your last changes were not saved.</span>
+				<button type="button" class="btn btn-sm btn-primary" @onclick="ReloadAfterConflictAsync">Reload</button>
+			</div>
+		}
+		<div class="pd-screenplay-editor" role="group" aria-label="Script">
+			@if (IsPhone)
+			{
+				<textarea class="pd-screenplay-textarea" dir="auto" spellcheck="true" aria-label="Script" aria-multiline="true" aria-describedby="@($"{Id}-prompt")" readonly="@IsReadOnly"></textarea>
+				<div class="pd-screenplay-keyboard-bar" role="toolbar" aria-label="Writing">
+					<span class="pd-screenplay-chips"></span>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => BarAsync("direction"))" disabled="@IsReadOnly">Direction</button>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => BarAsync("enter"))" disabled="@IsReadOnly">Enter</button>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => BarAsync("exit"))" disabled="@IsReadOnly">Exit</button>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => BarAsync("structure"))" disabled="@IsReadOnly">Structure</button>
+				</div>
+			}
+			else
+			{
+				<div class="pd-screenplay-monaco">
+					<PDMonacoEditor Id="@($"{Id}-editor")" Language="fountain" ShowSuggestions="false" Theme="@MonacoTheme" InitializeOptions="InitializeEditorOptions" />
+				</div>
+			}
+			<ul class="pd-screenplay-listbox" id="@($"{Id}-listbox")" role="listbox" aria-label="Suggestions" hidden></ul>
+			<div class="pd-screenplay-prompt" id="@($"{Id}-prompt")"></div>
+			<div class="visually-hidden" aria-live="polite" aria-atomic="true" id="@($"{Id}-live")"></div>
+		</div>
+	</div>;
+
+	private RenderFragment PreviewPane => @<div class="pd-screenplay-preview-wrapper">
+		@if (Preview is not null)
+		{
+			<div class="pd-screenplay-pane-actions">
+				<select class="form-select form-select-sm" aria-label="House style" @bind="HouseStyle">
+					@foreach (var style in Preview.HouseStyles)
+					{
+						<option value="@style">@style</option>
+					}
+				</select>
+				<button type="button" class="btn btn-sm btn-secondary" @onclick="RenderPdfAsync">Print preview</button>
+			</div>
+			@if (_pdf is not null)
+			{
+				<iframe class="pd-screenplay-pdf" title="Print preview" sandbox="allow-same-origin" src="@_pdf"></iframe>
+			}
+		}
+		<div class="pd-screenplay-preview" dir="auto">@((MarkupString)_previewHtml)</div>
+	</div>;
+
+	private RenderFragment HistoryPane => @<div class="pd-screenplay-history">
+		@if (_historyText is not null)
+		{
+			<div class="pd-screenplay-pane-actions">
+				<button type="button" class="btn btn-sm btn-secondary" @onclick="CloseHistoryPoint">Back to the list</button>
+				<button type="button" class="btn btn-sm btn-primary" @onclick="RestoreAsync" disabled="@IsReadOnly">Restore this version</button>
+			</div>
+			<div class="pd-screenplay-preview" dir="auto">@((MarkupString)ScreenplayPreviewWriter.Write(_historyText))</div>
+		}
+		else
+		{
+			<ol class="pd-screenplay-timeline">
+				@foreach (var entry in _timeline)
+				{
+					<li>
+						<button type="button" class="pd-screenplay-link" @onclick="() => OpenHistoryPointAsync(entry.Version)">
+							@entry.At.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)
+							@if (entry.Author is not null)
+							{
+								<span class="pd-screenplay-history-author">@entry.Author</span>
+							}
+						</button>
+						@if (entry.Milestone is not null)
+						{
+							<span class="badge text-bg-primary">@entry.Milestone</span>
+						}
+					</li>
+				}
+			</ol>
+		}
+	</div>;
+
+	private RenderFragment DirectionsPane => @<form class="pd-screenplay-directions" @onsubmit="SaveAbbreviationsAsync">
+		<label class="form-label" for="@($"{Id}-convention")">Wording</label>
+		<select id="@($"{Id}-convention")" class="form-select form-select-sm" @bind="_editConvention">
+			<option value="@ScreenplayConvention.Modern">Modern: CINDERELLA exits.</option>
+			<option value="@ScreenplayConvention.Classic">Classic: Exit CINDERELLA.</option>
+		</select>
+		<table class="table table-sm pd-screenplay-directions-table">
+			<thead>
+				<tr><th scope="col">Typed</th><th scope="col">Name</th><th scope="col">Modern</th><th scope="col">Classic</th><th scope="col">Asks who</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr>
+			</thead>
+			<tbody>
+				@foreach (var row in _editRows)
+				{
+					<tr>
+						<td><input class="form-control form-control-sm" aria-label="Typed letters" @bind="row.Abbreviation" /></td>
+						<td><input class="form-control form-control-sm" aria-label="Name" @bind="row.Name" /></td>
+						<td><input class="form-control form-control-sm" aria-label="Modern wording" @bind="row.Modern" /></td>
+						<td><input class="form-control form-control-sm" aria-label="Classic wording" @bind="row.Classic" /></td>
+						<td><input type="checkbox" class="form-check-input" aria-label="Asks who" @bind="row.AsksWho" /></td>
+						<td><button type="button" class="pd-screenplay-link" aria-label="@($"Remove {row.Abbreviation}")" @onclick="() => _editRows.Remove(row)">Remove</button></td>
+					</tr>
+				}
+			</tbody>
+		</table>
+		@if (_directionsError is not null)
+		{
+			<p class="text-danger" role="alert">@_directionsError</p>
+		}
+		<div class="pd-screenplay-pane-actions">
+			<button type="button" class="btn btn-sm btn-secondary" @onclick="AddAbbreviationRow">Add</button>
+			<button type="submit" class="btn btn-sm btn-primary">Save</button>
+		</div>
+	</form>;
+}

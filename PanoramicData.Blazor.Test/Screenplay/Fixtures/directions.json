@@ -1,0 +1,1168 @@
+{
+	"description": "Stage directions completed with Tab, each case in the Modern convention (the default) and then the Classic. CINDERELLA and BUTTONS are on stage, and BUTTONS spoke last.",
+	"defaults": {
+		"cast": [
+			{
+				"name": "CINDERELLA"
+			},
+			{
+				"name": "BUTTONS"
+			},
+			{
+				"name": "CHARMING"
+			},
+			{
+				"name": "BARON"
+			}
+		],
+		"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n"
+	},
+	"cases": [
+		{
+			"name": "x then Tab asks who, the most recent speaker first",
+			"keys": "x{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n|",
+				"mode": "Who",
+				"options": [
+					"BUTTONS",
+					"CINDERELLA",
+					"BARON",
+					"CHARMING",
+					"Everyone"
+				],
+				"selected": 0,
+				"ghost": "BUTTONS",
+				"prompt": "BUTTONS exits.",
+				"announcement": "Buttons, 1 of 4"
+			}
+		},
+		{
+			"name": "x then Tab asks who, the most recent speaker first (Classic)",
+			"keys": "x{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n|",
+				"mode": "Who",
+				"options": [
+					"BUTTONS",
+					"CINDERELLA",
+					"BARON",
+					"CHARMING",
+					"Everyone"
+				],
+				"selected": 0,
+				"ghost": "BUTTONS",
+				"prompt": "Exit BUTTONS.",
+				"announcement": "Buttons, 1 of 4"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Exit, one character",
+			"keys": "x{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS exits.|",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "Exit, one character (Classic)",
+			"keys": "x{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nExit BUTTONS.|",
+				"mode": "Text"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Exit, two characters",
+			"keys": "x{Tab}b&c{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS and CINDERELLA exit.|",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "Exit, two characters (Classic)",
+			"keys": "x{Tab}b&c{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nExeunt BUTTONS and CINDERELLA.|",
+				"mode": "Text"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Exit, three characters",
+			"keys": "x{Tab},,,{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS, CINDERELLA and BARON exit.|"
+			}
+		},
+		{
+			"name": "Exit, three characters (Classic)",
+			"keys": "x{Tab},,,{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nExeunt BUTTONS, CINDERELLA and BARON.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Exit, everyone",
+			"keys": "x{Tab}*",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nThey all exit.|",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "Exit, everyone (Classic)",
+			"keys": "x{Tab}*",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nExeunt.|",
+				"mode": "Text"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "ex is Exit too",
+			"keys": "ex{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS exits.|"
+			}
+		},
+		{
+			"name": "ex is Exit too (Classic)",
+			"keys": "ex{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nExit BUTTONS.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Exit when the last speaker has gone offers the next on stage",
+			"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS exits.\n\n",
+			"keys": "x{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS exits.\n\nCINDERELLA exits.|"
+			}
+		},
+		{
+			"name": "Exit when the last speaker has gone offers the next on stage (Classic)",
+			"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS exits.\n\n",
+			"keys": "x{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS exits.\n\nExit CINDERELLA.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "e then Tab asks who, those off stage first",
+			"keys": "e{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n|",
+				"mode": "Who",
+				"options": [
+					"BARON",
+					"CHARMING",
+					"BUTTONS",
+					"CINDERELLA",
+					"Everyone"
+				],
+				"prompt": "BARON enters."
+			}
+		},
+		{
+			"name": "e then Tab asks who, those off stage first (Classic)",
+			"keys": "e{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n|",
+				"mode": "Who",
+				"options": [
+					"BARON",
+					"CHARMING",
+					"BUTTONS",
+					"CINDERELLA",
+					"Everyone"
+				],
+				"prompt": "Enter BARON."
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Enter offers the scene's cast off stage first",
+			"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nCINDERELLA exits.\n\n",
+			"keys": "e{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nCINDERELLA exits.\n\n|",
+				"options": [
+					"CINDERELLA",
+					"BARON",
+					"CHARMING",
+					"BUTTONS",
+					"Everyone"
+				]
+			}
+		},
+		{
+			"name": "Enter offers the scene's cast off stage first (Classic)",
+			"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nCINDERELLA exits.\n\n",
+			"keys": "e{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nCINDERELLA exits.\n\n|",
+				"options": [
+					"CINDERELLA",
+					"BARON",
+					"CHARMING",
+					"BUTTONS",
+					"Everyone"
+				]
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Enter, one character",
+			"keys": "e{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBARON enters.|"
+			}
+		},
+		{
+			"name": "Enter, one character (Classic)",
+			"keys": "e{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nEnter BARON.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Enter, two characters",
+			"keys": "e{Tab}b,c{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBARON and CHARMING enter.|"
+			}
+		},
+		{
+			"name": "Enter, two characters (Classic)",
+			"keys": "e{Tab}b,c{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nEnter BARON and CHARMING.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Enter, everyone",
+			"keys": "e{Tab}*",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nThey all enter.|"
+			}
+		},
+		{
+			"name": "Enter, everyone (Classic)",
+			"keys": "e{Tab}*",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nEnter all.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "en is Enter too",
+			"keys": "en{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBARON enters.|"
+			}
+		},
+		{
+			"name": "en is Enter too (Classic)",
+			"keys": "en{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nEnter BARON.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "b then Tab is a blackout",
+			"keys": "b{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBlackout.|",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "b then Tab is a blackout (Classic)",
+			"keys": "b{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBlackout.|",
+				"mode": "Text"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "l then Tab starts the lights, with the caret after",
+			"keys": "l{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nLights |",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "l then Tab starts the lights, with the caret after (Classic)",
+			"keys": "l{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nLights |",
+				"mode": "Text"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Lights, typed on",
+			"keys": "l{Tab}fade to a glow.",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nLights fade to a glow.|"
+			}
+		},
+		{
+			"name": "Lights, typed on (Classic)",
+			"keys": "l{Tab}fade to a glow.",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nLights fade to a glow.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "s then Tab starts a sound, with the caret after",
+			"keys": "s{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nSound |"
+			}
+		},
+		{
+			"name": "s then Tab starts a sound, with the caret after (Classic)",
+			"keys": "s{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nSound |"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "p then Tab is a pause",
+			"keys": "p{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nPause.|"
+			}
+		},
+		{
+			"name": "p then Tab is a pause (Classic)",
+			"keys": "p{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nPause.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Crosses, one character",
+			"keys": "c{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS crosses |",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "Crosses, one character (Classic)",
+			"keys": "c{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS crosses |",
+				"mode": "Text"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Crosses, typed on",
+			"keys": "c{Tab}{Enter}to the door.",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS crosses to the door.|"
+			}
+		},
+		{
+			"name": "Crosses, typed on (Classic)",
+			"keys": "c{Tab}{Enter}to the door.",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS crosses to the door.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Crosses, two characters",
+			"keys": "c{Tab},,{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS and CINDERELLA cross |"
+			}
+		},
+		{
+			"name": "Crosses, two characters (Classic)",
+			"keys": "c{Tab},,{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS and CINDERELLA cross |"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Crosses, everyone",
+			"keys": "c{Tab}*",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nThey all cross |"
+			}
+		},
+		{
+			"name": "Crosses, everyone (Classic)",
+			"keys": "c{Tab}*",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nThey all cross |"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Sits, one character",
+			"keys": "si{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS sits.|"
+			}
+		},
+		{
+			"name": "Sits, one character (Classic)",
+			"keys": "si{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS sits.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Sits, two characters",
+			"keys": "si{Tab},,{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS and CINDERELLA sit.|"
+			}
+		},
+		{
+			"name": "Sits, two characters (Classic)",
+			"keys": "si{Tab},,{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS and CINDERELLA sit.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Sits, everyone",
+			"keys": "si{Tab}*",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nThey all sit.|"
+			}
+		},
+		{
+			"name": "Sits, everyone (Classic)",
+			"keys": "si{Tab}*",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nThey all sit.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Stands, one character",
+			"keys": "st{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS stands.|"
+			}
+		},
+		{
+			"name": "Stands, one character (Classic)",
+			"keys": "st{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS stands.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Stands, two characters",
+			"keys": "st{Tab},,{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS and CINDERELLA stand.|"
+			}
+		},
+		{
+			"name": "Stands, two characters (Classic)",
+			"keys": "st{Tab},,{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS and CINDERELLA stand.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Stands, everyone",
+			"keys": "st{Tab}*",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nThey all stand.|"
+			}
+		},
+		{
+			"name": "Stands, everyone (Classic)",
+			"keys": "st{Tab}*",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nThey all stand.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "The longest match wins: si is Sits, not Sound",
+			"keys": "si",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nsi|",
+				"mode": "Typed",
+				"prompt": "Return: new character. Tab: Sits."
+			}
+		},
+		{
+			"name": "The longest match wins: si is Sits, not Sound (Classic)",
+			"keys": "si",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nsi|",
+				"mode": "Typed",
+				"prompt": "Return: new character. Tab: Sits."
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "One letter matches the shorter abbreviation",
+			"keys": "s",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\ns|",
+				"prompt": "Return: new character. Tab: Sound."
+			}
+		},
+		{
+			"name": "One letter matches the shorter abbreviation (Classic)",
+			"keys": "s",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\ns|",
+				"prompt": "Return: new character. Tab: Sound."
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "si then Tab asks who for Sits",
+			"keys": "si{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n|",
+				"mode": "Who",
+				"prompt": "BUTTONS sits."
+			}
+		},
+		{
+			"name": "si then Tab asks who for Sits (Classic)",
+			"keys": "si{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n|",
+				"mode": "Who",
+				"prompt": "BUTTONS sits."
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "A letter that is also an initial: Space picks the speaker",
+			"keys": "b ",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBARON\n|",
+				"mode": "Speech"
+			}
+		},
+		{
+			"name": "A letter that is also an initial: Space picks the speaker (Classic)",
+			"keys": "b ",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBARON\n|",
+				"mode": "Speech"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "A letter that is also an initial: Tab completes the direction",
+			"keys": "b{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBlackout.|"
+			}
+		},
+		{
+			"name": "A letter that is also an initial: Tab completes the direction (Classic)",
+			"keys": "b{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBlackout.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Tab with letters that match no abbreviation starts a free direction",
+			"keys": "q{Tab}uietly, the lights dim.",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nquietly, the lights dim.|",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "Tab with letters that match no abbreviation starts a free direction (Classic)",
+			"keys": "q{Tab}uietly, the lights dim.",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nquietly, the lights dim.|",
+				"mode": "Text"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Letters in who pick like a speaker",
+			"keys": "x{Tab}c",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nc|",
+				"mode": "Who",
+				"options": [
+					"CINDERELLA",
+					"CHARMING",
+					"Everyone"
+				],
+				"ghost": "INDERELLA",
+				"prompt": "CINDERELLA exits."
+			}
+		},
+		{
+			"name": "Letters in who pick like a speaker (Classic)",
+			"keys": "x{Tab}c",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nc|",
+				"mode": "Who",
+				"options": [
+					"CINDERELLA",
+					"CHARMING",
+					"Everyone"
+				],
+				"ghost": "INDERELLA",
+				"prompt": "Exit CINDERELLA."
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "The same letter again cycles who",
+			"keys": "x{Tab}cc{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nCHARMING exits.|"
+			}
+		},
+		{
+			"name": "The same letter again cycles who (Classic)",
+			"keys": "x{Tab}cc{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nExit CHARMING.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "A comma adds the pick and shows it",
+			"keys": "x{Tab},",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS, |",
+				"mode": "Who",
+				"options": [
+					"CINDERELLA",
+					"BARON",
+					"CHARMING",
+					"Everyone"
+				],
+				"prompt": "BUTTONS and CINDERELLA exit."
+			}
+		},
+		{
+			"name": "A comma adds the pick and shows it (Classic)",
+			"keys": "x{Tab},",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS, |",
+				"mode": "Who",
+				"options": [
+					"CINDERELLA",
+					"BARON",
+					"CHARMING",
+					"Everyone"
+				],
+				"prompt": "Exeunt BUTTONS and CINDERELLA."
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Space adds the pick too",
+			"keys": "x{Tab} {Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS exits.|"
+			}
+		},
+		{
+			"name": "Space adds the pick too (Classic)",
+			"keys": "x{Tab} {Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nExit BUTTONS.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Backspace takes back the last added",
+			"keys": "x{Tab},{Backspace}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n|",
+				"mode": "Who",
+				"options": [
+					"BUTTONS",
+					"CINDERELLA",
+					"BARON",
+					"CHARMING",
+					"Everyone"
+				]
+			}
+		},
+		{
+			"name": "Backspace takes back the last added (Classic)",
+			"keys": "x{Tab},{Backspace}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n|",
+				"mode": "Who",
+				"options": [
+					"BUTTONS",
+					"CINDERELLA",
+					"BARON",
+					"CHARMING",
+					"Everyone"
+				]
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Backspace with no one chosen goes back to the letters",
+			"keys": "x{Tab}{Backspace}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nx|",
+				"mode": "Typed"
+			}
+		},
+		{
+			"name": "Backspace with no one chosen goes back to the letters (Classic)",
+			"keys": "x{Tab}{Backspace}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nx|",
+				"mode": "Typed"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Backspace in who removes a letter",
+			"keys": "x{Tab}ch{Backspace}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nc|",
+				"mode": "Who"
+			}
+		},
+		{
+			"name": "Backspace in who removes a letter (Classic)",
+			"keys": "x{Tab}ch{Backspace}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nc|",
+				"mode": "Who"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Escape in who leaves it for writing",
+			"keys": "x{Tab}{Escape}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n|",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "Escape in who leaves it for writing (Classic)",
+			"keys": "x{Tab}{Escape}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n|",
+				"mode": "Text"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Undo takes back the direction first",
+			"keys": "x{Tab}{Enter}{Undo}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n|",
+				"mode": "Who"
+			}
+		},
+		{
+			"name": "Undo takes back the direction first (Classic)",
+			"keys": "x{Tab}{Enter}{Undo}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n|",
+				"mode": "Who"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Undo again takes back the abbreviation",
+			"keys": "x{Tab}{Enter}{Undo}{Undo}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nx|",
+				"mode": "Typed"
+			}
+		},
+		{
+			"name": "Undo again takes back the abbreviation (Classic)",
+			"keys": "x{Tab}{Enter}{Undo}{Undo}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nx|",
+				"mode": "Typed"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Undo of a direction that asks no one goes back to the letters",
+			"keys": "b{Tab}{Undo}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nb|",
+				"mode": "Typed"
+			}
+		},
+		{
+			"name": "Undo of a direction that asks no one goes back to the letters (Classic)",
+			"keys": "b{Tab}{Undo}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nb|",
+				"mode": "Typed"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Choosing a character adds them",
+			"keys": "x{Tab}{Choose:1}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nCINDERELLA, |",
+				"mode": "Who"
+			}
+		},
+		{
+			"name": "Choosing a character adds them (Classic)",
+			"keys": "x{Tab}{Choose:1}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nCINDERELLA, |",
+				"mode": "Who"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Choosing then Return writes the direction",
+			"keys": "x{Tab}{Choose:1}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nCINDERELLA exits.|"
+			}
+		},
+		{
+			"name": "Choosing then Return writes the direction (Classic)",
+			"keys": "x{Tab}{Choose:1}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nExit CINDERELLA.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Choosing Everyone writes it",
+			"keys": "x{Tab}{Choose:4}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nThey all exit.|"
+			}
+		},
+		{
+			"name": "Choosing Everyone writes it (Classic)",
+			"keys": "x{Tab}{Choose:4}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nExeunt.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "A name no one has is written in capitals",
+			"keys": "x{Tab}zog{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nZOG exits.|"
+			}
+		},
+		{
+			"name": "A name no one has is written in capitals (Classic)",
+			"keys": "x{Tab}zog{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nExit ZOG.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Other characters in who do nothing",
+			"keys": "x{Tab}3",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n|",
+				"mode": "Who"
+			}
+		},
+		{
+			"name": "Other characters in who do nothing (Classic)",
+			"keys": "x{Tab}3",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\n|",
+				"mode": "Who"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Tab writes the direction like Return",
+			"keys": "x{Tab}c{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nCINDERELLA exits.|"
+			}
+		},
+		{
+			"name": "Tab writes the direction like Return (Classic)",
+			"keys": "x{Tab}c{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nExit CINDERELLA.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "Return twice after a direction opens a new block",
+			"keys": "b{Tab}{Enter}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBlackout.\n\n|",
+				"mode": "Block"
+			}
+		},
+		{
+			"name": "Return twice after a direction opens a new block (Classic)",
+			"keys": "b{Tab}{Enter}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBlackout.\n\n|",
+				"mode": "Block"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "With no characters, who means everyone",
+			"cast": [],
+			"text": ".SCENE 1\n\n",
+			"keys": "x{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nThey all exit.|"
+			}
+		},
+		{
+			"name": "With no characters, who means everyone (Classic)",
+			"cast": [],
+			"text": ".SCENE 1\n\n",
+			"keys": "x{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nExeunt.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "A custom abbreviation works without code changes",
+			"addAbbreviations": [
+				{
+					"abbreviation": "k",
+					"name": "Knock",
+					"modern": {
+						"one": "Knocking at the door."
+					},
+					"classic": {
+						"one": "Knocking within."
+					}
+				},
+				{
+					"abbreviation": "w",
+					"name": "Waves",
+					"modern": {
+						"one": "{who} waves.",
+						"several": "{who} wave."
+					},
+					"classic": {
+						"one": "{who} waves.",
+						"several": "{who} wave."
+					},
+					"asksWho": true
+				}
+			],
+			"keys": "k{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nKnocking at the door.|"
+			}
+		},
+		{
+			"name": "A custom abbreviation works without code changes (Classic)",
+			"addAbbreviations": [
+				{
+					"abbreviation": "k",
+					"name": "Knock",
+					"modern": {
+						"one": "Knocking at the door."
+					},
+					"classic": {
+						"one": "Knocking within."
+					}
+				},
+				{
+					"abbreviation": "w",
+					"name": "Waves",
+					"modern": {
+						"one": "{who} waves.",
+						"several": "{who} wave."
+					},
+					"classic": {
+						"one": "{who} waves.",
+						"several": "{who} wave."
+					},
+					"asksWho": true
+				}
+			],
+			"keys": "k{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nKnocking within.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "A custom abbreviation that asks who",
+			"addAbbreviations": [
+				{
+					"abbreviation": "k",
+					"name": "Knock",
+					"modern": {
+						"one": "Knocking at the door."
+					},
+					"classic": {
+						"one": "Knocking within."
+					}
+				},
+				{
+					"abbreviation": "w",
+					"name": "Waves",
+					"modern": {
+						"one": "{who} waves.",
+						"several": "{who} wave."
+					},
+					"classic": {
+						"one": "{who} waves.",
+						"several": "{who} wave."
+					},
+					"asksWho": true
+				}
+			],
+			"keys": "w{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS waves.|"
+			}
+		},
+		{
+			"name": "A custom abbreviation that asks who (Classic)",
+			"addAbbreviations": [
+				{
+					"abbreviation": "k",
+					"name": "Knock",
+					"modern": {
+						"one": "Knocking at the door."
+					},
+					"classic": {
+						"one": "Knocking within."
+					}
+				},
+				{
+					"abbreviation": "w",
+					"name": "Waves",
+					"modern": {
+						"one": "{who} waves.",
+						"several": "{who} wave."
+					},
+					"classic": {
+						"one": "{who} waves.",
+						"several": "{who} wave."
+					},
+					"asksWho": true
+				}
+			],
+			"keys": "w{Tab}{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS waves.|"
+			},
+			"convention": "Classic"
+		},
+		{
+			"name": "A custom abbreviation that asks who, for several",
+			"addAbbreviations": [
+				{
+					"abbreviation": "k",
+					"name": "Knock",
+					"modern": {
+						"one": "Knocking at the door."
+					},
+					"classic": {
+						"one": "Knocking within."
+					}
+				},
+				{
+					"abbreviation": "w",
+					"name": "Waves",
+					"modern": {
+						"one": "{who} waves.",
+						"several": "{who} wave."
+					},
+					"classic": {
+						"one": "{who} waves.",
+						"several": "{who} wave."
+					},
+					"asksWho": true
+				}
+			],
+			"keys": "w{Tab},,{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS and CINDERELLA wave.|"
+			}
+		},
+		{
+			"name": "A custom abbreviation that asks who, for several (Classic)",
+			"addAbbreviations": [
+				{
+					"abbreviation": "k",
+					"name": "Knock",
+					"modern": {
+						"one": "Knocking at the door."
+					},
+					"classic": {
+						"one": "Knocking within."
+					}
+				},
+				{
+					"abbreviation": "w",
+					"name": "Waves",
+					"modern": {
+						"one": "{who} waves.",
+						"several": "{who} wave."
+					},
+					"classic": {
+						"one": "{who} waves.",
+						"several": "{who} wave."
+					},
+					"asksWho": true
+				}
+			],
+			"keys": "w{Tab},,{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS\nHi.\n\nBUTTONS and CINDERELLA wave.|"
+			},
+			"convention": "Classic"
+		}
+	]
+}

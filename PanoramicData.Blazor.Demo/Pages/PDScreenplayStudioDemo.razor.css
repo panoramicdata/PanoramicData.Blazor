@@ -1,0 +1,19 @@
+.pd-screenplay-demo-container {
+	height: 75vh;
+	min-height: 520px;
+	border: 1px solid var(--bs-border-color);
+	border-radius: 0.375rem;
+	overflow: hidden;
+}
+
+.pd-screenplay-demo-tries {
+	margin-bottom: 0.75rem;
+}
+
+.pd-screenplay-demo-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	margin-bottom: 0.75rem;
+}

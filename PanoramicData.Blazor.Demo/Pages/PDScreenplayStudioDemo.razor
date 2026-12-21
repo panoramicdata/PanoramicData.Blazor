@@ -1,0 +1,38 @@
+@page "/pdscreenplaystudio"
+
+<h1>PDScreenplayStudio</h1>
+
+<DemoSourceView SourceFiles="Pages/PDScreenplayStudioDemo.razor, Pages/PDScreenplayStudioDemo.razor.cs, Pages/PDScreenplayStudioDemo.razor.css, Services/DemoScreenplayService.cs, Services/DemoScreenplays.cs">
+	<ChildContent>
+		<p>
+			Write a play with flow. On an empty line after a blank one, the studio waits for a new block: type a speaker's
+			first letter and press Space for their cue, or a letter and Tab for a stage direction. Press Return on an empty
+			block for the end of a scene, act or interval.
+		</p>
+		<ul class="pd-screenplay-demo-tries">
+			<li>Put the caret on the empty line at the end of a speech, type <kbd>M</kbd> and press <kbd>Space</kbd>: MAGGIE's cue is written. Type the same letter again to cycle through the matches before pressing <kbd>Space</kbd>.</li>
+			<li>On a new block, type <kbd>e</kbd> then <kbd>Tab</kbd>: an entrance, asking who. Type letters to pick, <kbd>,</kbd> to add another, then <kbd>Return</kbd>.</li>
+			<li>Press <kbd>Return</kbd> on a new block for the structure menu; <kbd>Return</kbd> moves down it, <kbd>Space</kbd> writes the item.</li>
+			<li>Change the abbreviations and the Modern or Classic wording in the <strong>Directions</strong> pane.</li>
+			<li>Rename or merge a character in the cast list: their cues change in the script too.</li>
+		</ul>
+		<div class="pd-screenplay-demo-controls">
+			<button type="button" class="btn btn-sm btn-secondary" @onclick="AnotherWriterTypes">Another writer types</button>
+			<button type="button" class="btn btn-sm btn-secondary" @onclick="ConflictOnNextSave">Conflict on the next save</button>
+			<div class="form-check form-switch">
+				<input id="screenplayPhone" class="form-check-input" type="checkbox" role="switch" @bind="Phone" />
+				<label class="form-check-label" for="screenplayPhone">Phone surface</label>
+			</div>
+		</div>
+		<div class="pd-screenplay-demo-container">
+			@if (Phone)
+			{
+				<PDScreenplayStudio @key="@("phone")" DocumentSource="Service" CastSource="Service" Abbreviations="Service" History="Service" Documents="Documents" @bind-ChosenKey="ChosenKey" Surface="ScreenplaySurface.Phone" />
+			}
+			else
+			{
+				<PDScreenplayStudio @key="@("computer")" DocumentSource="Service" CastSource="Service" Abbreviations="Service" History="Service" Documents="Documents" @bind-ChosenKey="ChosenKey" Surface="ScreenplaySurface.Computer" />
+			}
+		</div>
+	</ChildContent>
+</DemoSourceView>
