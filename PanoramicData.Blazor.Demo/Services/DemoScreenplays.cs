@@ -7,10 +7,12 @@ internal static class DemoScreenplays
 
 	public const string BlankKey = "blank";
 
+	public const string BlankText = "Title: Untitled\n\n>ACT ONE<\n\n.SCENE 1\n\n";
+
 	public static IEnumerable<(string Key, string Text, ScreenplayCharacter[] Cast)> All =>
 	[
 		(LighthouseKey, Lighthouse.ReplaceLineEndings("\n"), LighthouseCast),
-		(BlankKey, "Title: Untitled\n\n>ACT ONE<\n\n.SCENE 1\n\n", [])
+		(BlankKey, BlankText, [])
 	];
 
 	private static readonly ScreenplayCharacter[] LighthouseCast =

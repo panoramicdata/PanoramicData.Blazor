@@ -10,7 +10,7 @@ namespace PanoramicData.Blazor.Test.Screenplay;
 /// Tests for <see cref="PDScreenplayStudio"/>: what it reads from and writes to its host, its panels, and its read-only
 /// states. The keystroke grammar runs in the browser, and its own tests run the conformance fixtures under Node.
 /// </summary>
-public class PDScreenplayStudioTests : BunitContext
+public partial class PDScreenplayStudioTests : BunitContext
 {
 	private const string Play = ">ACT ONE<\n\n.SCENE 1\n\nA kitchen.\n\nANNA\nIs it raining?\n\nBEN\nNo.\n\nANNA\nGood.\n";
 	private readonly FakeScreenplayHost _host = new() { Text = Play };
@@ -85,8 +85,10 @@ public class PDScreenplayStudioTests : BunitContext
 	{
 		RenderStudio();
 
-		_module.Invocations.Select(invocation => invocation.Identifier).Should().Contain(["attach", "setContext", "setDocument", "setReadOnly"]);
-		_module.Invocations.Single(invocation => invocation.Identifier == "setDocument").Arguments[1].Should().Be(Play);
+		_module.Invocations.Select(invocation => invocation.Identifier).Should().Contain(["attach", "setContext", "openDocument", "setReadOnly"]);
+		var opened = _module.Invocations.Single(invocation => invocation.Identifier == "openDocument");
+		opened.Arguments[1].Should().Be("play");
+		opened.Arguments[2].Should().Be(Play);
 	}
 
 	/// <summary>Renders while the editor is still starting do not start it again, which would handle every key twice.</summary>
@@ -101,7 +103,7 @@ public class PDScreenplayStudioTests : BunitContext
 
 		_module.Invocations.Count(invocation => invocation.Identifier == "attach").Should().Be(1);
 		starting.SetVoidResult();
-		studio.WaitForAssertion(() => _module.Invocations.Should().Contain(invocation => invocation.Identifier == "setDocument"));
+		studio.WaitForAssertion(() => _module.Invocations.Should().Contain(invocation => invocation.Identifier == "openDocument"));
 	}
 
 	/// <summary>Changes from the editor are applied against the version loaded, then the panels follow them.</summary>

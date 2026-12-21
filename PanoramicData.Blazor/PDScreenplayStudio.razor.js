@@ -9,6 +9,7 @@ import {
 	press,
 	suggest,
 } from "./js/screenplay/flow-grammar.js";
+import { runCommand } from "./js/screenplay/flow-commands.js";
 import { describeBlock, registerFountain } from "./js/screenplay/fountain.js";
 import { monacoSurface, textAreaSurface } from "./js/screenplay/surfaces.js";
 
@@ -242,6 +243,48 @@ class Studio {
 		this.show();
 	}
 
+	// Shows another script. Each keeps its own text, caret and undo history, as the surface holds them by key.
+	openDocument(key, text) {
+		this.surface.openDocument(key, text);
+		this.sent = this.surface.text();
+		this.state = begin(this.sent, this.surface.caret());
+		this.block = "";
+		this.show();
+	}
+
+	// Runs a command from the host's menu or toolbar, as one change and so one undo.
+	command(name, argument) {
+		if (this.readOnly) {
+			return;
+		}
+
+		this.sync();
+		const before = this.state;
+		const result = runCommand(
+			name,
+			before.text,
+			before.caret,
+			this.context,
+			argument,
+		);
+		if (result === null) {
+			this.announce("Nothing to add.");
+			return;
+		}
+
+		this.apply({
+			changes: changes(before.text, result.text),
+			state: {
+				...begin(result.text, result.caret),
+				mode: result.mode,
+				start: result.caret,
+				before,
+			},
+			addedCharacter: result.addedCharacter,
+		});
+		this.surface.focus();
+	}
+
 	setReadOnly(readOnly) {
 		this.readOnly = readOnly;
 		this.surface.setReadOnly(readOnly);
@@ -340,6 +383,18 @@ const withStudio = (id, action) => {
 
 export function setDocument(id, text) {
 	withStudio(id, (studio) => studio.setDocument(text));
+}
+
+export function openDocument(id, key, text) {
+	withStudio(id, (studio) => studio.openDocument(key, text));
+}
+
+export function forgetDocument(id, key) {
+	withStudio(id, (studio) => studio.surface.forget(key));
+}
+
+export function command(id, name, argument) {
+	withStudio(id, (studio) => studio.command(name, argument));
 }
 
 export function setContext(id, context) {

@@ -246,6 +246,12 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 			_ => -1
 		};
 
+		// The × is not a button, as a button inside a tab is nested interactive content, so Delete closes the tab by keyboard
+		if (args.Key == "Delete")
+		{
+			return CloseAsync(key);
+		}
+
 		if (target < 0 || target >= _documents.Count)
 		{
 			return Task.CompletedTask;

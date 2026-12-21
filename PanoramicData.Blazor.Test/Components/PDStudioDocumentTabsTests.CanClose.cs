@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Bunit;
+using Microsoft.AspNetCore.Components.Web;
 using PanoramicData.Blazor.Models;
 
 namespace PanoramicData.Blazor.Test.Components;
@@ -56,6 +57,32 @@ public partial class PDStudioDocumentTabsTests
 		TabOf(component, "c").QuerySelector(".pd-studio-doc-tab-close")!.Click();
 
 		closing.Should().Equal("c", "c");
+	}
+
+	/// <summary>Delete on a tab that can be closed asks to close it, and on one that cannot, asks nothing.</summary>
+	[Fact]
+	public void Delete_closes_a_tab_that_can_be_closed()
+	{
+		var closing = new List<string>();
+		var component = RenderStrip(_oneFixed, p => p.Add(x => x.CloseRequested, key => closing.Add(key)));
+
+		TabOf(component, "c").KeyDown(new KeyboardEventArgs { Key = "Delete" });
+		TabOf(component, "fixed").KeyDown(new KeyboardEventArgs { Key = "Delete" });
+
+		closing.Should().Equal("c");
+	}
+
+	/// <summary>The × is not a button, which would be interactive content inside a tab, and is hidden from assistive technology.</summary>
+	[Fact]
+	public void The_close_mark_is_not_a_button_inside_the_tab()
+	{
+		var component = RenderStrip(_oneFixed);
+
+		var mark = TabOf(component, "c").QuerySelector(".pd-studio-doc-tab-close")!;
+
+		mark.LocalName.Should().NotBe("button");
+		mark.GetAttribute("aria-hidden").Should().Be("true");
+		TabOf(component, "c").QuerySelectorAll("button, a, input, [tabindex]:not([role=tab])").Should().BeEmpty();
 	}
 
 	/// <summary>A document can be closed unless its host says otherwise.</summary>

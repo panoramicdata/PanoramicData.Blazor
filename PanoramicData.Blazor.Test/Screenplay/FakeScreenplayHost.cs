@@ -16,6 +16,8 @@ internal sealed class FakeScreenplayHost : IScreenplayDocumentSource, IScreenpla
 
 	public bool ConflictNext { get; set; }
 
+	public bool FailApply { get; set; }
+
 	public List<ScreenplayCharacter> Cast { get; } = [];
 
 	public List<(long BaseVersion, IReadOnlyList<ScreenplayTextChange> Changes)> Applied { get; } = [];
@@ -25,6 +27,8 @@ internal sealed class FakeScreenplayHost : IScreenplayDocumentSource, IScreenpla
 	public ScreenplayAbbreviationSet? Saved { get; private set; }
 
 	public IReadOnlyList<string> HouseStyles { get; } = ["Stage", "Screen"];
+
+	public IReadOnlyList<string> GetHouseStyles(string key) => key == "film" ? ["Feature"] : HouseStyles;
 
 	public event EventHandler<ScreenplayRemoteChangeEventArgs>? RemoteChanged
 	{
@@ -45,6 +49,12 @@ internal sealed class FakeScreenplayHost : IScreenplayDocumentSource, IScreenpla
 	public Task<ScreenplayApplyResult> ApplyAsync(string key, long baseVersion, IReadOnlyList<ScreenplayTextChange> changes, CancellationToken cancellationToken)
 	{
 		Applied.Add((baseVersion, changes));
+		Calls.Add($"Apply {key}");
+		if (FailApply)
+		{
+			throw new InvalidOperationException("The store is unavailable.");
+		}
+
 		if (ConflictNext || baseVersion != Version)
 		{
 			ConflictNext = false;
