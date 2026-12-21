@@ -845,6 +845,7 @@ This component has no public parameters.
 | AllowDrop | bool | Determines whether the user may drop dragged items onto other items. |
 | AllowRename | bool | Determines whether the user may rename items. |
 | AllowRenameConflicts | bool | Determines whether the to rename items when conflicting with existing items. |
+| AllowTableFilters | bool | Determines whether the file table offers column filters on Name, Type, Size, Created and Modified. |
 | AutoExpand | bool | Determines whether the first node is automatically expanded on load. |
 | BeforeRename | EventCallback<RenameArgs> | Gets or sets a delegate to be called before an item is renamed. |
 | ButtonSize | ButtonSizes | Gets or sets the button sizes. |
@@ -860,6 +861,7 @@ This component has no public parameters.
 | ExceptionHandler | EventCallback<Exception> | Gets or sets a delegate to be called if an exception occurs. |
 | FilenamePattern | string | Gets or sets an optional semi-colon delimited list of wild card patterns to filter filenames by. |
 | FolderChanged | EventCallback<FileExplorerItem> | Event raised whenever the current folder changes. |
+| GetFolderTableView | Func<string, FileExplorerTableView?>? | Gets the sort and column filters to open a folder with, given the folder's path, or null for the starting sort and no filters. Called before the folder's items load; neither TableSortChanged nor TableFiltersChanged is raised for it. |
 | GetItemBadgeCssClass | Func<FileExplorerItem, IconInfo?>? | Provides an optional function that allows a bagde icon CSS class to be provided for items. |
 | GetItemCssClass | Func<FileExplorerItem, string>? | Provides a function that determines the CSS class for a given item. |
 | GetItemIconCssClass | Func<FileExplorerItem, string>? | Provides a function that determines the icon CSS class for a given item. |
@@ -888,6 +890,7 @@ This component has no public parameters.
 | TableContextMenuClick | EventCallback<MenuItemEventArgs> | Event raised whenever the user clicks on a context menu item from the table. |
 | TableContextItems | List<MenuItem> | Sets the Table context menu items. |
 | TableDownloadRequest | EventCallback<TableSelectionEventArgs<FileExplorerItem>> | Event raised when user requests to download one or more files. |
+| TableFiltersChanged | EventCallback<string> | Event raised whenever the user changes or clears a column filter on the file table, giving the filters as the table writes them, or an empty string when there are none. |
 | TableSortChanged | EventCallback<SortCriteria> | Event raised whenever the user sorts the file table by a column. |
 | TableSortCriteria | SortCriteria? | Gets or sets the column and direction the file table is first sorted by. Name, ascending, when not set. |
 | ToolbarClick | EventCallback<string> | Event raised whenever the user clicks on a toolbar button. |

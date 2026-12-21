@@ -30,9 +30,18 @@ public partial class PDTable<TItem>
 			return [.. column.FilterSuggestedValues.Select(x => Filter.Format(x, filter.UnspecifiedDateTimesAreUtc))];
 		}
 
-		var request = BuildFilterValuesRequest(column, filter);
-		var objectValues = await FetchDistinctValuesAsync(column, column.Field, request).ConfigureAwait(true);
-		return FormatFilterValues(column, objectValues);
+		// fetched from the filter pop-up's own event handler, where an exception would end the circuit
+		try
+		{
+			var request = BuildFilterValuesRequest(column, filter);
+			var objectValues = await FetchDistinctValuesAsync(column, column.Field, request).ConfigureAwait(true);
+			return FormatFilterValues(column, objectValues);
+		}
+		catch (Exception ex)
+		{
+			await HandleExceptionAsync(ex).ConfigureAwait(true);
+			return [];
+		}
 	}
 
 	/// <summary>

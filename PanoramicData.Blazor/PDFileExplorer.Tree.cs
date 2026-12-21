@@ -49,6 +49,7 @@ public partial class PDFileExplorer
 		if (node?.Data != null && FolderPath != node.Data.Path)
 		{
 			FolderPath = node.Data.Path;
+			await ApplyFolderTableViewAsync(FolderPath).ConfigureAwait(true);
 			await RefreshTableAsync().ConfigureAwait(true); // will clear selection and preview
 			await RefreshToolbarAsync().ConfigureAwait(true);
 			await FolderChanged.InvokeAsync(node.Data).ConfigureAwait(true);

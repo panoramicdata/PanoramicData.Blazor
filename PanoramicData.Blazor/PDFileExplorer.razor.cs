@@ -15,6 +15,8 @@ public partial class PDFileExplorer : IAsyncDisposable, IHandleEvent
 	private static int _idSequence;
 	private int _itemNavigation;
 	private SortCriteria _tableSort = new("Name", SortDirection.Ascending);
+	private string _tableFilterText = string.Empty;
+	private FileExplorerFilteringDataProvider? _filteringProvider;
 	private readonly MenuItem _menuOpen = new() { Text = "Open", IconCssClass = "fas fa-fw fa-folder-open" };
 	private readonly MenuItem _menuDownload = new() { Text = "Download", IconCssClass = "fas fa-fw fa-file-download" };
 	private readonly MenuItem _menuNewFolder = new() { Text = "New Folder", IconCssClass = "fas fa-fw fa-plus" };
@@ -164,6 +166,15 @@ public partial class PDFileExplorer : IAsyncDisposable, IHandleEvent
 	[Parameter] public bool AllowRenameConflicts { get; set; }
 
 	/// <summary>
+	/// Determines whether the file table offers column filters on Name, Type, Size, Created and Modified.
+	/// </summary>
+	/// <remarks>
+	/// The application's <see cref="DataProvider"/> is still asked for the folder by path; the filters are applied to
+	/// that folder's items.
+	/// </remarks>
+	[Parameter] public bool AllowTableFilters { get; set; }
+
+	/// <summary>
 	/// Determines whether the first node is automatically expanded on load.
 	/// </summary>
 	[Parameter] public bool AutoExpand { get; set; }
@@ -251,6 +262,17 @@ public partial class PDFileExplorer : IAsyncDisposable, IHandleEvent
 	/// Provides an optional function that allows a bagde icon CSS class to be provided for items.
 	/// </summary>
 	[Parameter] public Func<FileExplorerItem, IconInfo?>? GetItemBadgeCssClass { get; set; }
+
+	/// <summary>
+	/// Gets the sort and column filters to open a folder with, given the folder's path, or null for the starting sort
+	/// and no filters.
+	/// </summary>
+	/// <remarks>
+	/// Called each time a folder is opened, before its items load. Neither <see cref="TableSortChanged"/> nor
+	/// <see cref="TableFiltersChanged"/> is raised for the view it returns. When not set, the sort and filters carry
+	/// over from one folder to the next.
+	/// </remarks>
+	[Parameter] public Func<string, FileExplorerTableView?>? GetFolderTableView { get; set; }
 
 	/// <summary>
 	/// Provides a function that determines the CSS class for a given item.
@@ -435,6 +457,17 @@ public partial class PDFileExplorer : IAsyncDisposable, IHandleEvent
 	/// Event raised when user requests to download one or more files.
 	/// </summary>
 	[Parameter] public EventCallback<TableSelectionEventArgs<FileExplorerItem>> TableDownloadRequest { get; set; }
+
+	/// <summary>
+	/// Event raised whenever the user changes or clears a column filter on the file table, giving the filters as the
+	/// table writes them, or an empty string when there are none.
+	/// </summary>
+	[Parameter] public EventCallback<string> TableFiltersChanged { get; set; }
+
+	/// <summary>
+	/// Gets the file table's column filters, as the table writes them, or an empty string when there are none.
+	/// </summary>
+	public string TableFilterText => _tableFilterText;
 
 	/// <summary>
 	/// Event raised whenever the user sorts the file table by a column.
@@ -925,9 +958,24 @@ public partial class PDFileExplorer : IAsyncDisposable, IHandleEvent
 		Table.Selection.Clear();
 		_previewItem = null;
 
-		// explicitly state search path else fetch will use previous value as OnParametersSet not yet called
-		await Table.RefreshAsync(FolderPath).ConfigureAwait(true);
+		// explicitly state the search text, else the fetch uses the previous value as OnParametersSet has not yet run
+		await Table.RefreshAsync(TableSearchText).ConfigureAwait(true);
 		StateHasChanged();
+	}
+
+	/// <summary>
+	/// Clears every column filter on the file table and lists the folder again, raising <see cref="TableFiltersChanged"/>.
+	/// </summary>
+	public async Task ClearTableFiltersAsync()
+	{
+		if (_tableFilterText.Length == 0)
+		{
+			return;
+		}
+
+		_tableFilterText = string.Empty;
+		await TableFiltersChanged.InvokeAsync(_tableFilterText).ConfigureAwait(true);
+		await RefreshTableAsync().ConfigureAwait(true);
 	}
 
 	/// <summary>

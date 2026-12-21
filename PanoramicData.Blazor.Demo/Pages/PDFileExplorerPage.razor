@@ -129,6 +129,20 @@
 		<span class="small text-muted ms-2">@_fileResult</span>
 	</div>
 
+	<div class="mt-2">
+		<strong>Column filters:</strong>
+		<div class="form-check form-check-inline ms-3">
+			<input class="form-check-input" type="checkbox" id="allowTableFilters"
+				   checked="@TableFiltersOn"
+				   @onchange="@(() => { TableFiltersOn = !TableFiltersOn; _folderViews.Clear(); _filtersResult = null; })" />
+			<label class="form-check-label" for="allowTableFilters">
+				Filter the table's columns, and remember each folder's sort and filters (<code>AllowTableFilters</code>, <code>GetFolderTableView</code>)
+			</label>
+		</div>
+		<button type="button" class="btn btn-sm btn-secondary" disabled="@(!TableFiltersOn)" @onclick="ClearTableFiltersAsync">Clear Filters</button>
+		<span class="small text-muted ms-2">@_filtersResult</span>
+	</div>
+
 	<p class="small text-muted mt-2 mb-0">
 		The table menu ends with a Properties item of the demo's own, after a separator the demo places and leaves showing:
 		Properties shows for a selection and is disabled, with a tooltip saying why, for more than one item. Untick the tidy
@@ -148,13 +162,16 @@
 
 		<PDDragContext>
 			<PDFileExplorer @ref="FileExplorer"
+							@key="TableFiltersOn"
 							AllowRenameConflicts="true"
+							AllowTableFilters="TableFiltersOn"
 							AutoExpand="true"
 							ButtonSize="ButtonSizes.Small"
 							DataProvider=" _dataProvider"
 							DownloadUrlFunc="GetDownloadUrl"
 							FileDoubleClick="OnFileDoubleClick"
 							FolderChanged="OnFolderChanged"
+							GetFolderTableView="FolderTableView"
 							GetItemCssClass="_ => string.Empty"
 							GetItemBadgeCssClass="GetBadgeIconCssClassToggleable"
 							GetItemIconCssClass="GetIconCssClass"
@@ -171,6 +188,8 @@
 							ShowUploadProgressDialog="true"
 							TableContextMenuClick="OnTableContextMenuClick"
 							TableDownloadRequest="OnTableDownloadRequest"
+							TableFiltersChanged="OnTableFiltersChanged"
+							TableSortChanged="OnTableSortChanged"
 							TableRightClickSelectsRow="TableRightClickSelectsRowValue"
 							TidyMenuSeparators="TidySeparators"
 							ToolbarClick="OnToolbarClick"

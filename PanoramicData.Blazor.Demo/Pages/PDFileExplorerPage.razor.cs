@@ -38,6 +38,34 @@ public partial class PDFileExplorerPage
 			? $"Double-clicked {args.Item.Path} with Ctrl or Cmd: a host could open it in a new tab"
 			: $"Double-clicked {args.Item.Path}";
 
+	// Column filters demo state: each folder's sort and filters, kept as an application would keep them
+	private readonly Dictionary<string, FileExplorerTableView> _folderViews = [];
+	protected bool TableFiltersOn { get; set; }
+	private string? _filtersResult;
+
+	private Func<string, FileExplorerTableView?>? FolderTableView => TableFiltersOn ? GetFolderTableView : null;
+
+	private FileExplorerTableView? GetFolderTableView(string folderPath) => _folderViews.GetValueOrDefault(folderPath);
+
+	private void OnTableSortChanged(SortCriteria sort)
+		=> UpdateFolderView(view => view with { Sort = sort });
+
+	private void OnTableFiltersChanged(string filterText)
+	{
+		UpdateFolderView(view => view with { FilterText = filterText });
+		_filtersResult = filterText.Length == 0 ? "No filters" : $"Filters: {filterText}";
+	}
+
+	private void UpdateFolderView(Func<FileExplorerTableView, FileExplorerTableView> change)
+	{
+		if (FileExplorer?.FolderPath is { Length: > 0 } folderPath)
+		{
+			_folderViews[folderPath] = change(_folderViews.GetValueOrDefault(folderPath) ?? new FileExplorerTableView(null, null));
+		}
+	}
+
+	private Task ClearTableFiltersAsync() => FileExplorer?.ClearTableFiltersAsync() ?? Task.CompletedTask;
+
 	protected PDFileExplorer? FileExplorer { get; set; }
 
 	/// <summary>
