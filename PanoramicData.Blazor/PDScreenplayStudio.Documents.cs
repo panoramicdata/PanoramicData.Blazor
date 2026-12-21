@@ -215,9 +215,17 @@ public partial class PDScreenplayStudio
 	/// is read-only.
 	/// </summary>
 	/// <param name="command">The command.</param>
+	/// <returns>A task that completes when the editor has run the command.</returns>
+	public Task ExecuteAsync(ScreenplayCommand command) => ExecuteAsync(command, null);
+
+	/// <summary>
+	/// Runs a writing command on the script shown, with an argument, as one change so that one undo removes it. Nothing happens
+	/// while the script is read-only.
+	/// </summary>
+	/// <param name="command">The command.</param>
 	/// <param name="argument">The command's argument: for <see cref="ScreenplayCommand.NewCharacter"/>, the character's name.</param>
 	/// <returns>A task that completes when the editor has run the command.</returns>
-	public Task ExecuteAsync(ScreenplayCommand command, string? argument = null)
+	public Task ExecuteAsync(ScreenplayCommand command, string? argument)
 		=> IsReadOnly ? Task.CompletedTask : CallAsync("command", command.ToString(), argument);
 
 	private async Task ReloadAfterConflictAsync()

@@ -17,6 +17,15 @@ async function open(page: Page, phone = false) {
 	}
 }
 
+const editorOf = (page: Page) => page.locator(".pd-screenplay-monaco .monaco-editor").first();
+
+// Puts the caret at the end of the script and types there
+async function typeAtEnd(page: Page, text: string) {
+	await editorOf(page).click({ position: { x: 200, y: 40 } });
+	await page.keyboard.press("Control+End");
+	await page.keyboard.type(text);
+}
+
 // What axe finds that is serious or critical, which is what the component must not have
 async function seriousViolations(page: Page) {
 	const results = await new AxeBuilder({ page })
@@ -70,9 +79,7 @@ test.describe("PDScreenplayStudio demo, keyboard", () => {
 		await open(page);
 		const scenes = page.locator(".pd-screenplay-outline li");
 		const before = await scenes.count();
-		const editor = page.locator(".pd-screenplay-monaco .monaco-editor").first();
-		await editor.click({ position: { x: 200, y: 40 } });
-		await page.keyboard.press("Control+End");
+		await typeAtEnd(page, "");
 
 		await page.keyboard.press("Control+Enter");
 		await expect(scenes).toHaveCount(before + 1);
@@ -83,31 +90,26 @@ test.describe("PDScreenplayStudio demo, keyboard", () => {
 
 	test("each tab keeps its own text when another is chosen", async ({ page }) => {
 		await open(page);
-		const editor = page.locator(".pd-screenplay-monaco .monaco-editor").first();
-		await editor.click({ position: { x: 200, y: 40 } });
-		await page.keyboard.press("Control+End");
-		await page.keyboard.type("A line only the first script has.");
+		await typeAtEnd(page, "A line only the first script has.");
 		await page.getByRole("tab", { name: /Untitled/ }).click();
-		await expect(editor.locator(".view-lines")).not.toContainText("only the first script");
+		await expect(editorOf(page).locator(".view-lines")).not.toContainText("only the first script");
 
 		await page.getByRole("tab", { name: /The Last Keeper/ }).click();
 
-		await expect(editor.locator(".view-lines")).toContainText("only the first script");
+		await expect(editorOf(page).locator(".view-lines")).toContainText("only the first script");
 	});
 
 	test("a failed save marks the tab unsaved and the next change saves it", async ({ page }) => {
 		await open(page);
-		const editor = page.locator(".pd-screenplay-monaco .monaco-editor").first();
+		const failed = page.getByRole("alert").filter({ hasText: "not saved" });
 		await page.getByRole("button", { name: "Fail the next save" }).click();
-		await editor.click({ position: { x: 200, y: 40 } });
-		await page.keyboard.press("Control+End");
-		await page.keyboard.type("One.");
+		await typeAtEnd(page, "One.");
 
-		await expect(page.getByRole("alert").filter({ hasText: "not saved" })).toBeVisible();
+		await expect(failed).toBeVisible();
 		await expect(page.locator(".pd-studio-doc-tab-unsaved-dot")).toHaveCount(1);
 
 		await page.keyboard.type(" Two.");
-		await expect(page.getByRole("alert").filter({ hasText: "not saved" })).toHaveCount(0);
+		await expect(failed).toHaveCount(0);
 		await expect(page.locator(".pd-studio-doc-tab-unsaved-dot")).toHaveCount(0);
 	});
 });

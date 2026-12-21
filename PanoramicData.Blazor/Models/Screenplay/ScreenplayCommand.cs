@@ -1,7 +1,7 @@
 namespace PanoramicData.Blazor.Models;
 
 /// <summary>
-/// A command a host's menu or toolbar runs on the script shown through <see cref="PDScreenplayStudio.ExecuteAsync"/>. Each
+/// A command a host's menu or toolbar runs on the script shown through <see cref="PDScreenplayStudio.ExecuteAsync(ScreenplayCommand, string)"/>. Each
 /// writes its Fountain text as one change, so one undo removes it.
 /// </summary>
 public enum ScreenplayCommand

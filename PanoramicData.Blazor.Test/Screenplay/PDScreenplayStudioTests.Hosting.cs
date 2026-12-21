@@ -9,29 +9,32 @@ public partial class PDScreenplayStudioTests
 {
 	private static readonly PDStudioDocument[] TwoScripts = [new("play", "Play.fountain"), new("film", "Film.fountain")];
 
-	private IRenderedComponent<PDScreenplayStudio> RenderTabs(IReadOnlyList<PDStudioDocument> documents, bool preview = false, Action<ComponentParameterCollectionBuilder<PDScreenplayStudio>>? more = null)
-		=> Render<PDScreenplayStudio>(parameters =>
-		{
-			parameters
-				.Add(p => p.DocumentSource, _host)
-				.Add(p => p.CastSource, _host)
-				.Add(p => p.Abbreviations, _host)
-				.Add(p => p.Surface, ScreenplaySurface.Computer)
-				.Add(p => p.Documents, documents)
-				.Add(p => p.Preview, preview ? _host : null);
-			more?.Invoke(parameters);
-		});
+	private static Task ChooseTabAsync(IRenderedComponent<PDScreenplayStudio> studio, string key)
+		=> studio.InvokeAsync(() => studio.FindComponent<PDStudioDocumentTabs>().Instance.Chosen.InvokeAsync(key));
+
+	// Changes that a host which is down fails to save
+	private async Task FailToSaveAsync(IRenderedComponent<PDScreenplayStudio> studio, string text)
+	{
+		_host.FailApply = true;
+		await ChangeAsync(studio, new ScreenplayTextChange(Play.Length, 0, text));
+	}
+
+	private IRenderedComponent<PDScreenplayStudio> RenderTabs(bool preview = false, Action<ComponentParameterCollectionBuilder<PDScreenplayStudio>>? more = null)
+		=> RenderStudio(history: false, preview: preview, documents: TwoScripts, more: more);
 
 	private IEnumerable<string> Calls(string identifier)
 		=> _module.Invocations.Where(invocation => invocation.Identifier == identifier).Select(invocation => string.Join('|', invocation.Arguments.Skip(1)));
+
+	private static IEnumerable<string> HouseStyleOptions(IRenderedComponent<PDScreenplayStudio> studio)
+		=> studio.FindAll("select[aria-label='House style'] option").Select(option => option.TextContent);
 
 	/// <summary>Each script goes into an editor model of its own, so a tab keeps its text, caret and undo history.</summary>
 	[Fact]
 	public async Task Tabs_OpenEachScriptInItsOwnModel()
 	{
-		var studio = RenderTabs(TwoScripts);
-		await studio.InvokeAsync(() => studio.FindComponent<PDStudioDocumentTabs>().Instance.Chosen.InvokeAsync("film"));
-		await studio.InvokeAsync(() => studio.FindComponent<PDStudioDocumentTabs>().Instance.Chosen.InvokeAsync("play"));
+		var studio = RenderTabs();
+		await ChooseTabAsync(studio, "film");
+		await ChooseTabAsync(studio, "play");
 
 		Calls("openDocument").Should().Equal($"play|{Play}", $"film|{Play}", $"play|{Play}");
 		Calls("setDocument").Should().BeEmpty();
@@ -41,9 +44,8 @@ public partial class PDScreenplayStudioTests
 	[Fact]
 	public async Task Tabs_ClosedScriptIsForgotten()
 	{
-		var studio = RenderTabs(TwoScripts);
-		_host.FailApply = true;
-		await ChangeAsync(studio, new ScreenplayTextChange(0, 0, "Title: Rain\n\n"));
+		var studio = RenderTabs();
+		await FailToSaveAsync(studio, "Title: Rain\n\n");
 		studio.Instance.HasUnsavedChanges.Should().BeTrue();
 
 		studio.Render(parameters => parameters.Add(p => p.Documents, [TwoScripts[1]]));
@@ -57,10 +59,10 @@ public partial class PDScreenplayStudioTests
 	[Fact]
 	public async Task Tabs_UnsentChangesGoToTheirOwnScript()
 	{
-		var studio = RenderTabs(TwoScripts);
+		var studio = RenderTabs();
 		_module.Setup<ScreenplayTextChange[]>("flushPending", _ => true).SetResult([new ScreenplayTextChange(0, 0, "Title: Rain\n\n")]);
 
-		await studio.InvokeAsync(() => studio.FindComponent<PDStudioDocumentTabs>().Instance.Chosen.InvokeAsync("film"));
+		await ChooseTabAsync(studio, "film");
 
 		_host.Calls.Should().Contain("Apply play").And.NotContain("Apply film");
 		_host.Calls.IndexOf("Apply play").Should().BeLessThan(_host.Calls.IndexOf("Load film"));
@@ -70,7 +72,7 @@ public partial class PDScreenplayStudioTests
 	[Fact]
 	public async Task Host_ToolbarContentAndText()
 	{
-		var studio = RenderTabs(TwoScripts, more: parameters => parameters.Add(p => p.ToolbarContent, builder => builder.AddMarkupContent(0, "<span class=\"host-file-menu\">File</span>")));
+		var studio = RenderTabs(more: parameters => parameters.Add(p => p.ToolbarContent, builder => builder.AddMarkupContent(0, "<span class=\"host-file-menu\">File</span>")));
 		_module.Setup<ScreenplayTextChange[]>("flushPending", _ => true).SetResult([new ScreenplayTextChange(Play.Length, 0, "More.\n")]);
 
 		var text = await studio.InvokeAsync(() => studio.Instance.GetTextAsync());
@@ -97,27 +99,17 @@ public partial class PDScreenplayStudioTests
 		Calls("command").Should().Equal($"{command}|");
 	}
 
-	/// <summary>A host runs a command with an argument, such as the new character's name.</summary>
+	/// <summary>A host runs a command with an argument, such as the new character's name, but not while the script is read-only.</summary>
 	[Fact]
-	public async Task Commands_ExecuteWithArgument()
+	public async Task Commands_ExecuteWithArgumentUnlessReadOnly()
 	{
 		var studio = RenderStudio();
-
 		await studio.InvokeAsync(() => studio.Instance.ExecuteAsync(ScreenplayCommand.NewCharacter, "CARL"));
-
-		Calls("command").Should().Equal("NewCharacter|CARL");
-	}
-
-	/// <summary>No command runs while someone else holds the pen, and the buttons are disabled.</summary>
-	[Fact]
-	public async Task Commands_NotWhileReadOnly()
-	{
-		var studio = RenderStudio();
 		await studio.InvokeAsync(() => _host.RaiseRemote("play", new ScreenplaySnapshot(Play, 5) { PenHolder = "Sam" }));
 
 		await studio.InvokeAsync(() => studio.Instance.ExecuteAsync(ScreenplayCommand.AddScene));
 
-		Calls("command").Should().BeEmpty();
+		Calls("command").Should().Equal("NewCharacter|CARL");
 		studio.Find("button[title=\"Write a parenthetical\"]").HasAttribute("disabled").Should().BeTrue();
 	}
 
@@ -125,7 +117,7 @@ public partial class PDScreenplayStudioTests
 	[Fact]
 	public void Commands_CanBeHidden()
 	{
-		var studio = RenderTabs(TwoScripts, more: parameters => parameters.Add(p => p.ShowCommands, false));
+		var studio = RenderTabs(more: parameters => parameters.Add(p => p.ShowCommands, false));
 
 		studio.FindAll("button[title=\"Write a parenthetical\"]").Should().BeEmpty();
 	}
@@ -135,10 +127,9 @@ public partial class PDScreenplayStudioTests
 	public async Task SaveFailure_KeepsChangesAndReports()
 	{
 		var reports = new List<ScreenplaySaveEventArgs>();
-		var studio = RenderTabs(TwoScripts, more: parameters => parameters.Add(p => p.SaveStateChanged, report => reports.Add(report)));
-		_host.FailApply = true;
+		var studio = RenderTabs(more: parameters => parameters.Add(p => p.SaveStateChanged, report => reports.Add(report)));
 
-		await ChangeAsync(studio, new ScreenplayTextChange(Play.Length, 0, "More.\n"));
+		await FailToSaveAsync(studio, "More.\n");
 
 		studio.Instance.SaveStatus.Should().Be("Save failed");
 		studio.Instance.HasUnsavedChanges.Should().BeTrue();
@@ -152,9 +143,8 @@ public partial class PDScreenplayStudioTests
 	public async Task SaveFailure_NextChangeSendsBoth()
 	{
 		var reports = new List<ScreenplaySaveEventArgs>();
-		var studio = RenderTabs(TwoScripts, more: parameters => parameters.Add(p => p.SaveStateChanged, report => reports.Add(report)));
-		_host.FailApply = true;
-		await ChangeAsync(studio, new ScreenplayTextChange(Play.Length, 0, "One.\n"));
+		var studio = RenderTabs(more: parameters => parameters.Add(p => p.SaveStateChanged, report => reports.Add(report)));
+		await FailToSaveAsync(studio, "One.\n");
 		_host.FailApply = false;
 
 		await ChangeAsync(studio, new ScreenplayTextChange(Play.Length + 5, 0, "Two.\n"));
@@ -170,9 +160,8 @@ public partial class PDScreenplayStudioTests
 	[Fact]
 	public async Task SaveFailure_TryAgainSends()
 	{
-		var studio = RenderTabs(TwoScripts);
-		_host.FailApply = true;
-		await ChangeAsync(studio, new ScreenplayTextChange(Play.Length, 0, "One.\n"));
+		var studio = RenderTabs();
+		await FailToSaveAsync(studio, "One.\n");
 		_host.FailApply = false;
 
 		await studio.InvokeAsync(() => Button(studio, "Try again").Click());
@@ -185,14 +174,12 @@ public partial class PDScreenplayStudioTests
 	[Fact]
 	public async Task SaveFailure_SurvivesChangingTab()
 	{
-		var studio = RenderTabs(TwoScripts);
-		_host.FailApply = true;
-		await ChangeAsync(studio, new ScreenplayTextChange(Play.Length, 0, "One.\n"));
-		var tabs = studio.FindComponent<PDStudioDocumentTabs>().Instance;
+		var studio = RenderTabs();
+		await FailToSaveAsync(studio, "One.\n");
 
-		await studio.InvokeAsync(() => tabs.Chosen.InvokeAsync("film"));
+		await ChooseTabAsync(studio, "film");
 		_host.FailApply = false;
-		await studio.InvokeAsync(() => tabs.Chosen.InvokeAsync("play"));
+		await ChooseTabAsync(studio, "play");
 
 		studio.Instance.Text.Should().EndWith("One.\n");
 		_host.Text.Should().EndWith("One.\n");
@@ -203,36 +190,30 @@ public partial class PDScreenplayStudioTests
 	[Fact]
 	public async Task Preview_HouseStylesFollowTheScript()
 	{
-		var studio = RenderTabs(TwoScripts, preview: true);
-		studio.FindAll("select[aria-label='House style'] option").Select(option => option.TextContent).Should().Equal("Stage", "Screen");
+		var studio = RenderTabs(preview: true);
+		HouseStyleOptions(studio).Should().Equal("Stage", "Screen");
 
-		await studio.InvokeAsync(() => studio.FindComponent<PDStudioDocumentTabs>().Instance.Chosen.InvokeAsync("film"));
+		await ChooseTabAsync(studio, "film");
 
-		studio.FindAll("select[aria-label='House style'] option").Select(option => option.TextContent).Should().Equal("Feature");
+		HouseStyleOptions(studio).Should().Equal("Feature");
 		await studio.InvokeAsync(() => Button(studio, "Print preview").Click());
 		_host.Calls.Should().Contain("Pdf Feature");
 	}
 
-	/// <summary>A host's Download PDF gets the bytes, and Preview PDF shows the pane.</summary>
+	/// <summary>A host's Download PDF gets the bytes, Preview PDF shows the pane, and without a printer there is no PDF.</summary>
 	[Fact]
 	public async Task Preview_HostDownloadsAndShowsPdf()
 	{
-		var studio = RenderTabs(TwoScripts, preview: true);
+		var studio = RenderTabs(preview: true);
 
 		var pdf = await studio.InvokeAsync(() => studio.Instance.RenderPdfAsync("Screen"));
 		await studio.InvokeAsync(() => studio.Instance.ShowPreviewAsync());
+		var plain = RenderTabs();
+		var none = await plain.InvokeAsync(() => plain.Instance.RenderPdfAsync());
 
 		pdf.Should().Equal("%PDF-1.4"u8.ToArray());
+		none.Should().BeNull();
 		_host.Calls.Should().Contain(["Pdf Screen", "Pdf Stage"]);
 		studio.Find("iframe.pd-screenplay-pdf").GetAttribute("src").Should().StartWith("data:application/pdf;base64,");
-	}
-
-	/// <summary>Without a printer from the host, there is no PDF to download.</summary>
-	[Fact]
-	public async Task Preview_NoPrinterGivesNoPdf()
-	{
-		var studio = RenderTabs(TwoScripts);
-
-		(await studio.InvokeAsync(() => studio.Instance.RenderPdfAsync())).Should().BeNull();
 	}
 }

@@ -28,7 +28,7 @@ public partial class PDScreenplayStudioTests : BunitContext
 		_host.Cast.Add(new ScreenplayCharacter("BEN"));
 	}
 
-	private IRenderedComponent<PDScreenplayStudio> RenderStudio(bool history = true, ScreenplaySurface surface = ScreenplaySurface.Computer, bool preview = false)
+	private IRenderedComponent<PDScreenplayStudio> RenderStudio(bool history = true, ScreenplaySurface surface = ScreenplaySurface.Computer, bool preview = false, IReadOnlyList<PDStudioDocument>? documents = null, Action<ComponentParameterCollectionBuilder<PDScreenplayStudio>>? more = null)
 		=> Render<PDScreenplayStudio>(parameters =>
 		{
 			parameters
@@ -36,7 +36,7 @@ public partial class PDScreenplayStudioTests : BunitContext
 				.Add(p => p.CastSource, _host)
 				.Add(p => p.Abbreviations, _host)
 				.Add(p => p.Surface, surface)
-				.Add(p => p.Documents, [new PDStudioDocument("play", "Play.fountain")]);
+				.Add(p => p.Documents, documents ?? [new PDStudioDocument("play", "Play.fountain")]);
 			if (history)
 			{
 				parameters.Add(p => p.History, _host);
@@ -46,6 +46,8 @@ public partial class PDScreenplayStudioTests : BunitContext
 			{
 				parameters.Add(p => p.Preview, _host);
 			}
+
+			more?.Invoke(parameters);
 		});
 
 	private static Task ChangeAsync(IRenderedComponent<PDScreenplayStudio> studio, params ScreenplayTextChange[] changes)
@@ -375,15 +377,9 @@ public partial class PDScreenplayStudioTests : BunitContext
 	public async Task ChooseTab_LoadsOtherScript()
 	{
 		string? chosen = null;
-		var studio = Render<PDScreenplayStudio>(parameters => parameters
-			.Add(p => p.DocumentSource, _host)
-			.Add(p => p.CastSource, _host)
-			.Add(p => p.Abbreviations, _host)
-			.Add(p => p.Surface, ScreenplaySurface.Computer)
-			.Add(p => p.Documents, [new PDStudioDocument("play", "Play.fountain"), new PDStudioDocument("other", "Other.fountain")])
-			.Add(p => p.ChosenKeyChanged, key => chosen = key));
+		var studio = RenderStudio(history: false, documents: [new PDStudioDocument("play", "Play.fountain"), new PDStudioDocument("other", "Other.fountain")], more: parameters => parameters.Add(p => p.ChosenKeyChanged, key => chosen = key));
 
-		await studio.InvokeAsync(() => studio.FindComponent<PDStudioDocumentTabs>().Instance.Chosen.InvokeAsync("other"));
+		await ChooseTabAsync(studio, "other");
 
 		chosen.Should().Be("other");
 		studio.Instance.CurrentKey.Should().Be("other");

@@ -67,9 +67,13 @@ public partial class PDScreenplayStudio
 	/// Prints the script shown as a PDF through <see cref="Preview"/>, such as for a host's Download PDF. Changes not yet sent to
 	/// the host are saved first, so the PDF has the text as written.
 	/// </summary>
+	/// <returns>The PDF's bytes, or null when the host gave no <see cref="Preview"/>.</returns>
+	public Task<byte[]?> RenderPdfAsync() => RenderPdfAsync(null);
+
+	/// <summary>Prints the script shown as a PDF in a house style, as <see cref="RenderPdfAsync()"/> does.</summary>
 	/// <param name="houseStyle">The house style; null for the one chosen, or the script's first.</param>
 	/// <returns>The PDF's bytes, or null when the host gave no <see cref="Preview"/>.</returns>
-	public async Task<byte[]?> RenderPdfAsync(string? houseStyle = null)
+	public async Task<byte[]?> RenderPdfAsync(string? houseStyle)
 	{
 		if (Preview is null)
 		{
