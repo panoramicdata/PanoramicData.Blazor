@@ -13,7 +13,6 @@ public partial class PDScreenplayStudio : JSModuleComponentBase
 {
 	private static int _sequence;
 	private DotNetObjectReference<PDScreenplayStudio>? _reference;
-	private ElementReference _textArea;
 	private bool _attached;
 	private bool _phone;
 	private bool _larger;
@@ -70,6 +69,8 @@ public partial class PDScreenplayStudio : JSModuleComponentBase
 
 	/// <summary>Gets whether the script is read-only, because someone else holds the pen or a conflict is waiting.</summary>
 	public bool IsReadOnly => _penHolder is not null || _conflict is not null;
+
+	private ElementReference TextArea { get; set; }
 
 	private bool IsPhone => Surface == ScreenplaySurface.Phone || (Surface == ScreenplaySurface.Auto && _phone);
 
@@ -136,23 +137,32 @@ public partial class PDScreenplayStudio : JSModuleComponentBase
 			return;
 		}
 
+		// Set before the call, so that renders while the editor starts do not attach it again
 		_attached = true;
+		_attached = await AttachAsync(Module).ConfigureAwait(true);
+		if (_attached)
+		{
+			await SendDocumentAsync().ConfigureAwait(true);
+		}
+	}
+
+	// Starts the editor in the browser: the code editor, or the phone's text area
+	private async Task<bool> AttachAsync(IJSObjectReference module)
+	{
 		try
 		{
-			await Module.InvokeVoidAsync("attach", Id, _reference, new
+			await module.InvokeVoidAsync("attach", Id, _reference, new
 			{
 				editorId = IsPhone ? null : $"{Id}-editor",
 				theme = MonacoTheme,
-				textArea = IsPhone ? (ElementReference?)_textArea : null
+				textArea = IsPhone ? (ElementReference?)TextArea : null
 			}).ConfigureAwait(true);
+			return true;
 		}
 		catch (JSException)
 		{
-			_attached = false;
-			return;
+			return false;
 		}
-
-		await SendDocumentAsync().ConfigureAwait(true);
 	}
 
 	private async Task CallAsync(string identifier, params object?[] arguments)

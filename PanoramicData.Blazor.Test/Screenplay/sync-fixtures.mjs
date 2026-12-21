@@ -3,16 +3,29 @@
 // PanoramicData.Screenplay package; the default is a checkout beside this repository.
 //
 //   node PanoramicData.Blazor.Test/Screenplay/sync-fixtures.mjs [path]
-import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import {
+	copyFileSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	rmSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const source = resolve(process.argv[2] ?? join(here, "..", "..", "..", "PanoramicData.Render"));
-const folders = [join(source, "PanoramicData.Screenplay", "Flow", "Fixtures"), join(source, "fixtures", "flow")];
+const source = resolve(
+	process.argv[2] ?? join(here, "..", "..", "..", "PanoramicData.Render"),
+);
+const folders = [
+	join(source, "PanoramicData.Screenplay", "Flow", "Fixtures"),
+	join(source, "fixtures", "flow"),
+];
 const folder = folders.find((candidate) => existsSync(candidate));
 if (!folder) {
-	console.error(`No flow fixtures in ${source}: expected one of\n  ${folders.join("\n  ")}`);
+	console.error(
+		`No flow fixtures in ${source}: expected one of\n  ${folders.join("\n  ")}`,
+	);
 	process.exit(1);
 }
 

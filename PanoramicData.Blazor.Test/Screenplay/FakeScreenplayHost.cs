@@ -6,6 +6,8 @@ namespace PanoramicData.Blazor.Test.Screenplay;
 /// <summary>A host for PDScreenplayStudio's tests that keeps one script in memory and records what it is asked.</summary>
 internal sealed class FakeScreenplayHost : IScreenplayDocumentSource, IScreenplayCastSource, IScreenplayHistory, IScreenplayAbbreviations, IScreenplayPreview
 {
+	private EventHandler<ScreenplayRemoteChangeEventArgs>? _remoteChanged;
+
 	public string Text { get; set; } = string.Empty;
 
 	public long Version { get; set; } = 1;
@@ -24,11 +26,15 @@ internal sealed class FakeScreenplayHost : IScreenplayDocumentSource, IScreenpla
 
 	public IReadOnlyList<string> HouseStyles { get; } = ["Stage", "Screen"];
 
-	public event EventHandler<ScreenplayRemoteChangeEventArgs>? RemoteChanged;
+	public event EventHandler<ScreenplayRemoteChangeEventArgs>? RemoteChanged
+	{
+		add => _remoteChanged += value;
+		remove => _remoteChanged -= value;
+	}
 
-	public bool HasListeners => RemoteChanged is not null;
+	public bool HasListeners => _remoteChanged is not null;
 
-	public void RaiseRemote(string key, ScreenplaySnapshot snapshot) => RemoteChanged?.Invoke(this, new ScreenplayRemoteChangeEventArgs(key, snapshot));
+	public void RaiseRemote(string key, ScreenplaySnapshot snapshot) => _remoteChanged?.Invoke(this, new ScreenplayRemoteChangeEventArgs(key, snapshot));
 
 	public Task<ScreenplaySnapshot> LoadAsync(string key, CancellationToken cancellationToken)
 	{

@@ -89,6 +89,21 @@ public class PDScreenplayStudioTests : BunitContext
 		_module.Invocations.Single(invocation => invocation.Identifier == "setDocument").Arguments[1].Should().Be(Play);
 	}
 
+	/// <summary>Renders while the editor is still starting do not start it again, which would handle every key twice.</summary>
+	[Fact]
+	public void Attach_OnceWhileStarting()
+	{
+		var starting = _module.SetupVoid("attach", _ => true);
+		var studio = RenderStudio();
+
+		studio.Render();
+		studio.Render();
+
+		_module.Invocations.Count(invocation => invocation.Identifier == "attach").Should().Be(1);
+		starting.SetVoidResult();
+		studio.WaitForAssertion(() => _module.Invocations.Should().Contain(invocation => invocation.Identifier == "setDocument"));
+	}
+
 	/// <summary>Changes from the editor are applied against the version loaded, then the panels follow them.</summary>
 	[Fact]
 	public async Task Changes_AreSavedAndRead()

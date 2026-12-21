@@ -5,8 +5,6 @@ namespace PanoramicData.Blazor;
 public partial class PDScreenplayStudio
 {
 	private ScreenplayPane _pane = ScreenplayPane.Preview;
-	private string _previewHtml = string.Empty;
-	private string _houseStyle = string.Empty;
 	private string? _pdf;
 	private IReadOnlyList<ScreenplayHistoryEntry> _timeline = [];
 	private string? _historyText;
@@ -14,6 +12,8 @@ public partial class PDScreenplayStudio
 	private ScreenplayConvention _editConvention;
 	private List<ScreenplayAbbreviationRow> _editRows = [];
 	private string? _directionsError;
+
+	private string HouseStyle { get; set; } = string.Empty;
 
 	private IEnumerable<ScreenplayPane> Panes => History is null
 		? [ScreenplayPane.Preview, ScreenplayPane.Directions]
@@ -42,7 +42,7 @@ public partial class PDScreenplayStudio
 			return;
 		}
 
-		var style = _houseStyle.Length == 0 ? (Preview.HouseStyles.Count > 0 ? Preview.HouseStyles[0] : string.Empty) : _houseStyle;
+		var style = HouseStyle.Length == 0 ? (Preview.HouseStyles.Count > 0 ? Preview.HouseStyles[0] : string.Empty) : HouseStyle;
 		var pdf = await Preview.RenderPdfAsync(CurrentKey, _text, style, CancellationToken.None).ConfigureAwait(true);
 		_pdf = $"data:application/pdf;base64,{Convert.ToBase64String(pdf)}";
 	}

@@ -13,6 +13,7 @@ public partial class PDScreenplayStudio
 	private string? _penHolder;
 	private ScreenplaySnapshot? _conflict;
 	private List<ScreenplayOutlineItem> _outline = [];
+	private string _previewHtml = string.Empty;
 	private IReadOnlyList<ScreenplayCharacter> _characters = [];
 	private List<ScreenplayCastLine> _cast = [];
 	private ScreenplayAbbreviationSet _abbreviations = ScreenplayAbbreviationSet.Defaults;

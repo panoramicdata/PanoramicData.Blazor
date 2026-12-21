@@ -2,10 +2,11 @@
 // own lines only.
 
 const EVERYONE = ["THEY", "THEY ALL", "ALL", "EVERYONE", "OMNES"];
-const ACT_HEADING = /^(?:ACT\s+(?:\d+|[IVXLCDM]+|[A-Z]+(?:[ -][A-Z]+)?))$/;
+const ACT_HEADING = /^ACT\s+(?:\d+|[A-Z]+(?:[ -][A-Z]+)?)$/;
 const SCENE_HEADING = /^(?:INT|EXT|EST|INT\.?\/EXT|I\/E)[.\s]/i;
-const CLASSIC = /^(?:(?<enter>Enter)|Exit|Exeunt)(?:\s+(?<names>[^.]+?))?\.?$/i;
-const MODERN = /^(?<names>[^.]+?)\s+(?:(?<enter>enters?)|exits?)\.?$/;
+const CLASSIC =
+	/^(?:(?<enter>Enter)|Exit|Exeunt)(?:\s+(?<names>[^.\s][^.]*))?\.?$/i;
+const MODERN = /^(?<names>[^.]*[^.\s])\s+(?:(?<enter>enters?)|exits?)\.?$/;
 const SEPARATOR = /\s*,\s*(?:and\s+)?|\s+and\s+|\s*&\s*/;
 const EMPHASIS = /[*_\\]/g;
 
@@ -28,12 +29,20 @@ function isCentred(line) {
 }
 
 function isHeading(line) {
-	return (line.length > 1 && line.startsWith(".") && line[1] !== ".") || SCENE_HEADING.test(line);
+	return (
+		(line.length > 1 && line.startsWith(".") && line[1] !== ".") ||
+		SCENE_HEADING.test(line)
+	);
 }
 
 // Whether a trimmed line is one element on its own: a heading, centred text, a section or a page break.
 export function isStructural(line) {
-	return isHeading(line) || isCentred(line) || line.startsWith("#") || (line.length >= 3 && /^=+$/.test(line));
+	return (
+		isHeading(line) ||
+		isCentred(line) ||
+		line.startsWith("#") ||
+		(line.length >= 3 && /^=+$/.test(line))
+	);
 }
 
 function centredKind(words) {
@@ -62,7 +71,9 @@ function centredKind(words) {
 
 function structureKind(line) {
 	if (isCentred(line)) {
-		return centredKind(line.slice(1, -1).replace(EMPHASIS, "").trim().toUpperCase());
+		return centredKind(
+			line.slice(1, -1).replace(EMPHASIS, "").trim().toUpperCase(),
+		);
 	}
 
 	if (line.startsWith("##") || isHeading(line)) {
@@ -73,7 +84,13 @@ function structureKind(line) {
 }
 
 function isUpperCue(name, line) {
-	return hasUpper(name) && !hasLower(name) && isLetterOrDigit(name[0]) && !isStructural(line) && !line.endsWith("TO:");
+	return (
+		hasUpper(name) &&
+		!hasLower(name) &&
+		isLetterOrDigit(name[0]) &&
+		!isStructural(line) &&
+		!line.endsWith("TO:")
+	);
 }
 
 // A cue in capitals, or forced with @, with any extension and dual-dialogue mark taken off.
@@ -91,7 +108,14 @@ function cue(line) {
 }
 
 function paragraph(start, kind, name = null, names = [], lineCount = 0) {
-	return { start, kind, name, names, lineCount, isHeading: kind === "Act" || kind === "Scene" };
+	return {
+		start,
+		kind,
+		name,
+		names,
+		lineCount,
+		isHeading: kind === "Act" || kind === "Scene",
+	};
 }
 
 function movement(start, line) {
@@ -101,13 +125,19 @@ function movement(start, line) {
 	}
 
 	const names = match.groups.names;
-	const everyone = names === undefined || EVERYONE.includes(characterKey(names));
+	const everyone =
+		names === undefined || EVERYONE.includes(characterKey(names));
 	const list = everyone ? [] : names.trim().split(SEPARATOR);
 	if (list.some((name) => hasLower(name))) {
 		return paragraph(start, "Other");
 	}
 
-	return paragraph(start, match.groups.enter === undefined ? "Exit" : "Entrance", null, list);
+	return paragraph(
+		start,
+		match.groups.enter === undefined ? "Exit" : "Entrance",
+		null,
+		list,
+	);
 }
 
 function classify(start, lines) {
@@ -118,11 +148,15 @@ function classify(start, lines) {
 
 	const name = lines.length > 1 ? cue(lines[0]) : null;
 	if (name !== null) {
-		const spoken = lines.slice(1).filter((line) => !(line.startsWith("(") && line.endsWith(")"))).length;
+		const spoken = lines
+			.slice(1)
+			.filter((line) => !(line.startsWith("(") && line.endsWith(")"))).length;
 		return paragraph(start, "Speech", name, [], spoken);
 	}
 
-	return lines.length === 1 ? movement(start, lines[0]) : paragraph(start, "Other");
+	return lines.length === 1
+		? movement(start, lines[0])
+		: paragraph(start, "Other");
 }
 
 // The paragraphs of a text: runs of lines that are not blank.

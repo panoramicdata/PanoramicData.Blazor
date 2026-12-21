@@ -361,7 +361,7 @@
 
 /* A phone: the text area and keyboard bar fill the studio */
 
-.pd-screenplay-phone > .pd-screenplay-centre {
+.pd-screenplay-phone-centre {
 	flex: 1;
 	display: flex;
 	flex-direction: column;

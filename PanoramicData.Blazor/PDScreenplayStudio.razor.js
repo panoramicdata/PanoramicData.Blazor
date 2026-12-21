@@ -1,6 +1,14 @@
 // PDScreenplayStudio's editors: the code editor on a computer and a plain text area on a phone. Both send keys through the
 // flow grammar, show its suggestions, and hand the text's changes to .NET about once a second.
-import { begin, BLOCK_PROMPT, changes, isBlockPosition, key, press, suggest } from "./js/screenplay/flow-grammar.js";
+import {
+	begin,
+	BLOCK_PROMPT,
+	changes,
+	isBlockPosition,
+	key,
+	press,
+	suggest,
+} from "./js/screenplay/flow-grammar.js";
 
 const SEND_EVERY = 1000;
 const NAMED = new Set(["Enter", "Tab", "Backspace", "Escape"]);
@@ -9,7 +17,8 @@ let _languageRegistered = false;
 
 // ---- The fountain language
 
-const HEADINGS = /^(>\s*ACT\b|\.(?!\.)|#|(INT|EXT|EST|INT\.\/EXT|I\/E)[ .])/i;
+const HEADINGS =
+	/^(?:>\s*ACT\b|\.(?!\.)|#|(?:INT|EXT|EST|INT\.\/EXT|I\/E)[ .])/i;
 
 function registerFountain(monaco) {
 	if (_languageRegistered) {
@@ -31,15 +40,17 @@ function registerFountain(monaco) {
 				[/^\s*~.*$/, "string"],
 				[/^\s*\(.*\)\s*$/, "variable"],
 				[/^@.*$/, "type"],
-				[/^[A-Z][A-Z0-9 .'\-]*(\(.*\))?\s*$/, "type"]
+				[/^[A-Z][A-Z0-9 .'-]*(?:\(.*\))?$/, "type"],
 			],
 			boneyard: [
 				[/\*\//, "comment", "@pop"],
-				[/./, "comment"]
-			]
-		}
+				[/./, "comment"],
+			],
+		},
 	});
-	monaco.languages.registerFoldingRangeProvider("fountain", { provideFoldingRanges: (model) => foldingRanges(model.getLinesContent()) });
+	monaco.languages.registerFoldingRangeProvider("fountain", {
+		provideFoldingRanges: (model) => foldingRanges(model.getLinesContent()),
+	});
 }
 
 const level = (line) => {
@@ -75,7 +86,8 @@ export function foldingRanges(lines) {
 
 // ---- What the caret is in, read out as it moves between blocks
 
-const isCue = (line) => /^@\S/.test(line) || /^[A-Z][A-Z0-9 .'\-]*(\(.*\))?\s*$/.test(line.trim());
+const isCue = (line) =>
+	/^@\S/.test(line) || /^[A-Z][A-Z0-9 .'-]*(?:\(.*\))?$/.test(line.trim());
 
 export function describeBlock(text, caret) {
 	const start = text.lastIndexOf("\n\n", caret - 1);
@@ -99,7 +111,9 @@ function describeLines(lines) {
 		return `Centred: ${first.replace(/^>\s*/, "").replace(/\s*<$/, "")}.`;
 	}
 
-	return lines.length > 1 && isCue(first) ? `${first.replace(/^@/, "")} speaks.` : "Stage direction.";
+	return lines.length > 1 && isCue(first)
+		? `${first.replace(/^@/, "")} speaks.`
+		: "Stage direction.";
 }
 
 // ---- A studio: its surface, grammar state and suggestions
@@ -118,7 +132,9 @@ class Studio {
 		this.prompt = document.getElementById(`${id}-prompt`);
 		this.live = document.getElementById(`${id}-live`);
 		this.timer = setInterval(() => this.send(), SEND_EVERY);
-		this.listbox?.addEventListener("mousedown", (event) => this.onOptionClick(event));
+		this.listbox?.addEventListener("mousedown", (event) =>
+			this.onOptionClick(event),
+		);
 		surface.listen(this);
 	}
 
@@ -142,7 +158,10 @@ class Studio {
 		this.surface.edit(result.changes, result.state.caret);
 		this.state = result.state;
 		if (result.addedCharacter) {
-			this.dotnet.invokeMethodAsync("OnCharacterAddedAsync", result.addedCharacter);
+			this.dotnet.invokeMethodAsync(
+				"OnCharacterAddedAsync",
+				result.addedCharacter,
+			);
 		}
 
 		this.show();
@@ -168,12 +187,17 @@ class Studio {
 	}
 
 	show() {
-		const suggestion = this.readOnly ? { options: [], selected: -1, ghost: "", prompt: "", announcement: "" } : suggest(this.state, this.context);
+		const suggestion = this.readOnly
+			? { options: [], selected: -1, ghost: "", prompt: "", announcement: "" }
+			: suggest(this.state, this.context);
 		this.showOptions(suggestion.options, suggestion.selected);
 		this.surface.ghost(suggestion.ghost, this.state.caret);
 		this.surface.chips?.(this.chips(suggestion));
 		if (this.prompt) {
-			this.prompt.textContent = suggestion.prompt === BLOCK_PROMPT && this.surface.isPhone ? "" : suggestion.prompt;
+			this.prompt.textContent =
+				suggestion.prompt === BLOCK_PROMPT && this.surface.isPhone
+					? ""
+					: suggestion.prompt;
 		}
 
 		if (suggestion.announcement) {
@@ -183,10 +207,18 @@ class Studio {
 
 	chips(suggestion) {
 		if (suggestion.options.length > 0) {
-			return suggestion.options.map((name, index) => ({ name, choose: () => this.key(key("Choose", String(index))) }));
+			return suggestion.options.map((name, index) => ({
+				name,
+				choose: () => this.key(key("Choose", String(index))),
+			}));
 		}
 
-		return this.state.mode === "Block" ? this.context.cast.slice(0, 6).map((member) => ({ name: member.name, choose: () => this.cue(member.name) })) : [];
+		return this.state.mode === "Block"
+			? this.context.cast.slice(0, 6).map((member) => ({
+					name: member.name,
+					choose: () => this.cue(member.name),
+				}))
+			: [];
 	}
 
 	showOptions(options, selected) {
@@ -194,17 +226,27 @@ class Studio {
 			return;
 		}
 
-		this.listbox.replaceChildren(...options.map((option, index) => {
-			const item = document.createElement("li");
-			item.id = `${this.id}-option-${index}`;
-			item.setAttribute("role", "option");
-			item.setAttribute("aria-selected", index === selected ? "true" : "false");
-			item.dataset.index = String(index);
-			item.textContent = option;
-			return item;
-		}));
+		this.listbox.replaceChildren(
+			...options.map((option, index) => {
+				const item = document.createElement("li");
+				item.id = `${this.id}-option-${index}`;
+				item.setAttribute("role", "option");
+				item.setAttribute(
+					"aria-selected",
+					index === selected ? "true" : "false",
+				);
+				item.dataset.index = String(index);
+				item.textContent = option;
+				return item;
+			}),
+		);
 		this.listbox.hidden = options.length === 0;
-		this.surface.activeDescendant(selected >= 0 && options.length > 0 ? `${this.id}-option-${selected}` : null, this.listbox.id);
+		this.surface.activeDescendant(
+			selected >= 0 && options.length > 0
+				? `${this.id}-option-${selected}`
+				: null,
+			this.listbox.id,
+		);
 	}
 
 	onOptionClick(event) {
@@ -228,7 +270,15 @@ class Studio {
 		this.toBlock();
 		const before = this.state;
 		const text = `${before.text.slice(0, before.caret)}${name}\n${before.text.slice(before.caret)}`;
-		this.apply({ changes: changes(before.text, text), state: { ...begin(text, before.caret + name.length + 1), mode: "Speech", before }, addedCharacter: null });
+		this.apply({
+			changes: changes(before.text, text),
+			state: {
+				...begin(text, before.caret + name.length + 1),
+				mode: "Speech",
+				before,
+			},
+			addedCharacter: null,
+		});
 	}
 
 	// Moves to a new block after the caret's line, for the keyboard bar's actions.
@@ -244,7 +294,11 @@ class Studio {
 		}
 
 		if (text !== this.state.text || caret !== this.state.caret) {
-			this.apply({ changes: changes(this.state.text, text), state: begin(text, caret), addedCharacter: null });
+			this.apply({
+				changes: changes(this.state.text, text),
+				state: begin(text, caret),
+				addedCharacter: null,
+			});
 		}
 	}
 
@@ -254,7 +308,13 @@ class Studio {
 		}
 
 		this.toBlock();
-		const keys = { direction: [key("Tab")], enter: [key("Character", "e"), key("Tab")], exit: [key("Character", "x"), key("Tab")], structure: [key("Enter")] }[action] ?? [];
+		const keys =
+			{
+				direction: [key("Tab")],
+				enter: [key("Character", "e"), key("Tab")],
+				exit: [key("Character", "x"), key("Tab")],
+				structure: [key("Enter")],
+			}[action] ?? [];
 		keys.forEach((input) => this.key(input));
 		this.surface.focus();
 	}
@@ -298,16 +358,27 @@ class Studio {
 
 // ---- The code editor
 
-function keyOf(event) {
-	if (event.ctrlKey || event.metaKey || event.altKey) {
-		return (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === "z" ? key("Undo") : null;
-	}
+// Ctrl+Z or Cmd+Z is the grammar's Undo; other combinations are the editor's own.
+function modifiedKey(event) {
+	const undo =
+		(event.ctrlKey || event.metaKey) &&
+		!event.shiftKey &&
+		event.key.toLowerCase() === "z";
+	return undo ? key("Undo") : null;
+}
 
+function plainKey(event) {
 	if (NAMED.has(event.key)) {
 		return event.shiftKey && event.key === "Tab" ? null : key(event.key);
 	}
 
 	return [...event.key].length === 1 ? key("Character", event.key) : null;
+}
+
+function keyOf(event) {
+	return event.ctrlKey || event.metaKey || event.altKey
+		? modifiedKey(event)
+		: plainKey(event);
 }
 
 function monacoSurface(editor, monaco) {
@@ -323,22 +394,60 @@ function monacoSurface(editor, monaco) {
 			const edits = list.map((change) => {
 				const start = model().getPositionAt(change.start);
 				const end = model().getPositionAt(change.start + change.length);
-				return { range: new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column), text: change.text, forceMoveMarkers: true };
+				return {
+					range: new monaco.Range(
+						start.lineNumber,
+						start.column,
+						end.lineNumber,
+						end.column,
+					),
+					text: change.text,
+					forceMoveMarkers: true,
+				};
 			});
 			const position = () => model().getPositionAt(caret);
 			editor.pushUndoStop();
-			editor.executeEdits("flow", edits, () => [new monaco.Selection(position().lineNumber, position().column, position().lineNumber, position().column)]);
+			editor.executeEdits("flow", edits, () => [
+				new monaco.Selection(
+					position().lineNumber,
+					position().column,
+					position().lineNumber,
+					position().column,
+				),
+			]);
 			editor.pushUndoStop();
 			editor.setPosition(position());
 		},
 		ghost(text, caret) {
 			const at = model().getPositionAt(caret);
-			const decoration = text ? [{ range: new monaco.Range(at.lineNumber, at.column, at.lineNumber, at.column), options: { showIfCollapsed: true, after: { content: text, inlineClassName: "pd-screenplay-ghost" } } }] : [];
+			const decoration = text
+				? [
+						{
+							range: new monaco.Range(
+								at.lineNumber,
+								at.column,
+								at.lineNumber,
+								at.column,
+							),
+							options: {
+								showIfCollapsed: true,
+								after: {
+									content: text,
+									inlineClassName: "pd-screenplay-ghost",
+								},
+							},
+						},
+					]
+				: [];
 			ghost = editor.deltaDecorations(ghost, decoration);
 		},
 		activeDescendant(id, listboxId) {
 			const dom = editor.getDomNode();
-			const input = dom?.contains(document.activeElement) && document.activeElement !== document.body ? document.activeElement : dom?.querySelector("textarea, .native-edit-context");
+			const input =
+				dom?.contains(document.activeElement) &&
+				document.activeElement !== document.body
+					? document.activeElement
+					: dom?.querySelector("textarea, .native-edit-context");
 			if (input) {
 				toggleAttribute(input, "aria-controls", listboxId);
 				toggleAttribute(input, "aria-activedescendant", id);
@@ -355,13 +464,13 @@ function monacoSurface(editor, monaco) {
 						event.stopPropagation();
 					}
 				}),
-				editor.onDidChangeCursorPosition(() => studio.moved())
+				editor.onDidChangeCursorPosition(() => studio.moved()),
 			];
 		},
 		unlisten() {
 			disposables.forEach((disposable) => disposable.dispose());
 			ghost = editor.deltaDecorations(ghost, []);
-		}
+		},
 	};
 }
 
@@ -375,7 +484,12 @@ function toggleAttribute(element, name, value) {
 
 // ---- The phone's text area and keyboard bar
 
-const INPUT_KEYS = { insertParagraph: () => [key("Enter")], insertLineBreak: () => [key("Enter")], deleteContentBackward: () => [key("Backspace")], historyUndo: () => [key("Undo")] };
+const INPUT_KEYS = {
+	insertParagraph: () => [key("Enter")],
+	insertLineBreak: () => [key("Enter")],
+	deleteContentBackward: () => [key("Backspace")],
+	historyUndo: () => [key("Undo")],
+};
 
 function inputKeys(event) {
 	if (event.inputType === "insertText" && event.data) {
@@ -393,7 +507,13 @@ function textAreaSurface(area, chipsHolder) {
 		caret: () => area.selectionStart,
 		hasSelection: () => area.selectionStart !== area.selectionEnd,
 		edit(list, caret) {
-			list.forEach((change) => area.setRangeText(change.text, change.start, change.start + change.length));
+			list.forEach((change) =>
+				area.setRangeText(
+					change.text,
+					change.start,
+					change.start + change.length,
+				),
+			);
 			area.setSelectionRange(caret, caret);
 		},
 		ghost(text) {
@@ -404,17 +524,19 @@ function textAreaSurface(area, chipsHolder) {
 			toggleAttribute(area, "aria-activedescendant", id);
 		},
 		chips(list) {
-			chipsHolder?.replaceChildren(...list.map((chip) => {
-				const button = document.createElement("button");
-				button.type = "button";
-				button.className = "btn btn-sm btn-primary";
-				button.textContent = chip.name;
-				button.addEventListener("click", () => {
-					chip.choose();
-					area.focus();
-				});
-				return button;
-			}));
+			chipsHolder?.replaceChildren(
+				...list.map((chip) => {
+					const button = document.createElement("button");
+					button.type = "button";
+					button.className = "btn btn-sm btn-primary";
+					button.textContent = chip.name;
+					button.addEventListener("click", () => {
+						chip.choose();
+						area.focus();
+					});
+					return button;
+				}),
+			);
 		},
 		focus: () => area.focus(),
 		setReadOnly: (readOnly) => {
@@ -428,19 +550,32 @@ function textAreaSurface(area, chipsHolder) {
 				}
 			};
 			const keyDown = (event) => {
-				if ((event.key === "Tab" && !event.shiftKey) || event.key === "Escape") {
+				if (
+					(event.key === "Tab" && !event.shiftKey) ||
+					event.key === "Escape"
+				) {
 					if (studio.key(key(event.key))) {
 						event.preventDefault();
 					}
 				}
 			};
 			const moved = () => studio.moved();
-			handlers = [["beforeinput", beforeInput], ["keydown", keyDown], ["input", moved], ["click", moved], ["keyup", moved]];
-			handlers.forEach(([name, handler]) => area.addEventListener(name, handler));
+			handlers = [
+				["beforeinput", beforeInput],
+				["keydown", keyDown],
+				["input", moved],
+				["click", moved],
+				["keyup", moved],
+			];
+			handlers.forEach(([name, handler]) =>
+				area.addEventListener(name, handler),
+			);
 		},
 		unlisten() {
-			handlers.forEach(([name, handler]) => area.removeEventListener(name, handler));
-		}
+			handlers.forEach(([name, handler]) =>
+				area.removeEventListener(name, handler),
+			);
+		},
 	};
 }
 
@@ -451,10 +586,17 @@ export function isPhone() {
 }
 
 // The theme asked for, or the page's own light or dark one.
-const themeOr = (theme) => theme || (document.documentElement.getAttribute("data-bs-theme") === "dark" ? "vs-dark" : "vs");
+const themeOr = (theme) =>
+	theme ||
+	(document.documentElement.getAttribute("data-bs-theme") === "dark"
+		? "vs-dark"
+		: "vs");
 
 function findEditor(editorId) {
-	return window.blazorMonaco?.editors?.find((holder) => holder.id === editorId)?.editor ?? null;
+	return (
+		window.blazorMonaco?.editors?.find((holder) => holder.id === editorId)
+			?.editor ?? null
+	);
 }
 
 // Waits for the code editor, which BlazorMonaco creates after the component first renders.
@@ -483,7 +625,10 @@ export async function attach(id, dotnet, options) {
 			surface = monacoSurface(editor, window.monaco);
 		}
 	} else if (options.textArea) {
-		surface = textAreaSurface(options.textArea, document.querySelector(`#${CSS.escape(id)} .pd-screenplay-chips`));
+		surface = textAreaSurface(
+			options.textArea,
+			document.querySelector(`#${CSS.escape(id)} .pd-screenplay-chips`),
+		);
 	}
 
 	if (surface) {
@@ -514,7 +659,12 @@ export function setReadOnly(id, readOnly) {
 export function setReading(id, reading) {
 	withStudio(id, (studio) => {
 		const editor = studio.surface.isPhone ? null : findEditor(`${id}-editor`);
-		editor?.updateOptions({ fontSize: reading.larger ? 20 : 14, fontFamily: reading.dyslexia ? "OpenDyslexic, 'Comic Sans MS', Verdana, sans-serif" : undefined });
+		editor?.updateOptions({
+			fontSize: reading.larger ? 20 : 14,
+			fontFamily: reading.dyslexia
+				? "OpenDyslexic, 'Comic Sans MS', Verdana, sans-serif"
+				: undefined,
+		});
 		if (editor && window.monaco) {
 			window.monaco.editor.setTheme(themeOr(reading.theme));
 		}
@@ -526,12 +676,18 @@ export function revealLine(id, line) {
 }
 
 function revealInText(studio, line) {
-	const editor = studio.surface.isPhone ? null : findEditor(`${studio.id}-editor`);
+	const editor = studio.surface.isPhone
+		? null
+		: findEditor(`${studio.id}-editor`);
 	if (editor) {
 		editor.revealLineInCenter(line + 1);
 		editor.setPosition({ lineNumber: line + 1, column: 1 });
 	} else {
-		const offset = studio.surface.text().split("\n").slice(0, line).reduce((total, text) => total + text.length + 1, 0);
+		const offset = studio.surface
+			.text()
+			.split("\n")
+			.slice(0, line)
+			.reduce((total, text) => total + text.length + 1, 0);
 		studio.surface.edit([], offset);
 	}
 

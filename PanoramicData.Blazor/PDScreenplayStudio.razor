@@ -16,7 +16,7 @@
 
 	@if (IsPhone)
 	{
-		<div class="pd-screenplay-centre">
+		<div class="pd-screenplay-phone-centre">
 			@CentrePane
 		</div>
 	}
@@ -139,7 +139,7 @@
 		<div class="pd-screenplay-editor" role="group" aria-label="Script">
 			@if (IsPhone)
 			{
-				<textarea class="pd-screenplay-textarea" @ref="_textArea" dir="auto" spellcheck="true" aria-label="Script" aria-multiline="true" aria-describedby="@($"{Id}-prompt")" readonly="@IsReadOnly"></textarea>
+				<textarea class="pd-screenplay-textarea" @ref="TextArea" dir="auto" spellcheck="true" aria-label="Script" aria-multiline="true" aria-describedby="@($"{Id}-prompt")" readonly="@IsReadOnly"></textarea>
 				<div class="pd-screenplay-keyboard-bar" role="toolbar" aria-label="Writing">
 					<span class="pd-screenplay-chips"></span>
 					<button type="button" class="btn btn-sm btn-secondary" @onclick="@(() => BarAsync("direction"))" disabled="@IsReadOnly">Direction</button>
@@ -164,7 +164,7 @@
 		@if (Preview is not null)
 		{
 			<div class="pd-screenplay-pane-actions">
-				<select class="form-select form-select-sm" aria-label="House style" @bind="_houseStyle">
+				<select class="form-select form-select-sm" aria-label="House style" @bind="HouseStyle">
 					@foreach (var style in Preview.HouseStyles)
 					{
 						<option value="@style">@style</option>

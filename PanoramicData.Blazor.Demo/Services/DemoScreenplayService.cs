@@ -9,6 +9,7 @@ public sealed class DemoScreenplayService : IScreenplayDocumentSource, IScreenpl
 	private readonly Dictionary<string, Script> _scripts = new(StringComparer.Ordinal);
 	private readonly Lock _lock = new();
 	private bool _conflictNext;
+	private EventHandler<ScreenplayRemoteChangeEventArgs>? _remoteChanged;
 
 	/// <summary>Initializes the service with the demo's scripts.</summary>
 	public DemoScreenplayService()
@@ -22,7 +23,11 @@ public sealed class DemoScreenplayService : IScreenplayDocumentSource, IScreenpl
 	}
 
 	/// <inheritdoc />
-	public event EventHandler<ScreenplayRemoteChangeEventArgs>? RemoteChanged;
+	public event EventHandler<ScreenplayRemoteChangeEventArgs>? RemoteChanged
+	{
+		add => _remoteChanged += value;
+		remove => _remoteChanged -= value;
+	}
 
 	/// <inheritdoc />
 	public Task<ScreenplaySnapshot> LoadAsync(string key, CancellationToken cancellationToken)
@@ -79,7 +84,7 @@ public sealed class DemoScreenplayService : IScreenplayDocumentSource, IScreenpl
 			snapshot = Snapshot(key);
 		}
 
-		RemoteChanged?.Invoke(this, new ScreenplayRemoteChangeEventArgs(key, snapshot));
+		_remoteChanged?.Invoke(this, new ScreenplayRemoteChangeEventArgs(key, snapshot));
 	}
 
 	/// <summary>Makes the next save conflict, as if someone had changed the script elsewhere first.</summary>
