@@ -38,7 +38,7 @@ export function monacoSurface(editor, monaco) {
 		text: () => model().getValue(monaco.editor.EndOfLinePreference.LF),
 		caret: () => model().getOffsetAt(editor.getPosition()),
 		hasSelection: () => !editor.getSelection().isEmpty(),
-		edit(list, caret) {
+		edit: (list, caret) => {
 			const edits = list.map((change) => {
 				const start = model().getPositionAt(change.start);
 				const end = model().getPositionAt(change.start + change.length);
@@ -66,7 +66,7 @@ export function monacoSurface(editor, monaco) {
 			editor.pushUndoStop();
 			editor.setPosition(position());
 		},
-		ghost(text, caret) {
+		ghost: (text, caret) => {
 			const at = model().getPositionAt(caret);
 			const decoration = text
 				? [
@@ -89,7 +89,7 @@ export function monacoSurface(editor, monaco) {
 				: [];
 			ghost = editor.deltaDecorations(ghost, decoration);
 		},
-		activeDescendant(id, listboxId) {
+		activeDescendant: (id, listboxId) => {
 			const dom = editor.getDomNode();
 			const input =
 				dom?.contains(document.activeElement) &&
@@ -103,7 +103,7 @@ export function monacoSurface(editor, monaco) {
 		},
 		focus: () => editor.focus(),
 		setReadOnly: (readOnly) => editor.updateOptions({ readOnly }),
-		listen(studio) {
+		listen: (studio) => {
 			disposables = [
 				editor.onKeyDown((event) => {
 					const input = keyOf(event.browserEvent);
@@ -115,7 +115,7 @@ export function monacoSurface(editor, monaco) {
 				editor.onDidChangeCursorPosition(() => studio.moved()),
 			];
 		},
-		unlisten() {
+		unlisten: () => {
 			disposables.forEach((disposable) => disposable.dispose());
 			ghost = editor.deltaDecorations(ghost, []);
 		},
@@ -154,7 +154,7 @@ export function textAreaSurface(area, chipsHolder) {
 		text: () => area.value,
 		caret: () => area.selectionStart,
 		hasSelection: () => area.selectionStart !== area.selectionEnd,
-		edit(list, caret) {
+		edit: (list, caret) => {
 			list.forEach((change) =>
 				area.setRangeText(
 					change.text,
@@ -164,14 +164,14 @@ export function textAreaSurface(area, chipsHolder) {
 			);
 			area.setSelectionRange(caret, caret);
 		},
-		ghost(text) {
+		ghost: (text) => {
 			area.dataset.ghost = text;
 		},
-		activeDescendant(id, listboxId) {
+		activeDescendant: (id, listboxId) => {
 			toggleAttribute(area, "aria-controls", listboxId);
 			toggleAttribute(area, "aria-activedescendant", id);
 		},
-		chips(list) {
+		chips: (list) => {
 			chipsHolder?.replaceChildren(
 				...list.map((chip) => {
 					const button = document.createElement("button");
@@ -190,7 +190,7 @@ export function textAreaSurface(area, chipsHolder) {
 		setReadOnly: (readOnly) => {
 			area.readOnly = readOnly;
 		},
-		listen(studio) {
+		listen: (studio) => {
 			const beforeInput = (event) => {
 				const keys = event.cancelable ? inputKeys(event) : null;
 				if (keys && keys.every((input) => studio.key(input))) {
@@ -219,7 +219,7 @@ export function textAreaSurface(area, chipsHolder) {
 				area.addEventListener(name, handler),
 			);
 		},
-		unlisten() {
+		unlisten: () => {
 			handlers.forEach(([name, handler]) =>
 				area.removeEventListener(name, handler),
 			);

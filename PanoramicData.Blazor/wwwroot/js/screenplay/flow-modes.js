@@ -25,7 +25,9 @@ function openBlock(state, text, caret, handled) {
 }
 
 function textReturn(state) {
-	const { start, end } = lineAt(state.text, state.caret);
+	const bounds = lineAt(state.text, state.caret);
+	const start = bounds.start;
+	const end = bounds.end;
 	const line = state.text.slice(start, end);
 	if (line.length === 0) {
 		return openBlock(
@@ -64,7 +66,8 @@ function textReturn(state) {
 
 // The character whose name the word before the caret, two letters or more, starts.
 export function nameAtCaret(s) {
-	const { text, caret } = s.state;
+	const text = s.state.text;
+	const caret = s.state.caret;
 	let start = caret;
 	while (start > 0 && isLetter(text[start - 1])) {
 		start--;
