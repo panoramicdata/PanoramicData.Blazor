@@ -23,6 +23,7 @@
 				 data-key="@key"
 				 aria-selected="@AriaSelected(document)"
 				 tabindex="@(IsChosen(document) ? 0 : -1)"
+				 aria-keyshortcuts="@(document.CanClose ? "Delete" : null)"
 				 title="@TabToolTip(document)"
 				 draggable="@(_renaming == key ? "false" : "true")"
 				 @onclick="() => ChooseAsync(key)"

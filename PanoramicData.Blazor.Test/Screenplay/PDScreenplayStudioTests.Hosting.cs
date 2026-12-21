@@ -186,6 +186,61 @@ public partial class PDScreenplayStudioTests
 		studio.Instance.HasUnsavedChanges.Should().BeFalse();
 	}
 
+	/// <summary>A change that arrives while a save is in flight is sent after it, once, against the version it made.</summary>
+	[Fact]
+	public async Task SaveOverlap_ChangeDuringSendIsSentOnce()
+	{
+		var studio = RenderTabs();
+		_host.Gate = new TaskCompletionSource();
+		var first = ChangeAsync(studio, new ScreenplayTextChange(Play.Length, 0, "A.\n"));
+		var second = ChangeAsync(studio, new ScreenplayTextChange(Play.Length + 3, 0, "B.\n"));
+
+		_host.Gate.SetResult();
+		await Task.WhenAll(first, second);
+
+		_host.Applied.Select(call => string.Concat(call.Changes.Select(change => change.Text))).Should().Equal("A.\n", "B.\n");
+		_host.Text.Should().Be(Play + "A.\nB.\n");
+		studio.Instance.HasUnsavedChanges.Should().BeFalse();
+	}
+
+	/// <summary>An edit that fails while the next one waits is sent with it, in order, and not lost or sent twice.</summary>
+	[Fact]
+	public async Task SaveOverlap_FailureThenChangeSendsBothOnce()
+	{
+		var studio = RenderTabs();
+		_host.FailApply = true;
+		_host.Gate = new TaskCompletionSource();
+		var first = ChangeAsync(studio, new ScreenplayTextChange(Play.Length, 0, "A.\n"));
+		var second = ChangeAsync(studio, new ScreenplayTextChange(Play.Length + 3, 0, "B.\n"));
+		_host.FailApply = false;
+
+		_host.Gate.SetResult();
+		await Task.WhenAll(first, second);
+
+		_host.Applied.Select(call => string.Concat(call.Changes.Select(change => change.Text))).Should().Equal("A.\n", "A.\nB.\n");
+		_host.Text.Should().Be(Play + "A.\nB.\n");
+		studio.Instance.HasUnsavedChanges.Should().BeFalse();
+	}
+
+	/// <summary>A retry in flight while the writer types is not repeated by the next save.</summary>
+	[Fact]
+	public async Task SaveOverlap_RetryThenChangeDoesNotApplyTwice()
+	{
+		var studio = RenderTabs();
+		await FailToSaveAsync(studio, "A.\n");
+		_host.FailApply = false;
+		_host.Gate = new TaskCompletionSource();
+		var retry = studio.InvokeAsync(() => Button(studio, "Try again").Click());
+		var typing = ChangeAsync(studio, new ScreenplayTextChange(Play.Length + 3, 0, "B.\n"));
+
+		_host.Gate.SetResult();
+		await Task.WhenAll(retry, typing);
+
+		_host.Applied.Select(call => string.Concat(call.Changes.Select(change => change.Text))).Should().Equal("A.\n", "A.\n", "B.\n");
+		_host.Text.Should().Be(Play + "A.\nB.\n");
+		studio.Instance.HasUnsavedChanges.Should().BeFalse();
+	}
+
 	/// <summary>The layouts offered follow the script shown, so a host can offer those of its type.</summary>
 	[Fact]
 	public async Task Preview_HouseStylesFollowTheScript()

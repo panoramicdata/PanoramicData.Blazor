@@ -147,22 +147,22 @@ public partial class PDScreenplayStudio
 	private async Task SaveAsync(IReadOnlyList<ScreenplayTextChange> changes)
 	{
 		var key = EditedKey;
-		var waiting = _unsaved.GetValueOrDefault(key) ?? [];
-		if ((changes.Count == 0 && waiting.Count == 0) || IsReadOnly)
-		{
-			return;
-		}
-
-		ScreenplaySaveEventArgs report;
+		ScreenplaySaveEventArgs? report;
 		await _sending.WaitAsync().ConfigureAwait(true);
 		try
 		{
-			_text = Apply(_text, changes);
-			report = await SendAsync(key, [.. waiting, .. changes]).ConfigureAwait(true);
+			// What failed before is read only now, inside the lock, so a save that overlapped this one has settled it: no edit is
+			// dropped and none is sent twice
+			report = await SendPendingAsync(key, changes).ConfigureAwait(true);
 		}
 		finally
 		{
 			_sending.Release();
+		}
+
+		if (report is null)
+		{
+			return;
 		}
 
 		// Reported after the save, so that a host's handler can call the component without waiting for it
@@ -173,6 +173,22 @@ public partial class PDScreenplayStudio
 		}
 
 		StateHasChanged();
+	}
+
+	private async Task<ScreenplaySaveEventArgs?> SendPendingAsync(string key, IReadOnlyList<ScreenplayTextChange> changes)
+	{
+		var waiting = _unsaved.GetValueOrDefault(key) ?? [];
+		if ((changes.Count == 0 && waiting.Count == 0) || IsReadOnly)
+		{
+			return null;
+		}
+
+		if (key == EditedKey)
+		{
+			_text = Apply(_text, changes);
+		}
+
+		return await SendAsync(key, [.. waiting, .. changes]).ConfigureAwait(true);
 	}
 
 	private async Task<ScreenplaySaveEventArgs> SendAsync(string key, IReadOnlyList<ScreenplayTextChange> outgoing)

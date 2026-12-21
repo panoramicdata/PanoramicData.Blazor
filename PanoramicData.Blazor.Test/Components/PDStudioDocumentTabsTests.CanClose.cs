@@ -82,6 +82,8 @@ public partial class PDStudioDocumentTabsTests
 
 		mark.LocalName.Should().NotBe("button");
 		mark.GetAttribute("aria-hidden").Should().Be("true");
+		TabOf(component, "c").GetAttribute("aria-keyshortcuts").Should().Be("Delete");
+		TabOf(component, "fixed").HasAttribute("aria-keyshortcuts").Should().BeFalse();
 		TabOf(component, "c").QuerySelectorAll("button, a, input, [tabindex]:not([role=tab])").Should().BeEmpty();
 	}
 
