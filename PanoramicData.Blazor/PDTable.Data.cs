@@ -70,6 +70,28 @@ public partial class PDTable<TItem>
 	}
 
 	/// <summary>
+	/// Sets the column and direction the next fetch sorts by, without fetching or raising <see cref="SortChanged"/>.
+	/// </summary>
+	/// <returns>False, leaving the sort unchanged, when the key names no sortable column.</returns>
+	internal bool SetSortWithoutFetching(SortCriteria sortCriteria)
+	{
+		if (FindColumnBySortKey(sortCriteria.Key) is not { Sortable: true } column || string.IsNullOrWhiteSpace(column.Id))
+		{
+			return false;
+		}
+
+		foreach (var other in Columns.Where(c => c != column))
+		{
+			other.SortDirection = SortDirection.None;
+		}
+
+		column.SortDirection = sortCriteria.Direction;
+		SortCriteria.Key = column.Id;
+		SortCriteria.Direction = sortCriteria.Direction;
+		return true;
+	}
+
+	/// <summary>
 	/// Finds the column a sort key names: by id, then by title, then by property name ignoring case. An empty key
 	/// names no column, so an empty-titled column is never picked (#211).
 	/// </summary>

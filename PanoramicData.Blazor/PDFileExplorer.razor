@@ -259,7 +259,7 @@
 							 AutoLoad="false"
 							 BeforeEdit="OnTableBeforeEdit"
 							 ColumnsConfig="ColumnConfig"
-							 DataProvider="DataProvider"
+							 DataProvider="GetTableDataProvider()"
 							 DoubleClick="OnTableDoubleClickAsync"
 							 DownloadUrlFunc="DownloadUrlFunc"
 							 Drop="OnDropAsync"
@@ -270,7 +270,8 @@
 							 RightClickSelectsRow="TableRightClickSelects"
 							 RowDoubleClick="TableRowDoubleClick"
 							 RowClass="@(x => $"{(x.IsUploading ? "uploading" : "")}")"
-							 SearchText="@FolderPath"
+							 SearchText="@TableSearchText"
+							 SearchTextChanged="TableSearchTextChanged"
 							 SelectionMode="SelectionMode"
 							 SortCriteria="_tableSort"
 							 SortChanged="OnTableSortChangedAsync"
@@ -299,7 +300,8 @@
 						<PDColumn TItem="FileExplorerItem"
 								  Id="Name"
 								  ThClass="w-100-pct"
-								  Field="x => x.Name">
+								  Field="x => x.Name"
+								  Filterable="AllowTableFilters">
 							<Template>
 								@if (context.IsUploading)
 								{
@@ -367,12 +369,14 @@
 								  Id="Type"
 								  ThClass="mw-100-px"
 								  Field="x => x.FileExtension"
+								  Filterable="AllowTableFilters"
+								  FilterValueDisplayFunc="FormatFileType"
 								  Editable="false">
 							<Template>
 								<span class="@(GetCssClass(context)) text-nowrap">
 									@(context.EntryType == FileExplorerItemType.Directory
 																	? "File Folder"
-																	: ($"{context.FileExtension.ToUpper()} File").Trim())
+																	: FormatFileType(context.FileExtension))
 								</span>
 							</Template>
 						</PDColumn>
@@ -382,11 +386,13 @@
 								  ThClass="text-right mw-100-px"
 								  TdClass="text-right"
 								  Field="x => x.FileSize"
+								  Filterable="AllowTableFilters"
+								  FilterValueDisplayFunc="FormatFilterSize"
 								  Editable="false">
 							<Template>
 								<span class="@(GetCssClass(context)) text-nowrap"
 									  title="@(context.FileSize.ToString("0,0")) bytes">
-									@(context.EntryType == FileExplorerItemType.Directory ? null : (context.FileSize > 0 && context.FileSize < 1000) ? 1000.Bytes().Humanize(SizeFormat) : context.FileSize.Bytes().Humanize(SizeFormat))
+									@(context.EntryType == FileExplorerItemType.Directory ? null : FormatFileSize(context.FileSize))
 								</span>
 							</Template>
 						</PDColumn>
@@ -395,6 +401,7 @@
 								  Id="Created"
 								  ThClass="mw-150-px"
 								  Field="x => x.DateCreated"
+								  Filterable="AllowTableFilters"
 								  Editable="false">
 							<Template>
 								<span class="@(GetCssClass(context)) nowrap"
@@ -408,6 +415,7 @@
 								  Id="Modified"
 								  ThClass="mw-150-px"
 								  Field="x => x.DateModified"
+								  Filterable="AllowTableFilters"
 								  Editable="false">
 							<Template>
 								<span class="@(GetCssClass(context)) text-nowrap"

@@ -1,4 +1,6 @@
-﻿namespace PanoramicData.Blazor;
+﻿using Humanizer;
+
+namespace PanoramicData.Blazor;
 
 /// <summary>
 /// Handling of the file table of a <see cref="PDFileExplorer"/>.
@@ -20,6 +22,101 @@ public partial class PDFileExplorer
 
 	// Where a selected file row's Paste goes: nowhere, unless a right-click selects rows by choice
 	private string? FileRowPasteTarget => TableRightClickSelectsRow == true ? FolderPath : null;
+
+	// With filters on, the table's search text holds its column filters and the folder path reaches the application's
+	// provider another way, since the table writes its filters into its search text
+	private string TableSearchText => AllowTableFilters ? _tableFilterText : FolderPath;
+
+	private EventCallback<string?> TableSearchTextChanged
+		=> AllowTableFilters
+			? EventCallback.Factory.Create<string?>(this, OnTableFiltersChangedAsync)
+			: default;
+
+	/// <summary>
+	/// The provider the file table fetches from: the application's, or with filters on, one that lists the current
+	/// folder from it and filters that. The same instance is kept while the application's provider is unchanged, as
+	/// the table reloads when its provider changes.
+	/// </summary>
+	private IDataProviderService<FileExplorerItem> GetTableDataProvider()
+	{
+		if (!AllowTableFilters)
+		{
+			return DataProvider;
+		}
+
+		if (_filteringProvider is null || !ReferenceEquals(_filteringProvider.FolderProvider, DataProvider))
+		{
+			// the table registers its filter keys with a provider only as its columns are added
+			var previous = _filteringProvider;
+			_filteringProvider = new FileExplorerFilteringDataProvider(DataProvider, () => FolderPath);
+			foreach (var (key, propertyName) in previous?.KeyPropertyMappings ?? new Dictionary<string, string>())
+			{
+				_filteringProvider.KeyPropertyMappings[key] = propertyName;
+			}
+		}
+
+		return _filteringProvider;
+	}
+
+	// A file under 1 KB shows as 1 KB rather than as bytes
+	private string FormatFileSize(long size)
+		=> (size is > 0 and < 1000 ? 1000 : size).Bytes().Humanize(SizeFormat, CultureInfo.CurrentCulture);
+
+	private static string FormatFileType(string extension)
+		=> $"{extension.ToUpperInvariant()} File".Trim();
+
+	// The Size filter lists sizes as the column shows them; the value filtered on is still the size in bytes
+	private string FormatFilterSize(string value)
+		=> long.TryParse(value, NumberStyles.Integer, CultureInfo.CurrentCulture, out var size) ? FormatFileSize(size) : value;
+
+	private async Task OnTableFiltersChangedAsync(string? filterText)
+	{
+		_tableFilterText = filterText ?? string.Empty;
+		await TableFiltersChanged.InvokeAsync(_tableFilterText).ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Sets the sort and filters the application gives for a folder before its items load, falling back to the
+	/// starting sort when the view names no sortable column.
+	/// </summary>
+	private async Task ApplyFolderTableViewAsync(string folderPath)
+	{
+		if (GetFolderTableView is null || Table is null)
+		{
+			return;
+		}
+
+		var view = await GetApplicationFolderTableViewAsync(GetFolderTableView, folderPath).ConfigureAwait(true);
+		SetFolderSort(Table, view?.Sort);
+		if (AllowTableFilters)
+		{
+			_tableFilterText = view?.FilterText ?? string.Empty;
+		}
+	}
+
+	private void SetFolderSort(PDTable<FileExplorerItem> table, SortCriteria? sort)
+	{
+		if (!table.SetSortWithoutFetching(InitialTableSort(sort ?? TableSortCriteria)))
+		{
+			table.SetSortWithoutFetching(InitialTableSort(TableSortCriteria));
+		}
+	}
+
+	// Application code: when it fails, the folder opens with the starting sort and no filters, and the failure is reported
+	private async Task<FileExplorerTableView?> GetApplicationFolderTableViewAsync(
+		Func<string, FileExplorerTableView?> getView,
+		string folderPath)
+	{
+		try
+		{
+			return getView(folderPath);
+		}
+		catch (Exception ex)
+		{
+			await OnException(ex).ConfigureAwait(true);
+			return null;
+		}
+	}
 
 	private void OnTableItemsLoaded(List<FileExplorerItem> items)
 	{
