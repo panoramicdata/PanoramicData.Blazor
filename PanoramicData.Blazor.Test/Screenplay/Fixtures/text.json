@@ -1,0 +1,77 @@
+{
+	"description": "Writing: Tab completes a character's name in capitals, in directions and speeches alike.",
+	"defaults": {
+		"cast": [
+			{
+				"name": "CINDERELLA"
+			},
+			{
+				"name": "BUTTONS"
+			},
+			{
+				"name": "CHARMING"
+			}
+		],
+		"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\n"
+	},
+	"cases": [
+		{
+			"name": "Two letters show the name as ghost text",
+			"keys": "{Tab}Then ci",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nThen ci|",
+				"mode": "Text",
+				"ghost": "NDERELLA",
+				"prompt": "Tab: CINDERELLA."
+			}
+		},
+		{
+			"name": "Tab completes the name in capitals",
+			"keys": "{Tab}Then ci{Tab} sighs.",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nThen CINDERELLA sighs.|",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "Undo takes back the completed name",
+			"keys": "{Tab}Then ci{Tab}{Undo}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nThen ci|",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "One letter is not completed",
+			"keys": "{Tab}Then c{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nThen c|",
+				"ghost": ""
+			}
+		},
+		{
+			"name": "A word that names no one is left alone",
+			"keys": "{Tab}Then zo{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nThen zo|",
+				"ghost": ""
+			}
+		},
+		{
+			"name": "A word with letters after the caret is left alone",
+			"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nThen ci|nders",
+			"keys": "{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nThen ci|nders",
+				"ghost": ""
+			}
+		},
+		{
+			"name": "The name on stage most recently comes first",
+			"keys": "{Tab}bu{Tab} and ch{Tab}",
+			"expect": {
+				"text": ".SCENE 1\n\nEnter CINDERELLA and BUTTONS.\n\nCINDERELLA\nHello.\n\nBUTTONS and CHARMING|"
+			}
+		}
+	]
+}

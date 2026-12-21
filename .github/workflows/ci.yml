@@ -30,6 +30,15 @@ jobs:
     - name: Test
       run: dotnet test --configuration Release --no-build --verbosity normal
 
+    # PDScreenplayStudio's flow grammar runs in the browser; it must pass PanoramicData.Screenplay's conformance fixtures
+    - name: Setup Node
+      uses: actions/setup-node@v5
+      with:
+        node-version: 22
+
+    - name: Test the flow grammar
+      run: node --test PanoramicData.Blazor.Test/Screenplay/flow-grammar.test.mjs
+
     - name: Pack
       run: dotnet pack --configuration Release --no-build --output ./artifacts
 

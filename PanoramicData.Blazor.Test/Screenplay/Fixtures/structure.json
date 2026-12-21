@@ -1,0 +1,405 @@
+{
+	"description": "The structure menu, opened by the third Return: End of scene, Interval, End of act, Song, Curtain and The end, leaving out what does not fit. It writes the PanoramicData.Render dialect.",
+	"defaults": {
+		"cast": [
+			{
+				"name": "ANA"
+			},
+			{
+				"name": "BOB"
+			}
+		],
+		"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello."
+	},
+	"cases": [
+		{
+			"name": "The third Return opens the structure menu",
+			"keys": "{Enter}{Enter}{Enter}",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n|",
+				"mode": "Structure",
+				"options": [
+					"End of scene",
+					"End of act",
+					"Song",
+					"Curtain",
+					"The end"
+				],
+				"selected": 0,
+				"announcement": "End of scene, 1 of 5",
+				"prompt": "Return: next. Space or the item's letter: write it. Escape: close."
+			}
+		},
+		{
+			"name": "Further Returns move down the menu",
+			"keys": "{Enter}{Enter}{Enter}{Enter}",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n|",
+				"mode": "Structure",
+				"selected": 1,
+				"announcement": "End of act, 2 of 5"
+			}
+		},
+		{
+			"name": "Returns wrap round the menu",
+			"keys": "{Enter}{Enter}{Enter}{Enter}{Enter}{Enter}{Enter}{Enter}",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n|",
+				"selected": 0
+			}
+		},
+		{
+			"name": "Space writes the highlighted item, and the next scene's heading is offered at once",
+			"keys": "{Enter}{Enter}{Enter} ",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>END OF SCENE<\n\n|",
+				"mode": "Structure",
+				"options": [
+					"Scene 2",
+					"Interval",
+					"End of act",
+					"Curtain",
+					"The end"
+				],
+				"selected": 0
+			}
+		},
+		{
+			"name": "Tab writes the highlighted item",
+			"keys": "{Enter}{Enter}{Enter}{Enter}{Tab}",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>END OF ACT ONE<\n\n|",
+				"mode": "Structure"
+			}
+		},
+		{
+			"name": "An item's letter writes it",
+			"keys": "{Enter}{Enter}{Enter}s",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>END OF SCENE<\n\n|",
+				"mode": "Structure"
+			}
+		},
+		{
+			"name": "End of scene, then the next scene's heading",
+			"keys": "{Enter}{Enter}{Enter}ss",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>END OF SCENE<\n\n.SCENE 2|",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "Return after the new heading opens a new block",
+			"keys": "{Enter}{Enter}{Enter}ss{Enter}",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>END OF SCENE<\n\n.SCENE 2\n\n|",
+				"mode": "Block"
+			}
+		},
+		{
+			"name": "A heading can be given a place before Return",
+			"keys": "{Enter}{Enter}{Enter}ss - The kitchen, midnight{Enter}",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>END OF SCENE<\n\n.SCENE 2 - The kitchen, midnight\n\n|",
+				"mode": "Block"
+			}
+		},
+		{
+			"name": "End of act offers the interval and the next act",
+			"keys": "{Enter}{Enter}{Enter}a",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>END OF ACT ONE<\n\n|",
+				"mode": "Structure",
+				"options": [
+					"Interval",
+					"Act two",
+					"Curtain",
+					"The end"
+				]
+			}
+		},
+		{
+			"name": "The interval after an act offers the next act",
+			"keys": "{Enter}{Enter}{Enter}ai",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>END OF ACT ONE<\n\n>INTERVAL<\n\n|",
+				"mode": "Structure",
+				"options": [
+					"Act two"
+				]
+			}
+		},
+		{
+			"name": "The next act offers its first scene",
+			"keys": "{Enter}{Enter}{Enter}ai ",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>END OF ACT ONE<\n\n>INTERVAL<\n\n>ACT TWO<\n\n|",
+				"mode": "Structure",
+				"options": [
+					"Scene 1"
+				]
+			}
+		},
+		{
+			"name": "The first scene of the next act",
+			"keys": "{Enter}{Enter}{Enter}ai  ",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>END OF ACT ONE<\n\n>INTERVAL<\n\n>ACT TWO<\n\n.SCENE 1|",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "End of act, then the next act without an interval",
+			"keys": "{Enter}{Enter}{Enter}aa",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>END OF ACT ONE<\n\n>ACT TWO<\n\n|",
+				"mode": "Structure"
+			}
+		},
+		{
+			"name": "Song starts a lyric",
+			"keys": "{Enter}{Enter}{Enter}o",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n~|",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "A song's lines each start with a tilde",
+			"keys": "{Enter}{Enter}{Enter}oOver the hills{Enter}and far away",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n~Over the hills\n~and far away|"
+			}
+		},
+		{
+			"name": "Curtain offers the interval, the next act and the end",
+			"keys": "{Enter}{Enter}{Enter}c",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>CURTAIN<\n\n|",
+				"mode": "Structure",
+				"options": [
+					"Interval",
+					"Act two",
+					"The end"
+				]
+			}
+		},
+		{
+			"name": "The end is written",
+			"keys": "{Enter}{Enter}{Enter}t",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>THE END<|",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "Nothing fits after the end",
+			"keys": "{Enter}{Enter}{Enter}t{Enter}{Enter}",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>THE END<\n\n|",
+				"mode": "Block"
+			}
+		},
+		{
+			"name": "Escape closes the menu",
+			"keys": "{Enter}{Enter}{Enter}{Escape}",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n|",
+				"mode": "Block"
+			}
+		},
+		{
+			"name": "Backspace closes the menu",
+			"keys": "{Enter}{Enter}{Enter}{Backspace}",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n|",
+				"mode": "Block"
+			}
+		},
+		{
+			"name": "A letter that is not an item leaves the menu and starts a pick",
+			"keys": "{Enter}{Enter}{Enter}b ",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\nBOB\n|",
+				"mode": "Speech"
+			}
+		},
+		{
+			"name": "Other characters leave the menu and are written",
+			"keys": "{Enter}{Enter}{Enter}(",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n(|",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "Choosing an item writes it",
+			"keys": "{Enter}{Enter}{Enter}{Choose:3}",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>CURTAIN<\n\n|",
+				"mode": "Structure"
+			}
+		},
+		{
+			"name": "Choosing past the items does nothing",
+			"keys": "{Enter}{Enter}{Enter}{Choose:9}",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n|",
+				"mode": "Structure"
+			}
+		},
+		{
+			"name": "Undo takes back the item and reopens the menu",
+			"keys": "{Enter}{Enter}{Enter}a{Undo}",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n|",
+				"mode": "Structure",
+				"selected": 0
+			}
+		},
+		{
+			"name": "Undo takes back a heading",
+			"keys": "{Enter}{Enter}{Enter}ss{Undo}",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>END OF SCENE<\n\n|",
+				"mode": "Structure"
+			}
+		},
+		{
+			"name": "At the start of a play the menu offers the first scene and act",
+			"text": "",
+			"keys": "{Enter}",
+			"expect": {
+				"text": "|",
+				"mode": "Structure",
+				"options": [
+					"Scene 1",
+					"Act one"
+				]
+			}
+		},
+		{
+			"name": "The first act",
+			"text": "",
+			"keys": "{Enter}a",
+			"expect": {
+				"text": ">ACT ONE<\n\n|",
+				"options": [
+					"Scene 1"
+				]
+			}
+		},
+		{
+			"name": "The first act and its first scene",
+			"text": "",
+			"keys": "{Enter}a ",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1|",
+				"mode": "Text"
+			}
+		},
+		{
+			"name": "No end of act before any scene",
+			"text": ">ACT ONE<\n\n",
+			"keys": "{Enter}",
+			"expect": {
+				"text": ">ACT ONE<\n\n|",
+				"options": [
+					"Scene 1"
+				]
+			}
+		},
+		{
+			"name": "A scene with nothing in it offers only a song",
+			"text": ">ACT ONE<\n\n.SCENE 1\n\n",
+			"keys": "{Enter}",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\n|",
+				"options": [
+					"Song"
+				]
+			}
+		},
+		{
+			"name": "No interval in the middle of a scene, and no end of act without an act",
+			"text": ".SCENE 1\n\nANA\nHi.\n\n",
+			"keys": "{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nANA\nHi.\n\n|",
+				"options": [
+					"End of scene",
+					"Song",
+					"Curtain",
+					"The end"
+				]
+			}
+		},
+		{
+			"name": "An interval between scenes offers the next scene",
+			"text": ".SCENE 1\n\nANA\nHi.\n\n>END OF SCENE<\n\n>INTERVAL<\n\n",
+			"keys": "{Enter}",
+			"expect": {
+				"text": ".SCENE 1\n\nANA\nHi.\n\n>END OF SCENE<\n\n>INTERVAL<\n\n|",
+				"options": [
+					"Scene 2"
+				]
+			}
+		},
+		{
+			"name": "Scenes are numbered within the act",
+			"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHi.\n\n.SCENE 2\n\nANA\nHi.\n\n",
+			"keys": "{Enter}s ",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHi.\n\n.SCENE 2\n\nANA\nHi.\n\n>END OF SCENE<\n\n.SCENE 3|"
+			}
+		},
+		{
+			"name": "Acts are numbered in words",
+			"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHi.\n\n>ACT TWO<\n\n.SCENE 1\n\nANA\nHi.\n\n",
+			"keys": "{Enter}a",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHi.\n\n>ACT TWO<\n\n.SCENE 1\n\nANA\nHi.\n\n>END OF ACT TWO<\n\n|"
+			}
+		},
+		{
+			"name": "Sections and screenplay headings count as acts and scenes",
+			"text": "# Act One\n\nINT. KITCHEN - NIGHT\n\nANA\nHi.\n\n",
+			"keys": "{Enter}",
+			"expect": {
+				"text": "# Act One\n\nINT. KITCHEN - NIGHT\n\nANA\nHi.\n\n|",
+				"options": [
+					"End of scene",
+					"End of act",
+					"Song",
+					"Curtain",
+					"The end"
+				]
+			}
+		},
+		{
+			"name": "An item written between blocks keeps a blank line after it",
+			"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n|\n\nBOB\nBye.",
+			"keys": "{Enter}s",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>END OF SCENE<\n\n|\n\nBOB\nBye.",
+				"mode": "Structure",
+				"options": [
+					"Scene 2",
+					"Interval",
+					"End of act",
+					"Curtain",
+					"The end"
+				]
+			}
+		},
+		{
+			"name": "An item that ends something keeps a blank line before the next block",
+			"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n|\nBOB\nBye.",
+			"keys": "{Enter}s",
+			"expect": {
+				"text": ">ACT ONE<\n\n.SCENE 1\n\nANA\nHello.\n\n>END OF SCENE<\n\n|\n\nBOB\nBye.",
+				"mode": "Structure"
+			}
+		}
+	]
+}
