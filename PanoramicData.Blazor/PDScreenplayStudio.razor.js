@@ -9,112 +9,12 @@ import {
 	press,
 	suggest,
 } from "./js/screenplay/flow-grammar.js";
+import { describeBlock, registerFountain } from "./js/screenplay/fountain.js";
+import { monacoSurface, textAreaSurface } from "./js/screenplay/surfaces.js";
 
 const SEND_EVERY = 1000;
-const NAMED = new Set(["Enter", "Tab", "Backspace", "Escape"]);
 const _studios = new Map();
-let _languageRegistered = false;
-
-// ---- The fountain language
-
-const HEADINGS =
-	/^(?:>\s*ACT\b|\.(?!\.)|#|(?:INT|EXT|EST|INT\.\/EXT|I\/E)[ .])/i;
-
-function registerFountain(monaco) {
-	if (_languageRegistered) {
-		return;
-	}
-
-	_languageRegistered = true;
-	monaco.languages.register({ id: "fountain" });
-	monaco.languages.setMonarchTokensProvider("fountain", {
-		tokenizer: {
-			root: [
-				[/\/\*/, "comment", "@boneyard"],
-				[/\[\[.*?\]\]/, "comment"],
-				[/^\s*#.*$/, "keyword"],
-				[/^\.(?!\.).*$/, "keyword"],
-				[/^(INT|EXT|EST|I\/E)[ .].*$/, "keyword"],
-				[/^>.*<\s*$/, "tag"],
-				[/^>.*$/, "tag"],
-				[/^\s*~.*$/, "string"],
-				[/^\s*\(.*\)\s*$/, "variable"],
-				[/^@.*$/, "type"],
-				[/^[A-Z][A-Z0-9 .'-]*(?:\(.*\))?$/, "type"],
-			],
-			boneyard: [
-				[/\*\//, "comment", "@pop"],
-				[/./, "comment"],
-			],
-		},
-	});
-	monaco.languages.registerFoldingRangeProvider("fountain", {
-		provideFoldingRanges: (model) => foldingRanges(model.getLinesContent()),
-	});
-}
-
-const level = (line) => {
-	if (/^>\s*ACT\b/i.test(line)) {
-		return 1;
-	}
-
-	return HEADINGS.test(line) ? 2 : 0;
-};
-
-// Each act folds to the next act; each scene to the next scene or act.
-export function foldingRanges(lines) {
-	const ranges = [];
-	const open = [];
-	const close = (depth, end) => {
-		while (open.length > 0 && open[open.length - 1].depth >= depth) {
-			const start = open.pop().line;
-			if (end > start) {
-				ranges.push({ start: start + 1, end: end + 1 });
-			}
-		}
-	};
-	lines.forEach((line, index) => {
-		const depth = level(line);
-		if (depth > 0) {
-			close(depth, index - 1);
-			open.push({ depth, line: index });
-		}
-	});
-	close(1, lines.length - 1);
-	return ranges;
-}
-
-// ---- What the caret is in, read out as it moves between blocks
-
-const isCue = (line) =>
-	/^@\S/.test(line) || /^[A-Z][A-Z0-9 .'-]*(?:\(.*\))?$/.test(line.trim());
-
-export function describeBlock(text, caret) {
-	const start = text.lastIndexOf("\n\n", caret - 1);
-	const from = start < 0 ? 0 : start + 2;
-	const end = text.indexOf("\n\n", caret);
-	const lines = text.slice(from, end < 0 ? text.length : end).split("\n");
-	return describeLines(lines);
-}
-
-function describeLines(lines) {
-	const first = lines[0].trim();
-	if (first.length === 0) {
-		return "New block.";
-	}
-
-	if (level(first) > 0) {
-		return `Heading: ${first.replace(/^[>.#]+\s*/, "").replace(/<$/, "")}.`;
-	}
-
-	if (first.startsWith(">")) {
-		return `Centred: ${first.replace(/^>\s*/, "").replace(/\s*<$/, "")}.`;
-	}
-
-	return lines.length > 1 && isCue(first)
-		? `${first.replace(/^@/, "")} speaks.`
-		: "Stage direction.";
-}
+const _waiting = new Map();
 
 // ---- A studio: its surface, grammar state and suggestions
 
@@ -356,229 +256,6 @@ class Studio {
 	}
 }
 
-// ---- The code editor
-
-// Ctrl+Z or Cmd+Z is the grammar's Undo; other combinations are the editor's own.
-function modifiedKey(event) {
-	const undo =
-		(event.ctrlKey || event.metaKey) &&
-		!event.shiftKey &&
-		event.key.toLowerCase() === "z";
-	return undo ? key("Undo") : null;
-}
-
-function plainKey(event) {
-	if (NAMED.has(event.key)) {
-		return event.shiftKey && event.key === "Tab" ? null : key(event.key);
-	}
-
-	return [...event.key].length === 1 ? key("Character", event.key) : null;
-}
-
-function keyOf(event) {
-	return event.ctrlKey || event.metaKey || event.altKey
-		? modifiedKey(event)
-		: plainKey(event);
-}
-
-function monacoSurface(editor, monaco) {
-	const model = () => editor.getModel();
-	let ghost = [];
-	let disposables = [];
-	return {
-		isPhone: false,
-		text: () => model().getValue(monaco.editor.EndOfLinePreference.LF),
-		caret: () => model().getOffsetAt(editor.getPosition()),
-		hasSelection: () => !editor.getSelection().isEmpty(),
-		edit(list, caret) {
-			const edits = list.map((change) => {
-				const start = model().getPositionAt(change.start);
-				const end = model().getPositionAt(change.start + change.length);
-				return {
-					range: new monaco.Range(
-						start.lineNumber,
-						start.column,
-						end.lineNumber,
-						end.column,
-					),
-					text: change.text,
-					forceMoveMarkers: true,
-				};
-			});
-			const position = () => model().getPositionAt(caret);
-			editor.pushUndoStop();
-			editor.executeEdits("flow", edits, () => [
-				new monaco.Selection(
-					position().lineNumber,
-					position().column,
-					position().lineNumber,
-					position().column,
-				),
-			]);
-			editor.pushUndoStop();
-			editor.setPosition(position());
-		},
-		ghost(text, caret) {
-			const at = model().getPositionAt(caret);
-			const decoration = text
-				? [
-						{
-							range: new monaco.Range(
-								at.lineNumber,
-								at.column,
-								at.lineNumber,
-								at.column,
-							),
-							options: {
-								showIfCollapsed: true,
-								after: {
-									content: text,
-									inlineClassName: "pd-screenplay-ghost",
-								},
-							},
-						},
-					]
-				: [];
-			ghost = editor.deltaDecorations(ghost, decoration);
-		},
-		activeDescendant(id, listboxId) {
-			const dom = editor.getDomNode();
-			const input =
-				dom?.contains(document.activeElement) &&
-				document.activeElement !== document.body
-					? document.activeElement
-					: dom?.querySelector("textarea, .native-edit-context");
-			if (input) {
-				toggleAttribute(input, "aria-controls", listboxId);
-				toggleAttribute(input, "aria-activedescendant", id);
-			}
-		},
-		focus: () => editor.focus(),
-		setReadOnly: (readOnly) => editor.updateOptions({ readOnly }),
-		listen(studio) {
-			disposables = [
-				editor.onKeyDown((event) => {
-					const input = keyOf(event.browserEvent);
-					if (input && studio.key(input)) {
-						event.preventDefault();
-						event.stopPropagation();
-					}
-				}),
-				editor.onDidChangeCursorPosition(() => studio.moved()),
-			];
-		},
-		unlisten() {
-			disposables.forEach((disposable) => disposable.dispose());
-			ghost = editor.deltaDecorations(ghost, []);
-		},
-	};
-}
-
-function toggleAttribute(element, name, value) {
-	if (value) {
-		element.setAttribute(name, value);
-	} else {
-		element.removeAttribute(name);
-	}
-}
-
-// ---- The phone's text area and keyboard bar
-
-const INPUT_KEYS = {
-	insertParagraph: () => [key("Enter")],
-	insertLineBreak: () => [key("Enter")],
-	deleteContentBackward: () => [key("Backspace")],
-	historyUndo: () => [key("Undo")],
-};
-
-function inputKeys(event) {
-	if (event.inputType === "insertText" && event.data) {
-		return [...event.data].map((ch) => key("Character", ch));
-	}
-
-	return INPUT_KEYS[event.inputType]?.() ?? null;
-}
-
-function textAreaSurface(area, chipsHolder) {
-	let handlers = [];
-	return {
-		isPhone: true,
-		text: () => area.value,
-		caret: () => area.selectionStart,
-		hasSelection: () => area.selectionStart !== area.selectionEnd,
-		edit(list, caret) {
-			list.forEach((change) =>
-				area.setRangeText(
-					change.text,
-					change.start,
-					change.start + change.length,
-				),
-			);
-			area.setSelectionRange(caret, caret);
-		},
-		ghost(text) {
-			area.dataset.ghost = text;
-		},
-		activeDescendant(id, listboxId) {
-			toggleAttribute(area, "aria-controls", listboxId);
-			toggleAttribute(area, "aria-activedescendant", id);
-		},
-		chips(list) {
-			chipsHolder?.replaceChildren(
-				...list.map((chip) => {
-					const button = document.createElement("button");
-					button.type = "button";
-					button.className = "btn btn-sm btn-primary";
-					button.textContent = chip.name;
-					button.addEventListener("click", () => {
-						chip.choose();
-						area.focus();
-					});
-					return button;
-				}),
-			);
-		},
-		focus: () => area.focus(),
-		setReadOnly: (readOnly) => {
-			area.readOnly = readOnly;
-		},
-		listen(studio) {
-			const beforeInput = (event) => {
-				const keys = event.cancelable ? inputKeys(event) : null;
-				if (keys && keys.every((input) => studio.key(input))) {
-					event.preventDefault();
-				}
-			};
-			const keyDown = (event) => {
-				if (
-					(event.key === "Tab" && !event.shiftKey) ||
-					event.key === "Escape"
-				) {
-					if (studio.key(key(event.key))) {
-						event.preventDefault();
-					}
-				}
-			};
-			const moved = () => studio.moved();
-			handlers = [
-				["beforeinput", beforeInput],
-				["keydown", keyDown],
-				["input", moved],
-				["click", moved],
-				["keyup", moved],
-			];
-			handlers.forEach(([name, handler]) =>
-				area.addEventListener(name, handler),
-			);
-		},
-		unlisten() {
-			handlers.forEach(([name, handler]) =>
-				area.removeEventListener(name, handler),
-			);
-		},
-	};
-}
-
 // ---- Called from .NET
 
 export function isPhone() {
@@ -599,46 +276,66 @@ function findEditor(editorId) {
 	);
 }
 
-// Waits for the code editor, which BlazorMonaco creates after the component first renders.
-async function waitForEditor(editorId) {
-	for (let tries = 0; tries < 200; tries++) {
-		const editor = findEditor(editorId);
-		if (editor && window.monaco) {
-			return editor;
-		}
-
-		await new Promise((resolve) => setTimeout(resolve, 50));
+// Calls back with the code editor once BlazorMonaco has created it, after the component first renders.
+function whenEditor(editorId, tries, then) {
+	const editor = findEditor(editorId);
+	if (editor && window.monaco) {
+		then(editor);
+	} else if (tries > 0) {
+		setTimeout(() => whenEditor(editorId, tries - 1, then), 50);
 	}
-
-	return null;
 }
 
-export async function attach(id, dotnet, options) {
-	let surface = null;
+function startMonaco(editor, theme) {
+	registerFountain(window.monaco);
+	window.monaco.editor.setModelLanguage(editor.getModel(), "fountain");
+	editor.getModel().setEOL(window.monaco.editor.EndOfLineSequence.LF);
+	window.monaco.editor.setTheme(themeOr(theme));
+	return monacoSurface(editor, window.monaco);
+}
+
+// Starts a studio once its surface is ready, then gives it what .NET sent while it waited.
+function start(id, dotnet, surface) {
+	if (!_waiting.has(id)) {
+		return;
+	}
+
+	const waiting = _waiting.get(id);
+	_waiting.delete(id);
+	const studio = new Studio(id, dotnet, surface);
+	_studios.set(id, studio);
+	waiting.forEach((action) => action(studio));
+}
+
+export function attach(id, dotnet, options) {
+	_waiting.set(id, []);
 	if (options.editorId) {
-		const editor = await waitForEditor(options.editorId);
-		if (editor) {
-			registerFountain(window.monaco);
-			window.monaco.editor.setModelLanguage(editor.getModel(), "fountain");
-			editor.getModel().setEOL(window.monaco.editor.EndOfLineSequence.LF);
-			window.monaco.editor.setTheme(themeOr(options.theme));
-			surface = monacoSurface(editor, window.monaco);
-		}
-	} else if (options.textArea) {
-		surface = textAreaSurface(
-			options.textArea,
-			document.querySelector(`#${CSS.escape(id)} .pd-screenplay-chips`),
+		whenEditor(options.editorId, 200, (editor) =>
+			start(id, dotnet, startMonaco(editor, options.theme)),
+		);
+		return;
+	}
+
+	const root = document.getElementById(id);
+	const area = root?.querySelector(".pd-screenplay-textarea");
+	if (area) {
+		start(
+			id,
+			dotnet,
+			textAreaSurface(area, root.querySelector(".pd-screenplay-chips")),
 		);
 	}
-
-	if (surface) {
-		_studios.set(id, new Studio(id, dotnet, surface));
-	}
 }
 
+// Runs an action on a studio, or keeps it for when the studio starts.
 const withStudio = (id, action) => {
 	const studio = _studios.get(id);
-	return studio ? action(studio) : undefined;
+	if (studio) {
+		return action(studio);
+	}
+
+	_waiting.get(id)?.push(action);
+	return undefined;
 };
 
 export function setDocument(id, text) {
@@ -700,12 +397,14 @@ export function bar(id, action) {
 
 // The changes not yet sent, which .NET saves itself.
 export function flushPending(id) {
-	return withStudio(id, (studio) => studio.pending()) ?? [];
+	const studio = _studios.get(id);
+	return studio ? studio.pending() : [];
 }
 
 // Stops the studio, giving back the changes not yet sent.
 export function detach(id) {
-	const list = withStudio(id, (studio) => studio.detach()) ?? [];
+	_waiting.delete(id);
+	const studio = _studios.get(id);
 	_studios.delete(id);
-	return list;
+	return studio ? studio.detach() : [];
 }

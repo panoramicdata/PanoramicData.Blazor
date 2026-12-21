@@ -70,8 +70,6 @@ public partial class PDScreenplayStudio : JSModuleComponentBase
 	/// <summary>Gets whether the script is read-only, because someone else holds the pen or a conflict is waiting.</summary>
 	public bool IsReadOnly => _penHolder is not null || _conflict is not null;
 
-	private ElementReference TextArea { get; set; }
-
 	private bool IsPhone => Surface == ScreenplaySurface.Phone || (Surface == ScreenplaySurface.Auto && _phone);
 
 	private string MonacoTheme => _contrast ? "hc-black" : EditorTheme;
@@ -146,7 +144,7 @@ public partial class PDScreenplayStudio : JSModuleComponentBase
 		}
 	}
 
-	// Starts the editor in the browser: the code editor, or the phone's text area
+	// Starts the editor in the browser: the code editor, or the phone's text area, which it finds in the component
 	private async Task<bool> AttachAsync(IJSObjectReference module)
 	{
 		try
@@ -154,8 +152,7 @@ public partial class PDScreenplayStudio : JSModuleComponentBase
 			await module.InvokeVoidAsync("attach", Id, _reference, new
 			{
 				editorId = IsPhone ? null : $"{Id}-editor",
-				theme = MonacoTheme,
-				textArea = IsPhone ? (ElementReference?)TextArea : null
+				theme = MonacoTheme
 			}).ConfigureAwait(true);
 			return true;
 		}

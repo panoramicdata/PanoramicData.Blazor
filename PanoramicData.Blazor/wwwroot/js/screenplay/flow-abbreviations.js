@@ -91,7 +91,7 @@ export function find(list, typed) {
 	for (const entry of list) {
 		if (
 			typed.toUpperCase().startsWith(entry.abbreviation.toUpperCase()) &&
-			entry.abbreviation.length > (best?.abbreviation.length ?? 0)
+			entry.abbreviation.length > (best === null ? 0 : best.abbreviation.length)
 		) {
 			best = entry;
 		}
