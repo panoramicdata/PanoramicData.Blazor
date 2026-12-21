@@ -49,6 +49,21 @@ public partial class PDScreenplayStudio : JSModuleComponentBase
 	/// <summary>Raised when the user asks for a new script's tab.</summary>
 	[Parameter] public EventCallback DocumentAddRequested { get; set; }
 
+	/// <summary>
+	/// Gets or sets the host's own toolbar items, such as its File menu, shown before the component's own. The component has
+	/// no storage, so opening and saving files are the host's.
+	/// </summary>
+	[Parameter] public RenderFragment? ToolbarContent { get; set; }
+
+	/// <summary>Gets or sets whether the toolbar offers the writing commands of <see cref="ScreenplayCommand"/>; true by default.</summary>
+	[Parameter] public bool ShowCommands { get; set; } = true;
+
+	/// <summary>
+	/// Raised after changes are sent to the host: once they are saved, when the host failed to apply its
+	/// changes (the component keeps them, and the host can mark the script's tab unsaved), and on a conflict.
+	/// </summary>
+	[Parameter] public EventCallback<ScreenplaySaveEventArgs> SaveStateChanged { get; set; }
+
 	/// <summary>Gets or sets which editing surface is shown; Auto chooses the text area on phones.</summary>
 	[Parameter] public ScreenplaySurface Surface { get; set; }
 
@@ -66,6 +81,9 @@ public partial class PDScreenplayStudio : JSModuleComponentBase
 
 	/// <summary>Gets the key of the script shown.</summary>
 	public string CurrentKey => _chosenKey ?? ChosenKey ?? (Documents.Count > 0 ? Documents[0].Key : string.Empty);
+
+	/// <summary>Gets whether the last changes to the script shown could not be saved by the host, and are kept to be sent again.</summary>
+	public bool HasUnsavedChanges => _unsaved.ContainsKey(EditedKey);
 
 	/// <summary>Gets whether the script is read-only, because someone else holds the pen or a conflict is waiting.</summary>
 	public bool IsReadOnly => _penHolder is not null || _conflict is not null;

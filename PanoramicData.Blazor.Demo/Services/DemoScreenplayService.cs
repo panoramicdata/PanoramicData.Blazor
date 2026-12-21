@@ -9,6 +9,7 @@ public sealed class DemoScreenplayService : IScreenplayDocumentSource, IScreenpl
 	private readonly Dictionary<string, Script> _scripts = new(StringComparer.Ordinal);
 	private readonly Lock _lock = new();
 	private bool _conflictNext;
+	private bool _failNext;
 	private EventHandler<ScreenplayRemoteChangeEventArgs>? _remoteChanged;
 
 	/// <summary>Initializes the service with the demo's scripts.</summary>
@@ -44,6 +45,12 @@ public sealed class DemoScreenplayService : IScreenplayDocumentSource, IScreenpl
 		ArgumentNullException.ThrowIfNull(changes);
 		lock (_lock)
 		{
+			if (_failNext)
+			{
+				_failNext = false;
+				throw new IOException("The demo store is unavailable.");
+			}
+
 			var script = _scripts[key];
 			if (_conflictNext)
 			{
@@ -85,6 +92,28 @@ public sealed class DemoScreenplayService : IScreenplayDocumentSource, IScreenpl
 		}
 
 		_remoteChanged?.Invoke(this, new ScreenplayRemoteChangeEventArgs(key, snapshot));
+	}
+
+	/// <summary>Makes the next save fail, as if the host's storage were unavailable.</summary>
+	public void FailOnNextSave()
+	{
+		lock (_lock)
+		{
+			_failNext = true;
+		}
+	}
+
+	/// <summary>Adds an empty script, as a host's File, New does.</summary>
+	/// <param name="key">The script's key.</param>
+	public void AddScript(string key)
+	{
+		lock (_lock)
+		{
+			var text = DemoScreenplays.BlankText;
+			var script = new Script { Text = text, Cast = [] };
+			script.History.Add((new ScreenplayHistoryEntry(1, DateTimeOffset.UtcNow) { Author = "You" }, text));
+			_scripts[key] = script;
+		}
 	}
 
 	/// <summary>Makes the next save conflict, as if someone had changed the script elsewhere first.</summary>

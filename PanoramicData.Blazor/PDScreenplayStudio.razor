@@ -4,6 +4,18 @@
 
 <div class="pd-screenplay-studio @ReadingCssClass @CssClass" id="@Id">
 	<PDToolbar CssClass="pd-screenplay-toolbar">
+		@ToolbarContent
+		@if (ShowCommands)
+		{
+			<PDToolbarGroup Label="Writing">
+				<PDToolbarButton Key="new-character" Text="New character" IconCssClass="fas fa-user-plus" ToolTip="Start a new character's cue" IsEnabled="@(!IsReadOnly)" Click="@(() => ExecuteAsync(ScreenplayCommand.NewCharacter))" />
+				<PDToolbarButton Key="switch-character" Text="Switch character" IconCssClass="fas fa-right-left" ToolTip="Write the other speaker's cue (Alt+Enter)" IsEnabled="@(!IsReadOnly)" Click="@(() => ExecuteAsync(ScreenplayCommand.SwitchCharacter))" />
+				<PDToolbarButton Key="add-scene" Text="Add scene" IconCssClass="fas fa-film" ToolTip="Write the next scene's heading (Ctrl+Enter)" IsEnabled="@(!IsReadOnly)" Click="@(() => ExecuteAsync(ScreenplayCommand.AddScene))" />
+				<PDToolbarButton Key="add-act" Text="Add act" IconCssClass="fas fa-layer-group" ToolTip="Write the next act's heading" IsEnabled="@(!IsReadOnly)" Click="@(() => ExecuteAsync(ScreenplayCommand.AddAct))" />
+				<PDToolbarButton Key="stage-direction" Text="Direction" IconCssClass="fas fa-person-walking" ToolTip="Start a stage direction or action" IsEnabled="@(!IsReadOnly)" Click="@(() => ExecuteAsync(ScreenplayCommand.StageDirection))" />
+				<PDToolbarButton Key="parenthetical" Text="Parenthetical" IconCssClass="fas fa-comment-dots" ToolTip="Write a parenthetical" IsEnabled="@(!IsReadOnly)" Click="@(() => ExecuteAsync(ScreenplayCommand.Parenthetical))" />
+			</PDToolbarGroup>
+		}
 		<PDToolbarGroup Label="Reading view">
 			<PDToolbarButton Key="larger" Text="Larger text" IconCssClass="fas fa-text-height" CssClass="@ToggleCssClass(_larger)" ToolTip="Show the text larger" Click="@(() => ToggleReadingAsync(ReadingToggle.Larger))" />
 			<PDToolbarButton Key="dyslexia" Text="Dyslexia-friendly font" IconCssClass="fas fa-font" CssClass="@ToggleCssClass(_dyslexia)" ToolTip="Use a font that is easier to read with dyslexia" Click="@(() => ToggleReadingAsync(ReadingToggle.Dyslexia))" />
@@ -129,6 +141,13 @@
 				<button type="button" class="btn btn-sm btn-primary" @onclick="TakeOverAsync">Take over</button>
 			</div>
 		}
+		@if (HasUnsavedChanges)
+		{
+			<div class="pd-screenplay-banner alert alert-danger" role="alert">
+				<span>The last changes were not saved. They are kept here.</span>
+				<button type="button" class="btn btn-sm btn-primary" @onclick="RetrySaveAsync">Try again</button>
+			</div>
+		}
 		@if (_conflict is not null)
 		{
 			<div class="pd-screenplay-banner alert alert-warning" role="alert">
@@ -165,12 +184,12 @@
 		{
 			<div class="pd-screenplay-pane-actions">
 				<select class="form-select form-select-sm" aria-label="House style" @bind="HouseStyle">
-					@foreach (var style in Preview.HouseStyles)
+					@foreach (var style in HouseStyles)
 					{
 						<option value="@style">@style</option>
 					}
 				</select>
-				<button type="button" class="btn btn-sm btn-secondary" @onclick="RenderPdfAsync">Print preview</button>
+				<button type="button" class="btn btn-sm btn-secondary" @onclick="PrintPreviewAsync">Print preview</button>
 			</div>
 			@if (_pdf is not null)
 			{

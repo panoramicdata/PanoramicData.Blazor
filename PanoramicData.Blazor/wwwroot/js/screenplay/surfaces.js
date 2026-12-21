@@ -1,6 +1,6 @@
 // PDScreenplayStudio's two surfaces, the code editor and the phone's text area, each turning its keys into the flow
 // grammar's and showing what it suggests.
-import { key } from "./flow-grammar.js";
+import { changes, key } from "./flow-grammar.js";
 
 const NAMED = new Set(["Enter", "Tab", "Backspace", "Escape"]);
 
@@ -23,6 +23,19 @@ function plainKey(event) {
 	return [...event.key].length === 1 ? key("Character", event.key) : null;
 }
 
+// Alt+Enter switches character and Ctrl+Enter adds a scene, as commands rather than keys of the grammar.
+function commandOf(event) {
+	if (event.key !== "Enter") {
+		return null;
+	}
+
+	if (event.altKey && !event.ctrlKey && !event.metaKey) {
+		return "SwitchCharacter";
+	}
+
+	return (event.ctrlKey || event.metaKey) && !event.altKey ? "AddScene" : null;
+}
+
 function keyOf(event) {
 	return event.ctrlKey || event.metaKey || event.altKey
 		? modifiedKey(event)
@@ -33,8 +46,50 @@ export function monacoSurface(editor, monaco) {
 	const model = () => editor.getModel();
 	let ghost = [];
 	let disposables = [];
+	const documents = new Map();
+	const initial = editor.getModel();
+	let current = null;
 	const surface = {
 		isPhone: false,
+		// Each script has a model of its own, so its text, undo history and view are its own when another is chosen.
+		openDocument: (name, text) => {
+			if (current !== null && documents.has(current)) {
+				documents.get(current).view = editor.saveViewState();
+			}
+
+			let held = documents.get(name);
+			if (!held) {
+				const created = monaco.editor.createModel(text, "fountain");
+				created.setEOL(monaco.editor.EndOfLineSequence.LF);
+				held = { model: created, view: null };
+				documents.set(name, held);
+			}
+
+			current = name;
+			editor.setModel(held.model);
+			if (held.view) {
+				editor.restoreViewState(held.view);
+			}
+
+			if (surface.text() !== text) {
+				surface.edit(
+					changes(surface.text(), text),
+					Math.min(surface.caret(), text.length),
+				);
+			}
+		},
+		forget: (name) => {
+			const held = documents.get(name);
+			if (held) {
+				if (current === name) {
+					editor.setModel(initial);
+					current = null;
+				}
+
+				documents.delete(name);
+				held.model.dispose();
+			}
+		},
 		text: () => model().getValue(monaco.editor.EndOfLinePreference.LF),
 		caret: () => model().getOffsetAt(editor.getPosition()),
 		hasSelection: () => !editor.getSelection().isEmpty(),
@@ -106,6 +161,14 @@ export function monacoSurface(editor, monaco) {
 		listen: (studio) => {
 			disposables = [
 				editor.onKeyDown((event) => {
+					const command = commandOf(event.browserEvent);
+					if (command) {
+						studio.command(command, null);
+						event.preventDefault();
+						event.stopPropagation();
+						return;
+					}
+
 					const input = keyOf(event.browserEvent);
 					if (input && studio.key(input)) {
 						event.preventDefault();
@@ -118,6 +181,9 @@ export function monacoSurface(editor, monaco) {
 		unlisten: () => {
 			disposables.forEach((disposable) => disposable.dispose());
 			ghost = editor.deltaDecorations(ghost, []);
+			editor.setModel(initial);
+			documents.forEach((held) => held.model.dispose());
+			documents.clear();
 		},
 	};
 	return surface;
@@ -150,8 +216,24 @@ function inputKeys(event) {
 
 export function textAreaSurface(area, chipsHolder) {
 	let handlers = [];
+	const carets = new Map();
+	let current = null;
 	const surface = {
 		isPhone: true,
+		// A text area has one undo history of its own, so only each script's caret is kept.
+		openDocument: (name, text) => {
+			if (current !== null) {
+				carets.set(current, area.selectionStart);
+			}
+
+			current = name;
+			area.value = text;
+			const caret = Math.min(carets.get(name) ?? 0, text.length);
+			area.setSelectionRange(caret, caret);
+		},
+		forget: (name) => {
+			carets.delete(name);
+		},
 		text: () => area.value,
 		caret: () => area.selectionStart,
 		hasSelection: () => area.selectionStart !== area.selectionEnd,
@@ -199,6 +281,13 @@ export function textAreaSurface(area, chipsHolder) {
 				}
 			};
 			const keyDown = (event) => {
+				const command = commandOf(event);
+				if (command) {
+					studio.command(command, null);
+					event.preventDefault();
+					return;
+				}
+
 				if (
 					(event.key === "Tab" && !event.shiftKey) ||
 					event.key === "Escape"

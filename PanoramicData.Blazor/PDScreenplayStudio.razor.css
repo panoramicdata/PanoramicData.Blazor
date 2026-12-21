@@ -361,6 +361,17 @@
 
 /* A phone: the text area and keyboard bar fill the studio */
 
+/* The toolbar scrolls sideways on one line, as its two rows of buttons would take half the screen */
+.pd-screenplay-phone ::deep .pd-screenplay-toolbar {
+	flex-wrap: nowrap !important;
+	overflow-x: auto;
+}
+
+.pd-screenplay-phone ::deep .pd-screenplay-toolbar .btn {
+	flex: 0 0 auto;
+	white-space: nowrap;
+}
+
 .pd-screenplay-phone-centre {
 	flex: 1;
 	display: flex;

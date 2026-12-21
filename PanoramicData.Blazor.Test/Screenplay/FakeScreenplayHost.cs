@@ -16,6 +16,11 @@ internal sealed class FakeScreenplayHost : IScreenplayDocumentSource, IScreenpla
 
 	public bool ConflictNext { get; set; }
 
+	public bool FailApply { get; set; }
+
+	// When set, an ApplyAsync waits for it, so a test can send more changes while a save is in flight
+	public TaskCompletionSource? Gate { get; set; }
+
 	public List<ScreenplayCharacter> Cast { get; } = [];
 
 	public List<(long BaseVersion, IReadOnlyList<ScreenplayTextChange> Changes)> Applied { get; } = [];
@@ -25,6 +30,8 @@ internal sealed class FakeScreenplayHost : IScreenplayDocumentSource, IScreenpla
 	public ScreenplayAbbreviationSet? Saved { get; private set; }
 
 	public IReadOnlyList<string> HouseStyles { get; } = ["Stage", "Screen"];
+
+	public IReadOnlyList<string> GetHouseStyles(string key) => key == "film" ? ["Feature"] : HouseStyles;
 
 	public event EventHandler<ScreenplayRemoteChangeEventArgs>? RemoteChanged
 	{
@@ -42,20 +49,32 @@ internal sealed class FakeScreenplayHost : IScreenplayDocumentSource, IScreenpla
 		return Task.FromResult(new ScreenplaySnapshot(Text, Version) { PenHolder = PenHolder });
 	}
 
-	public Task<ScreenplayApplyResult> ApplyAsync(string key, long baseVersion, IReadOnlyList<ScreenplayTextChange> changes, CancellationToken cancellationToken)
+	public async Task<ScreenplayApplyResult> ApplyAsync(string key, long baseVersion, IReadOnlyList<ScreenplayTextChange> changes, CancellationToken cancellationToken)
 	{
 		Applied.Add((baseVersion, changes));
+		Calls.Add($"Apply {key}");
+		var fail = FailApply;
+		if (Gate is { } gate)
+		{
+			await gate.Task;
+		}
+
+		if (fail)
+		{
+			throw new InvalidOperationException("The store is unavailable.");
+		}
+
 		if (ConflictNext || baseVersion != Version)
 		{
 			ConflictNext = false;
 			Text += "\n\nElsewhere.";
 			Version++;
-			return Task.FromResult(ScreenplayApplyResult.Conflict(new ScreenplaySnapshot(Text, Version)));
+			return ScreenplayApplyResult.Conflict(new ScreenplaySnapshot(Text, Version));
 		}
 
 		Text = changes.Aggregate(Text, (text, change) => change.Apply(text));
 		Version++;
-		return Task.FromResult(ScreenplayApplyResult.Applied(Version));
+		return ScreenplayApplyResult.Applied(Version);
 	}
 
 	public Task<ScreenplaySnapshot> TakeOverAsync(string key, CancellationToken cancellationToken)

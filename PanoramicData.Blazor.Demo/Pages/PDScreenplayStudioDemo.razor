@@ -15,10 +15,14 @@
 			<li>Press <kbd>Return</kbd> on a new block for the structure menu; <kbd>Return</kbd> moves down it, <kbd>Space</kbd> writes the item.</li>
 			<li>Change the abbreviations and the Modern or Classic wording in the <strong>Directions</strong> pane.</li>
 			<li>Rename or merge a character in the cast list: their cues change in the script too.</li>
+			<li>Run the writing commands from the toolbar, or press <kbd>Alt</kbd>+<kbd>Return</kbd> to switch character and <kbd>Ctrl</kbd>+<kbd>Return</kbd> to add a scene. Each is one undo.</li>
+			<li>Open the second tab and come back: each script keeps its own text, caret and undo history. The File menu is the host's own.</li>
+			<li>Choose <strong>Fail the next save</strong> and type: the tab is marked unsaved and the changes are kept and sent again with the next change.</li>
 		</ul>
 		<div class="pd-screenplay-demo-controls">
 			<button type="button" class="btn btn-sm btn-secondary" @onclick="AnotherWriterTypes">Another writer types</button>
 			<button type="button" class="btn btn-sm btn-secondary" @onclick="ConflictOnNextSave">Conflict on the next save</button>
+			<button type="button" class="btn btn-sm btn-secondary" @onclick="FailOnNextSave">Fail the next save</button>
 			<div class="form-check form-switch">
 				<input id="screenplayPhone" class="form-check-input" type="checkbox" role="switch" @bind="Phone" />
 				<label class="form-check-label" for="screenplayPhone">Phone surface</label>
@@ -27,11 +31,15 @@
 		<div class="pd-screenplay-demo-container">
 			@if (Phone)
 			{
-				<PDScreenplayStudio @key="@("phone")" DocumentSource="Service" CastSource="Service" Abbreviations="Service" History="Service" Documents="Documents" @bind-ChosenKey="ChosenKey" Surface="ScreenplaySurface.Phone" />
+				<PDScreenplayStudio @key="@("phone")" DocumentSource="Service" CastSource="Service" Abbreviations="Service" History="Service" Documents="Documents" @bind-ChosenKey="ChosenKey" Surface="ScreenplaySurface.Phone" DocumentCloseRequested="CloseDocument" DocumentAddRequested="AddDocument" SaveStateChanged="OnSaveState" />
 			}
 			else
 			{
-				<PDScreenplayStudio @key="@("computer")" DocumentSource="Service" CastSource="Service" Abbreviations="Service" History="Service" Documents="Documents" @bind-ChosenKey="ChosenKey" Surface="ScreenplaySurface.Computer" />
+				<PDScreenplayStudio @key="@("computer")" DocumentSource="Service" CastSource="Service" Abbreviations="Service" History="Service" Documents="Documents" @bind-ChosenKey="ChosenKey" Surface="ScreenplaySurface.Computer" DocumentCloseRequested="CloseDocument" DocumentAddRequested="AddDocument" SaveStateChanged="OnSaveState">
+					<ToolbarContent>
+						<PDToolbarDropdown Text="File" IconCssClass="fas fa-fw fa-file" Items="FileMenuItems" Click="OnFileMenuClick" />
+					</ToolbarContent>
+				</PDScreenplayStudio>
 			}
 		</div>
 	</ChildContent>

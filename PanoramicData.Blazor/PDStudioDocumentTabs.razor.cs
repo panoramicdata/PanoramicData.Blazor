@@ -63,8 +63,11 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 	[Parameter] public EventCallback<string> Chosen { get; set; }
 
 	/// <summary>
-	/// Raised with a document's key when its × or a middle-click asks to close it; the host decides. Never raised for a
-	/// document whose <see cref="PDStudioDocument.CanClose"/> is false.
+	/// Raised with a document's key when its ×, a middle-click or the Delete key on its tab asks to close it; the host decides,
+	/// so a host with unsaved text confirms here, as nothing is asked before it is raised. Never raised for a document whose
+	/// <see cref="PDStudioDocument.CanClose"/> is false. The × is a plain, hidden-from-assistive-technology mark rather than a
+	/// button, as a button inside a tab is nested interactive content; styles or tests that select <c>button.pd-studio-doc-tab-close</c>
+	/// should select <c>.pd-studio-doc-tab-close</c>, and the tab announces Delete with <c>aria-keyshortcuts</c>.
 	/// </summary>
 	[Parameter] public EventCallback<string> CloseRequested { get; set; }
 
@@ -245,6 +248,12 @@ public partial class PDStudioDocumentTabs : IAsyncDisposable
 			"Enter" or " " => index,
 			_ => -1
 		};
+
+		// The × is not a button, as a button inside a tab is nested interactive content, so Delete closes the tab by keyboard
+		if (args.Key == "Delete")
+		{
+			return CloseAsync(key);
+		}
 
 		if (target < 0 || target >= _documents.Count)
 		{

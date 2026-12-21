@@ -23,6 +23,7 @@
 				 data-key="@key"
 				 aria-selected="@AriaSelected(document)"
 				 tabindex="@(IsChosen(document) ? 0 : -1)"
+				 aria-keyshortcuts="@(document.CanClose ? "Delete" : null)"
 				 title="@TabToolTip(document)"
 				 draggable="@(_renaming == key ? "false" : "true")"
 				 @onclick="() => ChooseAsync(key)"
@@ -75,15 +76,15 @@
 					}
 					@if (document.CanClose)
 					{
-						<button type="button"
-								class="pd-studio-doc-tab-close"
-								tabindex="-1"
-								title="@Options.CloseDocumentToolTip"
-								aria-label="@CloseLabel(document)"
-								@onclick="() => CloseAsync(key)"
-								@onclick:stopPropagation>
+						@* Not a button: a button inside a tab is nested interactive content. Delete on the tab closes it by keyboard *@
+						<span class="pd-studio-doc-tab-close"
+							  aria-hidden="true"
+							  title="@Options.CloseDocumentToolTip"
+							  aria-label="@CloseLabel(document)"
+							  @onclick="() => CloseAsync(key)"
+							  @onclick:stopPropagation>
 							<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
-						</button>
+						</span>
 					}
 				</span>
 			</div>
