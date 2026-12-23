@@ -234,6 +234,112 @@ public partial class PDTimelineTests
 	}
 
 	/// <summary>
+	/// Verifies that a set selection highlights every column it covers, including those it only partly covers,
+	/// exactly as re-applying the scale does, and keeps the times it was given.
+	/// </summary>
+	/// <param name="unit">The unit of the scale.</param>
+	/// <param name="start">The start of the selection.</param>
+	/// <param name="end">The end of the selection.</param>
+	/// <param name="firstColumn">The first column that should be highlighted.</param>
+	/// <param name="columns">The number of columns that should be highlighted.</param>
+	[Theory]
+	[InlineData(TimelineUnits.Months, "2026-10-22", "2026-12-24", 9, 3)]
+	[InlineData(TimelineUnits.Months, "2026-10-22", "2026-12-01", 9, 2)]
+	[InlineData(TimelineUnits.Months, "2026-01-05", "2026-01-20", 0, 1)]
+	[InlineData(TimelineUnits.Years, "2026-02-01", "2026-03-01", 0, 1)]
+	[InlineData(TimelineUnits.Days, "2026-01-04 10:24", "2026-01-05 10:24", 3, 2)]
+	[InlineData(TimelineUnits.Days, "2026-01-05 04:24", "2026-01-05 10:24", 4, 1)]
+	[InlineData(TimelineUnits.Days, "2026-01-05 04:24", "2026-01-06", 4, 1)]
+	public async Task SetSelection_PartWayThroughAPeriod_HighlightsTheWholePeriod(TimelineUnits unit, string start, string end, int firstColumn, int columns)
+	{
+		_renderMax = new DateTime(2026, 12, 31);
+		UseScale(new TimelineScale(unit.ToString(), unit, 1));
+		var selected = Range(
+			DateTime.Parse(start, System.Globalization.CultureInfo.InvariantCulture),
+			DateTime.Parse(end, System.Globalization.CultureInfo.InvariantCulture));
+		var timeline = RenderTimeline();
+
+		await timeline.InvokeAsync(() => timeline.Instance.SetSelection(selected.StartTime, selected.EndTime));
+		timeline.Render();
+		var highlighted = Highlight(timeline);
+		await timeline.InvokeAsync(() => timeline.Instance.SetScale(timeline.Instance.Scale, true));
+
+		highlighted.Should().Be((firstColumn, columns));
+		Highlight(timeline).Should().Be(highlighted);
+		timeline.Instance.GetSelection().Should().BeEquivalentTo(selected);
+	}
+
+	/// <summary>
+	/// Verifies that a selection dragged into a disabled range that ends part-way through a period highlights that
+	/// period, from the chart and from the start handle.
+	/// </summary>
+	[Fact]
+	public void Drag_ClippedPartWayThroughAPeriod_HighlightsTheWholePeriod()
+	{
+		var timeline = RenderTimeline(p => p.Add(x => x.DisableBefore, Day(5).AddHours(12)));
+
+		DragColumns(timeline, 8, 1);
+		_selections[^1].Should().BeEquivalentTo(Range(Day(5).AddHours(12), Day(10)));
+		Highlight(timeline).Should().Be((4, 5));
+
+		DragColumns(timeline, 6, 8);
+		timeline.FindAll("rect.tl-selection-handle")[0].PointerDown(new PointerEventArgs { ClientX = ColumnX(6) });
+		timeline.FindAll("rect.tl-selection-handle")[0].PointerMove(new PointerEventArgs { ClientX = ColumnX(2) });
+		_selections[^1].Should().BeEquivalentTo(Range(Day(5).AddHours(12), Day(10)));
+		Highlight(timeline).Should().Be((4, 5));
+	}
+
+	/// <summary>
+	/// Verifies that a selection dragged past a disabled end in the timeline's first period highlights that period.
+	/// </summary>
+	[Fact]
+	public void Drag_ClippedWithinTheFirstPeriod_HighlightsThatPeriod()
+	{
+		_renderMax = new DateTime(2026, 12, 31);
+		UseScale(TimelineScale.Months);
+		var timeline = RenderTimeline(p => p.Add(x => x.DisableAfter, Day(20)));
+
+		DragColumns(timeline, 0, 3);
+
+		_selections[^1].Should().BeEquivalentTo(Range(Day(1), Day(20)));
+		Highlight(timeline).Should().Be((0, 1));
+	}
+
+	/// <summary>
+	/// Verifies that zooming in on a selection that starts before the timeline highlights the part within it.
+	/// </summary>
+	/// <param name="unit">The unit of the scale to zoom in to.</param>
+	/// <param name="columns">The number of columns, from the first, that should be highlighted.</param>
+	[Theory]
+	[InlineData(TimelineUnits.Months, 3)]
+	[InlineData(TimelineUnits.Days, 78)]
+	public async Task SetScale_SelectionStartingBeforeTheTimeline_HighlightsFromTheFirstColumn(TimelineUnits unit, int columns)
+	{
+		_renderMin = new DateTime(2026, 10, 15);
+		_renderMax = new DateTime(2027, 12, 31);
+		UseScale(TimelineScale.Years);
+		var timeline = RenderTimeline();
+		ClickColumn(timeline, 0);
+		_selections[^1].Should().BeEquivalentTo(Range(new DateTime(2026, 1, 1), new DateTime(2027, 1, 1)));
+
+		await timeline.InvokeAsync(() => timeline.Instance.SetScale(new TimelineScale(unit.ToString(), unit, 1), true, _renderMin, TimelinePositions.Start));
+
+		Highlight(timeline).Should().Be((0, columns));
+	}
+
+	/// <summary>Gets the first highlighted column and the number of highlighted columns, or (-1, 0) for none.</summary>
+	private static (int First, int Count) Highlight(IRenderedComponent<PDTimeline> timeline)
+	{
+		var highlight = timeline.FindAll("svg.tl-plot-area > rect:not(.tl-selection-handle)");
+		return highlight.Count == 0
+			? (-1, 0)
+			: (Column(highlight[0], "x"), Column(highlight[0], "width"));
+	}
+
+	private static int Column(AngleSharp.Dom.IElement element, string attribute)
+		=> int.Parse(element.GetAttribute(attribute)!, System.Globalization.CultureInfo.InvariantCulture) / 20;
+
+	/// <summary>
 	/// Verifies that <see cref="PDTimeline.IsPointInSelection"/> is false with no selection.
 	/// </summary>
 	[Fact]

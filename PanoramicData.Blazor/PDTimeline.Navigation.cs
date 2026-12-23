@@ -212,13 +212,17 @@ public partial class PDTimeline
 
 		foreach (var point in points)
 		{
-			point.PeriodIndex = Scale.PeriodsBetween(RoundedMinDateTime, point.StartTime);
+			point.PeriodIndex = GetColumn(point.StartTime);
 			_dataPoints.TryAdd(point.PeriodIndex, point);
 		}
 
 		_loading = false;
 		await Refreshed.InvokeAsync(null).ConfigureAwait(true);
 	}
+
+	/// <summary>Gets the column whose period contains a time on the timeline.</summary>
+	private int GetColumn(DateTime time)
+		=> Scale.PeriodsBetween(RoundedMinDateTime, Scale.PeriodStart(time));
 
 	/// <summary>Drops cached points in the range, so a period the provider no longer returns is drawn empty.</summary>
 	private void RemoveCachedRange(DateTime start, DateTime end)
@@ -402,10 +406,8 @@ public partial class PDTimeline
 	{
 		if (_selectionRange != null)
 		{
-			var snappedStart = Scale.PeriodStart(_selectionRange.StartTime);
-			var snappedEnd = Scale.PeriodEnd(_selectionRange.EndTime.AddMilliseconds(-1));
-			_selectionStartIndex = Scale.PeriodsBetween(RoundedMinDateTime, snappedStart);
-			_selectionEndIndex = _selectionStartIndex + Scale.PeriodsBetween(snappedStart, snappedEnd) - 1;
+			_selectionStartIndex = GetSelectionStartColumn(_selectionRange.StartTime);
+			_selectionEndIndex = GetSelectionEndColumn(_selectionRange.EndTime);
 		}
 	}
 

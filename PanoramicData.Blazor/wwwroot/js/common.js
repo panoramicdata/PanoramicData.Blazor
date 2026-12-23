@@ -183,7 +183,14 @@ export function selectText(id, start, end) {
 }
 
 export function setPointerCapture(id, el) {
-	el.setPointerCapture(id);
+	try {
+		el.setPointerCapture(id);
+	} catch (error) {
+		// The pointer can lift before this call arrives, and then there is nothing left to capture
+		if (error.name !== "NotFoundError") {
+			throw error;
+		}
+	}
 }
 
 export function setValue(id, value) {

@@ -65,6 +65,63 @@ public partial class PDTimelineTests
 	}
 
 	/// <summary>
+	/// Verifies that a click on the pan track is measured from where the timeline is now, not from where it was
+	/// before it moved.
+	/// </summary>
+	[Fact]
+	public async Task PanClick_AfterTheTimelineMoved_UsesTheNewPosition()
+	{
+		var timeline = RenderTimeline();
+		_common.Setup<double>("getX", _ => true).SetResult(110);
+
+		// 50 pixels along the track, which is on the handle
+		await timeline.Find("svg.tl-pan").PointerDownAsync(new PointerEventArgs { ClientX = 160 });
+		await timeline.Find("svg.tl-pan").PointerUpAsync(new PointerEventArgs { ClientX = 160 });
+
+		_queries.Should().BeEmpty();
+		timeline.FindComponents<PDStackedBar>()[0].Instance.DataPoint.StartTime.Should().Be(Day(1));
+	}
+
+	/// <summary>
+	/// Verifies that the pan handle follows the pointer from where it was pressed even while the consumer is still
+	/// handling the end of live following.
+	/// </summary>
+	[Fact]
+	public async Task PanDrag_WhileFollowNowChangeIsHandled_MovesWithThePointer()
+	{
+		var handled = new TaskCompletionSource();
+		var timeline = await RenderFollowingWithSelectionAsync(handled.Task, true);
+		var before = PanHandleX(timeline);
+
+		var down = timeline.Find("svg.tl-pan").PointerDownAsync(new PointerEventArgs { ClientX = 250 });
+		await timeline.Find("svg.tl-pan").PointerMoveAsync(new PointerEventArgs { ClientX = 200, Buttons = 1 });
+		handled.SetResult();
+		await down.WaitAsync(_wait, Xunit.TestContext.Current.CancellationToken);
+
+		PanHandleX(timeline).Should().BeApproximately(before - 50, 0.001);
+	}
+
+	/// <summary>
+	/// Verifies that a pan the browser cancels is over and fetches the range it reached.
+	/// </summary>
+	[Fact]
+	public async Task PanDrag_Cancelled_IsOver()
+	{
+		var timeline = RenderTimeline();
+
+		await timeline.Find("svg.tl-pan").PointerDownAsync(new PointerEventArgs { ClientX = 50 });
+		await timeline.Find("svg.tl-pan").PointerMoveAsync(new PointerEventArgs { ClientX = 110, Buttons = 1 });
+		await timeline.Find("svg.tl-pan").PointerCancelAsync(new PointerEventArgs { ClientX = 110 });
+		await timeline.Find("svg.tl-pan").PointerMoveAsync(new PointerEventArgs { ClientX = 200 });
+
+		PanHandleX(timeline).Should().Be(60);
+		_queries.Should().ContainSingle().Which.Start.Should().Be(Day(10));
+	}
+
+	private static double PanHandleX(IRenderedComponent<PDTimeline> timeline)
+		=> double.Parse(timeline.FindAll("svg.tl-pan rect")[1].GetAttribute("x")!, System.Globalization.CultureInfo.InvariantCulture);
+
+	/// <summary>
 	/// Verifies that when all data is fetched up front, panning does not fetch again.
 	/// </summary>
 	[Fact]

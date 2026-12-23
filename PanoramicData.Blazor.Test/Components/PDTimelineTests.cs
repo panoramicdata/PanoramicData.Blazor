@@ -35,6 +35,7 @@ public partial class PDTimelineTests : BunitContext
 	private readonly List<string> _scaleChanges = [];
 	private readonly List<DataPoint> _data = [];
 	private int _selectionChangeEnds;
+	private Task _selectionChangeEndHandled = Task.CompletedTask;
 	private int _refreshes;
 	private bool _initialized;
 
@@ -79,7 +80,11 @@ public partial class PDTimelineTests : BunitContext
 				.Add(p => p.Initialized, () => _initialized = true)
 				.Add(p => p.Refreshed, () => _refreshes++)
 				.Add(p => p.SelectionChanged, (TimeRange? r) => _selections.Add(r))
-				.Add(p => p.SelectionChangeEnd, () => _selectionChangeEnds++)
+				.Add(p => p.SelectionChangeEnd, () =>
+				{
+					_selectionChangeEnds++;
+					return _selectionChangeEndHandled;
+				})
 				.Add(p => p.ScaleChanged, (TimelineScale s) => _scaleChanges.Add(s.Name));
 			configure?.Invoke(parameters);
 		});

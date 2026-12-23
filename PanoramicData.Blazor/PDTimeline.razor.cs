@@ -25,6 +25,7 @@ public partial class PDTimeline : IAsyncDisposable, IEnablable
 	private bool _isChartDragging;
 	private bool _isPotentialDrag; // Track if pointer is down but not yet dragging
 	private bool _isDraggingSelection; // Track if dragging entire selection with modifier key
+	private Task _chartPress = Task.CompletedTask; // The last press on the chart, until it has been recorded
 	private int _dragSelectionStartOffset; // Original start index when drag began
 	private int _dragSelectionEndOffset; // Original end index when drag began
 	private double _chartDragStartX;
@@ -218,21 +219,6 @@ public partial class PDTimeline : IAsyncDisposable, IEnablable
 	/// Gets or sets the plot area element, set by the markup's <c>@ref</c>.
 	/// </summary>
 	internal ElementReference SvgPlotElement { get; set; }
-
-	/// <summary>
-	/// Gets or sets the pan track element, set by the markup's <c>@ref</c>.
-	/// </summary>
-	internal ElementReference SvgPanElement { get; set; }
-
-	/// <summary>
-	/// Gets or sets the selection start handle element, set by the markup's <c>@ref</c>.
-	/// </summary>
-	internal ElementReference SvgSelectionHandleStart { get; set; }
-
-	/// <summary>
-	/// Gets or sets the selection end handle element, set by the markup's <c>@ref</c>.
-	/// </summary>
-	internal ElementReference SvgSelectionHandleEnd { get; set; }
 
 	/// <summary>
 	/// Gets the rounded maximum date for the current scale.

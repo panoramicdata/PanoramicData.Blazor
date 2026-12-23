@@ -15,6 +15,7 @@
 			@onpointerdown="OnChartPointerDown"
 			@onpointermove="OnChartPointerMove"
 			@onpointerup="OnChartPointerUp"
+			@onpointercancel="OnChartPointerCancel"
 			preserveAspectRatio="none">
 		@{
 			var maxYValue = points.Length > 0 ? GetMaxValue(points) : 0;
@@ -132,8 +133,7 @@
 			{
 				if (Options.Selection.CanChangeStart)
 				{
-					<rect @ref="SvgSelectionHandleStart"
-						@onpointerdown="OnSelectionStartPointerDown"
+					<rect @onpointerdown="OnSelectionStartPointerDown"
 						@onpointermove="OnSelectionStartPointerMove"
 						@onpointerup="OnSelectionStartPointerUp"
 						class="tl-selection-handle"
@@ -145,8 +145,7 @@
 				}
 				if(Options.Selection.CanChangeEnd)
 				{
-					<rect @ref="SvgSelectionHandleEnd"
-						@onpointerdown="OnSelectionEndPointerDown"
+					<rect @onpointerdown="OnSelectionEndPointerDown"
 						@onpointermove="OnSelectionEndPointerMove"
 						@onpointerup="OnSelectionEndPointerUp"
 						class="tl-selection-handle"
@@ -268,10 +267,10 @@
 	</svg>
 
 	@* PAN *@
-	<svg @ref="SvgPanElement"
-		@onpointerdown="OnPanPointerDown"
+	<svg @onpointerdown="OnPanPointerDown"
 		@onpointermove="OnPanPointerMove"
 		@onpointerup="OnPanPointerUp"
+		@onpointercancel="OnPanPointerCancel"
 		class="tl-pan"
 		preserveAspectRatio="none">
 		@if(IsEnabled && MinDateTime != DateTime.MinValue)

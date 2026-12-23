@@ -10,7 +10,7 @@ test.describe("Data Visualization Components", () => {
 
 		// 3. Verify the timeline component renders with time-based data
 		await expect(
-			page.locator("svg, .timeline-container, .pd-timeline"),
+			page.locator("svg, .timeline-container, .pd-timeline").first(),
 		).toBeVisible();
 
 		// 4. Test timeline zoom functionality (zoom in/out)

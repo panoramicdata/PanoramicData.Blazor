@@ -3,6 +3,9 @@ namespace PanoramicData.Blazor;
 /// <summary>
 /// Pointer and wheel handling for the chart, the selection handles and the pan track.
 /// </summary>
+/// <remarks>
+/// The timeline's script captures the pointer when it is pressed, so its moves and release always arrive here.
+/// </remarks>
 public partial class PDTimeline
 {
 	private int GetColumnIndexAtPoint(double clientX)
@@ -30,21 +33,6 @@ public partial class PDTimeline
 		}
 	}
 
-	private async Task SetPointerCaptureAsync(long pointerId, ElementReference element)
-	{
-		if (_commonModule != null)
-		{
-			try
-			{
-				await _commonModule.InvokeVoidAsync("setPointerCapture", pointerId, element).ConfigureAwait(true);
-			}
-			catch (JSDisconnectedException)
-			{
-				// The circuit is gone, so there is nothing left to do.
-			}
-		}
-	}
-
 	private bool CanStartChartSelection
 		=> IsEnabled && Options.Selection.Enabled && !_isChartDragging
 			&& !_isSelectionStartDragging && !_isSelectionEndDragging
@@ -64,6 +52,15 @@ public partial class PDTimeline
 			return;
 		}
 
+		_chartPress = BeginChartPressAsync(args);
+		await _chartPress.ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Records a press on the chart, once the canvas position is known. A press on a disabled column is ignored.
+	/// </summary>
+	private async Task BeginChartPressAsync(PointerEventArgs args)
+	{
 		await SuspendFollowNowAsync().ConfigureAwait(true);
 		await RefreshCanvasXAsync().ConfigureAwait(true);
 
@@ -92,9 +89,14 @@ public partial class PDTimeline
 			// Reset end index to prevent visual artifact of extended selection
 			_selectionEndIndex = -1;
 		}
-
-		await SetPointerCaptureAsync(args.PointerId, SvgPlotElement).ConfigureAwait(true);
 	}
+
+	/// <summary>
+	/// Waits until the last press on the chart has been recorded, since the events that follow it can arrive first.
+	/// A press that failed has already reported it.
+	/// </summary>
+	private async Task WaitForChartPressAsync()
+		=> await _chartPress.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
 
 	private void OnChartPointerMove(PointerEventArgs args)
 	{
@@ -182,13 +184,26 @@ public partial class PDTimeline
 
 	private async Task OnChartPointerUp(PointerEventArgs args)
 	{
+		await WaitForChartPressAsync().ConfigureAwait(true);
 		if (!_isPotentialDrag && !_isChartDragging && !_isDraggingSelection)
 		{
 			return;
 		}
 
+		// Moves are ignored until the press is recorded, so a quick drag may still have to be applied
+		if (Math.Abs(args.ClientX - _chartDragStartX) >= _dragThreshold)
+		{
+			OnChartPointerMove(args);
+		}
+
+		// Reset drag state but keep selection indices, before awaiting consumers so that later moves are not a drag
+		var isClick = _isPotentialDrag && !_isChartDragging;
+		_isChartDragging = false;
+		_isPotentialDrag = false;
+		_isDraggingSelection = false;
+
 		// If we never started dragging (distance < threshold), treat as single click
-		if (_isPotentialDrag && !_isChartDragging)
+		if (isClick)
 		{
 			var index = GetColumnIndexAtPoint(args.ClientX);
 			await SetSelectionFromDrag(index, index).ConfigureAwait(true);
@@ -196,11 +211,31 @@ public partial class PDTimeline
 
 		// Notify selection change complete for both single clicks and drags
 		await EndSelectionChangeAsync().ConfigureAwait(true);
+	}
 
-		// Reset drag state but keep selection indices
-		_isChartDragging = false;
-		_isPotentialDrag = false;
-		_isDraggingSelection = false;
+	/// <summary>
+	/// Ends a press on the chart or a handle that the browser has taken over, such as a touch that becomes a
+	/// scroll, keeping what has been selected so far.
+	/// </summary>
+	private async Task OnChartPointerCancel()
+	{
+		await WaitForChartPressAsync().ConfigureAwait(true);
+		var isDragging = _isChartDragging || _isDraggingSelection || _isSelectionStartDragging || _isSelectionEndDragging;
+		if (!isDragging && !_isPotentialDrag)
+		{
+			return;
+		}
+
+		_isPotentialDrag = _isChartDragging = _isDraggingSelection = false;
+		_isSelectionStartDragging = _isSelectionEndDragging = false;
+
+		// Pressing the chart cleared the highlight, so put it back
+		_selectionStartIndex = _selectionEndIndex = -1;
+		SnapSelectionToScale();
+		if (isDragging)
+		{
+			await EndSelectionChangeAsync().ConfigureAwait(true);
+		}
 	}
 
 	private async Task EndSelectionChangeAsync()
@@ -239,9 +274,9 @@ public partial class PDTimeline
 	{
 		if (IsEnabled && !_isPanDragging)
 		{
-			await SuspendFollowNowAsync().ConfigureAwait(true);
+			// Set before awaiting anything, because the first move can arrive meanwhile
 			_panDragOrigin = args.ClientX;
-			await SetPointerCaptureAsync(args.PointerId, SvgPanElement).ConfigureAwait(true);
+			await SuspendFollowNowAsync().ConfigureAwait(true);
 		}
 	}
 
@@ -270,12 +305,24 @@ public partial class PDTimeline
 		}
 		else if (IsEnabled)
 		{
+			await RefreshCanvasXAsync().ConfigureAwait(true);
 			refresh = PageViewport(args.ClientX - _canvasX);
 		}
 
 		if (refresh && !Options.General.FetchAll)
 		{
 			await RefreshAsync().ConfigureAwait(true);
+		}
+	}
+
+	/// <summary>
+	/// Ends a pan that the browser has taken over, where it has got to.
+	/// </summary>
+	private async Task OnPanPointerCancel(PointerEventArgs args)
+	{
+		if (_isPanDragging)
+		{
+			await OnPanPointerUp(args).ConfigureAwait(true);
 		}
 	}
 
@@ -300,21 +347,24 @@ public partial class PDTimeline
 		return false;
 	}
 
-	private async Task BeginHandleDragAsync(long pointerId, ElementReference handle)
+	/// <summary>
+	/// Starts dragging a selection handle. The caller sets its drag flag first, because moves and the release can
+	/// arrive while this is waiting.
+	/// </summary>
+	private async Task BeginHandleDragAsync()
 	{
-		await RefreshCanvasXAsync().ConfigureAwait(true);
 		_lastSelectionStartIndex = _selectionStartIndex;
 		_lastSelectionEndIndex = _selectionEndIndex;
-		await SetPointerCaptureAsync(pointerId, handle).ConfigureAwait(true);
+		await SuspendFollowNowAsync().ConfigureAwait(true);
+		await RefreshCanvasXAsync().ConfigureAwait(true);
 	}
 
-	private async Task OnSelectionEndPointerDown(PointerEventArgs args)
+	private async Task OnSelectionEndPointerDown()
 	{
 		if (IsEnabled && Options.Selection.CanChangeEnd && !_isSelectionStartDragging)
 		{
-			await SuspendFollowNowAsync().ConfigureAwait(true);
 			_isSelectionEndDragging = true;
-			await BeginHandleDragAsync(args.PointerId, SvgSelectionHandleEnd).ConfigureAwait(true);
+			await BeginHandleDragAsync().ConfigureAwait(true);
 		}
 	}
 
@@ -342,13 +392,12 @@ public partial class PDTimeline
 		}
 	}
 
-	private async Task OnSelectionStartPointerDown(PointerEventArgs args)
+	private async Task OnSelectionStartPointerDown()
 	{
 		if (IsEnabled && Options.Selection.CanChangeStart && !_isSelectionEndDragging)
 		{
-			await SuspendFollowNowAsync().ConfigureAwait(true);
 			_isSelectionStartDragging = true;
-			await BeginHandleDragAsync(args.PointerId, SvgSelectionHandleStart).ConfigureAwait(true);
+			await BeginHandleDragAsync().ConfigureAwait(true);
 		}
 	}
 

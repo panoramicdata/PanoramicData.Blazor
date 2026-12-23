@@ -26,6 +26,7 @@ class Timeline {
 	boundKeyUp = this.onKeyUp.bind(this);
 	boundMouseMove = this.onMouseMove.bind(this);
 	boundMouseLeave = this.onMouseLeave.bind(this);
+	boundPointerDown = this.onPointerDown.bind(this);
 
 	constructor(id, options, ref) {
 		var el = document.getElementById(id);
@@ -37,6 +38,7 @@ class Timeline {
 			this.debouncedResizeHandler = this.debounce(() => this.onResize(), 500);
 			this.log("init timeline: ", arguments);
 			el.addEventListener("wheel", this.onWheel, { passive: false });
+			el.addEventListener("pointerdown", this.boundPointerDown);
 			window.addEventListener("resize", this.debouncedResizeHandler, {
 				passive: false,
 			});
@@ -70,6 +72,23 @@ class Timeline {
 		if (ev.key === "Shift" && this.shiftKeyDown) {
 			this.shiftKeyDown = false;
 			this.updateCursor(this.lastMouseX);
+		}
+	}
+
+	// Captured here rather than by the component, which on a slow connection hears of the press too late to
+	// catch a release outside the timeline
+	onPointerDown(ev) {
+		const pressed = ev.target.closest(
+			".tl-ind-l, .tl-ind-r, .tl-selection-handle, .tl-plot-area, .tl-pan",
+		);
+		if (!pressed || pressed.matches(".tl-ind-l, .tl-ind-r")) {
+			return;
+		}
+
+		try {
+			pressed.setPointerCapture(ev.pointerId);
+		} catch {
+			// A scripted press has no pointer to capture
 		}
 	}
 
@@ -143,6 +162,7 @@ class Timeline {
 	term() {
 		if (this.el) {
 			this.el.removeEventListener("wheel", this.onWheel);
+			this.el.removeEventListener("pointerdown", this.boundPointerDown);
 			window.removeEventListener("resize", this.debouncedResizeHandler);
 			window.removeEventListener("keydown", this.boundKeyDown);
 			window.removeEventListener("keyup", this.boundKeyUp);
