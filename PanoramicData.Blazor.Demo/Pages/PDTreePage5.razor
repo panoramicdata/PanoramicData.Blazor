@@ -2,7 +2,7 @@
 @using PanoramicData.Blazor.Demo.Data
 
 <h1>PDTree 5</h1>
-<p class="text-muted">Paging and filtering a node's children. A node with more children than <code>ChildPageSize</code> shows a page of them, with a filter box as its first child row and a pager after the last. <code>ChildPageType="PageType.Unpaged"</code> shows every child, as earlier versions did.</p>
+<p class="text-muted">Paging and filtering a node's children. A node with more children than <code>ChildPageSize</code> shows a page of them, with a pager after the last; <code>ChildPageType="PageType.Unpaged"</code> shows every child, as earlier versions did. Separately, an expanded node with at least <code>ChildFilterThreshold</code> children shows a filter funnel in its own row when you hover over it or select it.</p>
 
 <DemoSourceView SourceFiles="Pages/PDTreePage5.razor, Pages/PDTreePage5.razor.cs">
 
@@ -26,12 +26,21 @@
 			<input type="checkbox" class="form-check-input" @bind="AllowFilter" />
 			AllowChildFilter
 		</label>
+		<label class="d-flex gap-2 align-items-center">
+			ChildFilterThreshold
+			<select class="form-select form-select-sm w-auto" @bind="FilterThreshold">
+				<option value="3">3</option>
+				<option value="20">20</option>
+				<option value="50">50</option>
+			</select>
+		</label>
 	</div>
 
 	<div class="border rounded p-2">
 		<PDTree @ref="Tree"
 				AllowSelection="true"
 				AllowChildFilter="AllowFilter"
+				ChildFilterThreshold="FilterThreshold"
 				ChildPageSize="PageSize"
 				ChildPageType="PageType"
 				DataProvider="_treeDataProvider"
