@@ -290,6 +290,19 @@ public partial class PDTreeTests
 		tree.WaitForAssertion(() => DrawnChildren(tree).Should().Equal("Child 249"));
 	}
 
+	/// <summary>With OptimizeRendering on, changing ChildPageType redraws an expanded node's children.</summary>
+	[Fact]
+	public async Task OptimizeRendering_On_ChangingChildPageTypeRedrawsTheChildren()
+	{
+		var tree = await RenderBigTreeAsync(250, p => p.Add(x => x.OptimizeRendering, true));
+		tree.Render();
+		tree.Render();
+
+		tree.Render(p => p.Add(x => x.ChildPageType, PageType.Unpaged));
+
+		tree.WaitForAssertion(() => DrawnChildren(tree).Should().HaveCount(250));
+	}
+
 	/// <summary>Top-level nodes are paged too, also with the root hidden.</summary>
 	[Fact]
 	public void TopLevelNodes_WithTheRootHidden_ArePaged()

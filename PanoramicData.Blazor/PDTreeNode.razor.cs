@@ -30,7 +30,7 @@ public partial class PDTreeNode<TItem> where TItem : class
 		bool AllowDropInBetween,
 		int DragOverCount,
 		(DropPosition? Line, bool Into, bool Valid) DropIndicator,
-		(int PageIndex, string Filter, PageType Type, int Size, bool AllowFilter) Paging);
+		(PageType Type, int Size, bool AllowFilter) Paging);
 
 	private RenderSnapshot _lastRenderSnapshot;
 
@@ -57,7 +57,7 @@ public partial class PDTreeNode<TItem> where TItem : class
 			node, node.Data, node.Text, node.IconCssClass, node.IsExpanded, node.IsSelected,
 			node.IsEditing, node.Nodes, node.RenderVersion, ShowLines, AllowDrag, AllowDrop,
 			AllowDropInBetween, _dragOverCount, DropIndicatorSnapshot,
-			(node.ChildPageIndex, node.ChildFilter, Tree.ChildPageType, Tree.ChildPageSize, Tree.AllowChildFilter));
+			(Tree.ChildPageType, Tree.ChildPageSize, Tree.AllowChildFilter));
 
 		var changed = snapshot != _lastRenderSnapshot;
 		_lastRenderSnapshot = snapshot;
