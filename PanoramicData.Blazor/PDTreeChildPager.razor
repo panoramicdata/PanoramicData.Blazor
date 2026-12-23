@@ -1,0 +1,47 @@
+@typeparam TItem
+
+@if (MatchCount == 0)
+{
+	<div class="pdtree-child-pager @(IsTopLevel ? "top-level" : null)">
+		<i class="far fa-plus-square fa-hidden"></i>
+		<span class="pdtree-child-pager-empty">No items match the filter</span>
+	</div>
+}
+else if (PageCount > 1)
+{
+	<nav class="pdtree-child-pager @(IsTopLevel ? "top-level" : null)"
+		 aria-label="@($"Pages of the items under {ParentNode.Text}")"
+		 @onkeydown:stopPropagation
+		 @onmousedown:stopPropagation
+		 @oncontextmenu:stopPropagation>
+		<i class="far fa-plus-square fa-hidden"></i>
+		<div class="direction-buttons">
+			<PDButton Click="MoveFirstAsync"
+					  CssClass="btn-secondary"
+					  IconCssClass="fa-fw fas fa-fast-backward"
+					  IsEnabled="@(PageIndex > 0)"
+					  Size="ButtonSizes.Small"
+					  ToolTip="First page" />
+			<PDButton Click="MovePreviousAsync"
+					  CssClass="btn-secondary"
+					  IconCssClass="fa-fw fas fa-backward"
+					  IsEnabled="@(PageIndex > 0)"
+					  Size="ButtonSizes.Small"
+					  ToolTip="Previous page" />
+			<span class="pdtree-child-pager-page">Page @PageNumberText of @PageCountText</span>
+			<PDButton Click="MoveNextAsync"
+					  CssClass="btn-secondary"
+					  IconCssClass="fa-fw fas fa-forward"
+					  IsEnabled="@(PageIndex < PageCount - 1)"
+					  Size="ButtonSizes.Small"
+					  ToolTip="Next page" />
+			<PDButton Click="MoveLastAsync"
+					  CssClass="btn-secondary"
+					  IconCssClass="fa-fw fas fa-fast-forward"
+					  IsEnabled="@(PageIndex < PageCount - 1)"
+					  Size="ButtonSizes.Small"
+					  ToolTip="Last page" />
+		</div>
+		<span class="pdtree-child-pager-range">@RangeText</span>
+	</nav>
+}

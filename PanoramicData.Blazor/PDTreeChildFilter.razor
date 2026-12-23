@@ -1,0 +1,15 @@
+@typeparam TItem
+
+<div class="pdtree-child-filter @(IsTopLevel ? "top-level" : null)"
+	 @onkeydown:stopPropagation
+	 @onmousedown:stopPropagation
+	 @oncontextmenu:stopPropagation>
+	<i class="far fa-plus-square fa-hidden"></i>
+	<input type="search"
+		   class="form-control form-control-sm"
+		   aria-label="@($"Filter the items under {ParentNode.Text}")"
+		   placeholder="Filter by name"
+		   value="@ParentNode.ChildFilter"
+		   @oninput="OnInputAsync" />
+	<span class="pdtree-child-filter-count">@CountText</span>
+</div>
