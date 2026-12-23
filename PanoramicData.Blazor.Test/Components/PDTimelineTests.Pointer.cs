@@ -20,6 +20,23 @@ public partial class PDTimelineTests
 		=> timeline.FindAll("rect.tl-selection-handle")[index];
 
 	/// <summary>
+	/// Verifies that the browser is asked to capture the pointer when the chart, either handle or the pan track is
+	/// pressed, so a drag continues outside the timeline.
+	/// </summary>
+	[Fact]
+	public void PressingTheTimeline_CapturesThePointer()
+	{
+		var timeline = RenderTimeline();
+		ClickColumn(timeline, 3);
+
+		var capture = _common.VerifyInvoke("capturePointerOnPress");
+
+		capture.Arguments[0].Should().Be(timeline.Instance.TimelineElement);
+		timeline.FindAll((string)capture.Arguments[1]!).Select(e => e.ClassName).Should()
+			.Equal("tl-plot-area", "tl-selection-handle", "tl-selection-handle", "tl-pan");
+	}
+
+	/// <summary>
 	/// Verifies that a click released before the canvas position is known still selects its column and ends the
 	/// change, and that moving the pointer afterwards selects nothing more.
 	/// </summary>
@@ -101,7 +118,7 @@ public partial class PDTimelineTests
 	public async Task Move_WhileSelectionChangeEndIsHandled_SelectsNothing()
 	{
 		var handled = new TaskCompletionSource();
-		_selectionChangeEndHandled = handled.Task;
+		SelectionChangeEndHandled = handled.Task;
 		var timeline = RenderTimeline();
 
 		await Plot(timeline).PointerDownAsync(At(3));

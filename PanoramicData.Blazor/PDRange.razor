@@ -1,6 +1,7 @@
 ﻿@inherits PDComponentBase
 
-<div class="pd-range @(IsEnabled ? "" : "disabled")">
+<div @ref="RangeElement"
+	 class="pd-range @(IsEnabled ? "" : "disabled")">
 
 	@if (IsValid)
 	{
@@ -51,10 +52,10 @@
 			}
 
 			@* range start handle *@
-			<rect @ref="SvgRangeHandleStart"
-				  @onpointerdown="OnStartHandlePointerDown"
+			<rect @onpointerdown="OnStartHandlePointerDown"
 				  @onpointermove="OnStartHandlePointerMove"
 				  @onpointerup="OnHandlePointerUp"
+				  @onpointercancel="OnHandlePointerUp"
 				  class="handle start"
 				  height="@CalcHandleHeight"
 				  width="@_handleWidth"
@@ -63,10 +64,10 @@
 				  y="@CalcHandleY" />
 
 			@* range end handle *@
-			<rect @ref="SvgRangeHandleEnd"
-				  @onpointerdown="OnEndHandlePointerDown"
+			<rect @onpointerdown="OnEndHandlePointerDown"
 				  @onpointermove="OnEndHandlePointerMove"
 				  @onpointerup="OnHandlePointerUp"
+				  @onpointercancel="OnHandlePointerUp"
 				  class="handle end"
 				  height="@CalcHandleHeight"
 				  width="@_handleWidth"

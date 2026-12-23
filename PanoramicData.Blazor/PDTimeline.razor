@@ -1,6 +1,7 @@
 ﻿@using PanoramicData.Blazor.Extensions
 
-<div id="@Id"
+<div @ref="TimelineElement"
+	 id="@Id"
 	 class="pd-timeline @(IsEnabled ? "" : "disabled")"
 	 @onmousewheel="OnMouseWheel"
 	 @onwheel="OnMouseWheel">

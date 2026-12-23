@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 
-// On a slow connection a pointer can lift, or leave the timeline, before the server has handled its press.
+// On a slow connection a pointer can lift, or leave the component, before the server has handled its press.
 // bUnit has no pointer capture, so this runs in a browser, with messages to the server held back.
 
 const latency = 300;
@@ -109,16 +109,57 @@ test.describe("PDTimeline pointer handling on a slow connection", () => {
 		await expectHighlight(timeline.plot, 23, 3);
 	});
 
-	test("tapping a PDRange handle that lifts before it is handled raises no error", async ({
-		page,
-	}) => {
+});
+
+test.describe("PDRange pointer handling on a slow connection", () => {
+	test.use({ hasTouch: true });
+	test.beforeEach(async ({ page }) => {
+		await page.addInitScript(delayMessagesToServer);
 		await page.goto("/pdrange");
 		await page.waitForLoadState("networkidle");
+		await expect(page.getByText("Range: 25 - 75")).toBeVisible();
 		await slowDown(page);
+	});
 
+	test("tapping a handle that lifts before it is handled raises no error", async ({
+		page,
+	}) => {
 		await page.locator("rect.handle.start").first().tap();
 		await settle(page);
 
 		await expect(errorBar(page)).toBeHidden();
 	});
+
+	// the track is 388 pixels wide for 0 to 100 in steps of 5, so 78 pixels is 20
+	for (const { handle, distance, expected } of [
+		{ handle: "start", distance: 78, expected: "Range: 45 - 75" },
+		{ handle: "end", distance: -78, expected: "Range: 25 - 55" },
+	]) {
+		test(`a ${handle} handle released away from it before it is handled is let go where it was released`, async ({
+			page,
+		}) => {
+			const box = await page
+				.locator(`rect.handle.${handle}`)
+				.first()
+				.boundingBox();
+			if (!box) {
+				throw new Error(`The ${handle} handle is not drawn`);
+			}
+
+			const x = box.x + box.width / 2;
+			const y = box.y + box.height / 2;
+			await page.mouse.move(x, y);
+			await page.mouse.down();
+			await page.mouse.move(x + distance, y + 80, { steps: 4 });
+			await page.mouse.up();
+			await settle(page);
+			await expect(page.getByText(expected)).toBeVisible();
+
+			// back over the handle and along the track, with no button held
+			await page.mouse.move(x + distance, y, { steps: 2 });
+			await page.mouse.move(x, y, { steps: 8 });
+			await settle(page);
+			await expect(page.getByText(expected)).toBeVisible();
+		});
+	}
 });

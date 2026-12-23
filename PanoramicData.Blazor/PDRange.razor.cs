@@ -16,14 +16,9 @@ public partial class PDRange : IAsyncDisposable
 	private IJSObjectReference? _commonModule;
 
 	/// <summary>
-	/// Gets or sets the start handle element, set by the component markup.
+	/// Gets or sets the component's outer element, set by the component markup.
 	/// </summary>
-	internal ElementReference SvgRangeHandleStart { get; set; }
-
-	/// <summary>
-	/// Gets or sets the end handle element, set by the component markup.
-	/// </summary>
-	internal ElementReference SvgRangeHandleEnd { get; set; }
+	internal ElementReference RangeElement { get; set; }
 
 	#region Injected
 
@@ -181,7 +176,8 @@ public partial class PDRange : IAsyncDisposable
 		{
 			try
 			{
-				_commonModule = await JSRuntime.InvokeAsync<IJSObjectReference>("import", JSInteropVersionHelper.CommonJsUrl);
+				_commonModule = await JSRuntime.InvokeAsync<IJSObjectReference>("import", JSInteropVersionHelper.CommonJsUrl).ConfigureAwait(true);
+				await _commonModule.InvokeVoidAsync("capturePointerOnPress", RangeElement, ".handle").ConfigureAwait(true);
 			}
 			catch
 			{
@@ -189,24 +185,13 @@ public partial class PDRange : IAsyncDisposable
 			}
 		}
 	}
-	private async Task OnEndHandlePointerDown(PointerEventArgs args)
+	private void OnEndHandlePointerDown(PointerEventArgs args)
 	{
 		if (IsEnabled && !_isDragging)
 		{
 			_isDragging = true;
 			_dragPixelOrigin = _dragX = args.OffsetX;
 			_dragRangeOrigin = Range.End;
-			if (_commonModule != null)
-			{
-				try
-				{
-					await _commonModule.InvokeVoidAsync("setPointerCapture", args.PointerId, SvgRangeHandleEnd).ConfigureAwait(true);
-				}
-				catch (JSDisconnectedException)
-				{
-					// The circuit is gone, so there is nothing left to do.
-				}
-			}
 		}
 	}
 
@@ -251,24 +236,13 @@ public partial class PDRange : IAsyncDisposable
 	}
 
 
-	private async Task OnStartHandlePointerDown(PointerEventArgs args)
+	private void OnStartHandlePointerDown(PointerEventArgs args)
 	{
 		if (IsEnabled && !_isDragging)
 		{
 			_isDragging = true;
 			_dragPixelOrigin = _dragX = args.OffsetX;
 			_dragRangeOrigin = Range.Start;
-			if (_commonModule != null)
-			{
-				try
-				{
-					await _commonModule.InvokeVoidAsync("setPointerCapture", args.PointerId, SvgRangeHandleStart).ConfigureAwait(true);
-				}
-				catch (JSDisconnectedException)
-				{
-					// The circuit is gone, so there is nothing left to do.
-				}
-			}
 		}
 	}
 

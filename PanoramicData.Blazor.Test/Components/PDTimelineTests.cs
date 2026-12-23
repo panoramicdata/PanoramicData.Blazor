@@ -35,7 +35,6 @@ public partial class PDTimelineTests : BunitContext
 	private readonly List<string> _scaleChanges = [];
 	private readonly List<DataPoint> _data = [];
 	private int _selectionChangeEnds;
-	private Task _selectionChangeEndHandled = Task.CompletedTask;
 	private int _refreshes;
 	private bool _initialized;
 
@@ -49,6 +48,9 @@ public partial class PDTimelineTests : BunitContext
 		_common.Setup<double>("getHeight", _ => true).SetResult(100);
 		_common.Setup<double>("getX", _ => true).SetResult(10);
 	}
+
+	/// <summary>Gets or sets the consumer's handling of the end of a selection change.</summary>
+	private Task SelectionChangeEndHandled { get; set; } = Task.CompletedTask;
 
 	private void SetCanvas(double width) => _common.Setup<double>("getWidth", _ => true).SetResult(width);
 
@@ -83,7 +85,7 @@ public partial class PDTimelineTests : BunitContext
 				.Add(p => p.SelectionChangeEnd, () =>
 				{
 					_selectionChangeEnds++;
-					return _selectionChangeEndHandled;
+					return SelectionChangeEndHandled;
 				})
 				.Add(p => p.ScaleChanged, (TimelineScale s) => _scaleChanges.Add(s.Name));
 			configure?.Invoke(parameters);

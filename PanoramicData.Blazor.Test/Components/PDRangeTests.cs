@@ -262,6 +262,28 @@ public class PDRangeTests : BunitContext
 	}
 
 	/// <summary>
+	/// Verifies that a drag the browser cancels, such as a touch that becomes a scroll, lets go of the handle where
+	/// it is, so moving the pointer over it afterwards changes nothing.
+	/// </summary>
+	/// <param name="handle">The handle to drag.</param>
+	/// <param name="start">The start of the range once the drag is cancelled.</param>
+	/// <param name="end">The end of the range once the drag is cancelled.</param>
+	[Theory]
+	[InlineData("start", 30, 80)]
+	[InlineData("end", 20, 90)]
+	public async Task CancelledDrag_LetsGoOfTheHandle(string handle, double start, double end)
+	{
+		var range = RenderRange(new NumericRange(20, 80));
+
+		await range.Find($"rect.handle.{handle}").PointerDownAsync(new PointerEventArgs { OffsetX = 50, PointerId = 1 });
+		await range.Find($"rect.handle.{handle}").PointerMoveAsync(new PointerEventArgs { OffsetX = 60 });
+		await range.Find($"rect.handle.{handle}").PointerCancelAsync(new PointerEventArgs());
+		await range.Find($"rect.handle.{handle}").PointerMoveAsync(new PointerEventArgs { OffsetX = 55 });
+
+		_changes.Should().Equal((start, end));
+	}
+
+	/// <summary>
 	/// Verifies that a disabled slider cannot be dragged.
 	/// </summary>
 	[Fact]
@@ -276,18 +298,19 @@ public class PDRangeTests : BunitContext
 	}
 
 	/// <summary>
-	/// Verifies that pressing a handle captures the pointer, so a drag continues outside the handle.
+	/// Verifies that the browser is asked to capture the pointer when either handle is pressed, so a drag continues
+	/// outside the handle.
 	/// </summary>
 	[Fact]
-	public async Task PressingAHandle_CapturesThePointer()
+	public void PressingAHandle_CapturesThePointer()
 	{
 		var module = JSInterop.SetupModule(JSInteropVersionHelper.CommonJsUrl);
-		module.SetupVoid("setPointerCapture", _ => true).SetVoidResult();
+		module.SetupVoid("capturePointerOnPress", _ => true).SetVoidResult();
 		var range = RenderRange(new NumericRange(20, 80));
 
-		await DragAsync(range, "start", 50, 60);
-		await DragAsync(range, "end", 50, 60);
+		var capture = module.VerifyInvoke("capturePointerOnPress");
 
-		module.Invocations["setPointerCapture"].Select(i => i.Arguments[0]).Should().Equal(1L, 1L);
+		capture.Arguments[0].Should().Be(range.Instance.RangeElement);
+		range.FindAll((string)capture.Arguments[1]!).Select(e => e.ClassName).Should().Equal("handle start", "handle end");
 	}
 }

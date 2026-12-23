@@ -4,7 +4,7 @@ namespace PanoramicData.Blazor;
 /// Pointer and wheel handling for the chart, the selection handles and the pan track.
 /// </summary>
 /// <remarks>
-/// The timeline's script captures the pointer when it is pressed, so its moves and release always arrive here.
+/// The browser captures the pointer when it is pressed, so its moves and release always arrive here.
 /// </remarks>
 public partial class PDTimeline
 {
@@ -52,8 +52,8 @@ public partial class PDTimeline
 			return;
 		}
 
-		_chartPress = BeginChartPressAsync(args);
-		await _chartPress.ConfigureAwait(true);
+		ChartPress = BeginChartPressAsync(args);
+		await ChartPress.ConfigureAwait(true);
 	}
 
 	/// <summary>
@@ -96,7 +96,7 @@ public partial class PDTimeline
 	/// A press that failed has already reported it.
 	/// </summary>
 	private async Task WaitForChartPressAsync()
-		=> await _chartPress.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+		=> await ChartPress.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
 
 	private void OnChartPointerMove(PointerEventArgs args)
 	{

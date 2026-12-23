@@ -25,7 +25,6 @@ public partial class PDTimeline : IAsyncDisposable, IEnablable
 	private bool _isChartDragging;
 	private bool _isPotentialDrag; // Track if pointer is down but not yet dragging
 	private bool _isDraggingSelection; // Track if dragging entire selection with modifier key
-	private Task _chartPress = Task.CompletedTask; // The last press on the chart, until it has been recorded
 	private int _dragSelectionStartOffset; // Original start index when drag began
 	private int _dragSelectionEndOffset; // Original end index when drag began
 	private double _chartDragStartX;
@@ -216,6 +215,11 @@ public partial class PDTimeline : IAsyncDisposable, IEnablable
 	public Func<double, double> YValueTransform { get; set; } = (v) => v;
 
 	/// <summary>
+	/// Gets or sets the timeline's outer element, set by the markup's <c>@ref</c>.
+	/// </summary>
+	internal ElementReference TimelineElement { get; set; }
+
+	/// <summary>
 	/// Gets or sets the plot area element, set by the markup's <c>@ref</c>.
 	/// </summary>
 	internal ElementReference SvgPlotElement { get; set; }
@@ -237,6 +241,11 @@ public partial class PDTimeline : IAsyncDisposable, IEnablable
 				: Scale.PeriodStart(MinDateTime);
 		}
 	}
+
+	/// <summary>
+	/// Gets or sets the last press on the chart, which completes once the press has been recorded.
+	/// </summary>
+	private Task ChartPress { get; set; } = Task.CompletedTask;
 
 	private DateTime CurrentDateTime => ReferenceEquals(Clock, TimeProvider.System)
 		? DateTime.Now
@@ -347,6 +356,7 @@ public partial class PDTimeline : IAsyncDisposable, IEnablable
 				_canvasHeight = (int)await _commonModule.InvokeAsync<double>("getHeight", SvgPlotElement).ConfigureAwait(true);
 				_canvasWidth = (int)await _commonModule.InvokeAsync<double>("getWidth", SvgPlotElement).ConfigureAwait(true);
 				_canvasX = (int)await _commonModule.InvokeAsync<double>("getX", SvgPlotElement).ConfigureAwait(true);
+				await _commonModule.InvokeVoidAsync("capturePointerOnPress", TimelineElement, ".tl-selection-handle, .tl-plot-area, .tl-pan").ConfigureAwait(true);
 			}
 			catch (JSDisconnectedException)
 			{
