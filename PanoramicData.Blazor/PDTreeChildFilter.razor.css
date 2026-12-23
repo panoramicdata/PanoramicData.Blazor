@@ -1,0 +1,53 @@
+/* sits at the end of the node's own row; the funnel stays out of sight until the row is hovered or selected */
+.pdtree-child-filter {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 4px;
+	margin-left: 6px;
+	white-space: nowrap;
+}
+
+.pdtree-child-filter.top-level {
+	display: flex;
+	margin-left: 0;
+	padding: 2px 0;
+}
+
+.pdtree-child-filter .pdtree-child-filter-toggle,
+.pdtree-child-filter .pdtree-child-filter-clear {
+	padding: 0 4px;
+	line-height: 1;
+	color: var(--bs-secondary-color, #6c757d);
+}
+
+.pdtree-child-filter .pdtree-child-filter-toggle {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.pdtree-child-filter.revealed .pdtree-child-filter-toggle,
+.pdtree-child-filter .pdtree-child-filter-toggle:focus-visible {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.pdtree-child-filter .pdtree-child-filter-icon {
+	color: var(--bs-secondary-color, #6c757d);
+}
+
+/* no taller than a node row, so opening the box does not move the rows below */
+.pdtree-child-filter input {
+	width: 14rem;
+	max-width: 100%;
+	height: 1.5em;
+	min-height: 0;
+	padding: 0 0.4rem;
+	font-size: 0.875em;
+	line-height: 1.5;
+}
+
+.pdtree-child-filter .pdtree-child-filter-count {
+	font-size: 0.875em;
+	color: var(--bs-secondary-color, #6c757d);
+}

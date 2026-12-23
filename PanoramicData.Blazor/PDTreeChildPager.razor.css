@@ -1,0 +1,29 @@
+/* lines up with the child nodes: the same indent, and a hidden expander in place of theirs */
+.pdtree-child-pager {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	padding: 2px 0 4px 1.0rem;
+	font-size: 0.875em;
+}
+
+.pdtree-child-pager.top-level {
+	padding-left: 0;
+}
+
+.pdtree-child-pager .direction-buttons {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	white-space: nowrap;
+}
+
+.pdtree-child-pager .pdtree-child-pager-page {
+	padding: 0 6px;
+}
+
+.pdtree-child-pager .pdtree-child-pager-range {
+	color: var(--bs-secondary-color, #6c757d);
+	white-space: nowrap;
+}

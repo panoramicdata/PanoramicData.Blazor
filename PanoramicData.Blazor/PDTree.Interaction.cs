@@ -171,6 +171,8 @@ public partial class PDTree<TItem>
 			parentNode.IsExpanded = true;
 		}
 
+		RevealNode(SelectedNode);
+
 		// notify of change
 		await SelectionChange.InvokeAsync(SelectedNode).ConfigureAwait(true);
 		StateHasChanged();
@@ -443,7 +445,7 @@ public partial class PDTree<TItem>
 	/// <param name="node">The currently selected node.</param>
 	private async Task SelectNextAsync(TreeNode<TItem> node)
 	{
-		var nextNode = node.GetNext();
+		var nextNode = GetNextVisibleNode(node);
 		if (nextNode != null)
 		{
 			await SelectNode(nextNode).ConfigureAwait(true);
@@ -456,7 +458,7 @@ public partial class PDTree<TItem>
 	/// <param name="node">The currently selected node.</param>
 	private async Task SelectPreviousAsync(TreeNode<TItem> node)
 	{
-		var prevNode = node.GetPrevious();
+		var prevNode = GetPreviousVisibleNode(node);
 
 		// do not select previous node if that is the hidden root node
 		// the root node is level 0 but we somehow use another root that is level 1

@@ -10,10 +10,16 @@
 		 @onkeydown="OnKeyDown">
 		@if (RootNode.Nodes != null)
 		{
-			var topLevelNodes = ShowRoot || RootNode.Nodes.Count > 1 ? RootNode.Nodes : RootNode.Nodes[0].Nodes;
-			if (topLevelNodes != null)
+			var topLevelParent = ShowRoot || RootNode.Nodes.Count > 1 ? RootNode : RootNode.Nodes[0];
+			if (topLevelParent.Nodes != null)
 			{
-				foreach (var subNode in topLevelNodes)
+				var topLevelPaged = IsChildPaged(topLevelParent);
+				if (CanFilterChildren(topLevelParent))
+				{
+					<PDTreeChildFilter TItem="TItem" ParentNode="topLevelParent" IsTopLevel="true" />
+				}
+
+				foreach (var subNode in GetVisibleChildNodes(topLevelParent))
 				{
 					@if (NodeTemplate == null)
 					{
@@ -39,6 +45,11 @@
 							<NodeTemplate>@NodeTemplate(context)</NodeTemplate>
 						</PDTreeNode>
 					}
+				}
+
+				if (topLevelPaged)
+				{
+					<PDTreeChildPager TItem="TItem" ParentNode="topLevelParent" IsTopLevel="true" />
 				}
 			}
 		}

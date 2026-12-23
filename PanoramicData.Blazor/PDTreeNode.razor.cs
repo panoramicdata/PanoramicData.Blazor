@@ -29,7 +29,8 @@ public partial class PDTreeNode<TItem> where TItem : class
 		bool AllowDrop,
 		bool AllowDropInBetween,
 		int DragOverCount,
-		(DropPosition? Line, bool Into, bool Valid) DropIndicator);
+		(DropPosition? Line, bool Into, bool Valid) DropIndicator,
+		(PageType Type, int Size, bool AllowFilter, int FilterThreshold) Paging);
 
 	private RenderSnapshot _lastRenderSnapshot;
 
@@ -55,7 +56,8 @@ public partial class PDTreeNode<TItem> where TItem : class
 		var snapshot = new RenderSnapshot(
 			node, node.Data, node.Text, node.IconCssClass, node.IsExpanded, node.IsSelected,
 			node.IsEditing, node.Nodes, node.RenderVersion, ShowLines, AllowDrag, AllowDrop,
-			AllowDropInBetween, _dragOverCount, DropIndicatorSnapshot);
+			AllowDropInBetween, _dragOverCount, DropIndicatorSnapshot,
+			(Tree.ChildPageType, Tree.ChildPageSize, Tree.AllowChildFilter, Tree.ChildFilterThreshold));
 
 		var changed = snapshot != _lastRenderSnapshot;
 		_lastRenderSnapshot = snapshot;
@@ -192,6 +194,14 @@ public partial class PDTreeNode<TItem> where TItem : class
 			}
 		}
 	}
+
+	// Without a tree (a node rendered on its own) every child is drawn, as before paging existed
+	private bool IsChildPaged => Node != null && Tree?.IsChildPaged(Node) == true;
+
+	private bool OffersChildFilter => Node is { IsExpanded: true } && Tree?.CanFilterChildren(Node) == true;
+
+	private IReadOnlyList<TreeNode<TItem>> VisibleChildNodes
+		=> Node is null ? [] : Tree?.GetVisibleChildNodes(Node) ?? (IReadOnlyList<TreeNode<TItem>>?)Node.Nodes ?? [];
 
 	// The node a right-click marked as the target of the tree's context menu
 	private string? MenuTargetCssClass => Node != null && Tree?.MenuTargetNode == Node ? "menu-target" : null;

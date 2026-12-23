@@ -80,6 +80,17 @@ public class TreeNode<T> : IComparable
 	public int RenderVersion { get; internal set; }
 
 	/// <summary>
+	/// Gets the index, from zero, of the page of child nodes shown when the tree pages them.
+	/// </summary>
+	public int ChildPageIndex { get; internal set; }
+
+	/// <summary>
+	/// Gets the text that a child node's text must contain, ignoring case, for the child to be shown when the tree
+	/// pages them, or an empty string to show every child.
+	/// </summary>
+	public string ChildFilter { get; internal set; } = string.Empty;
+
+	/// <summary>
 	/// Initializes a new instance of the TreeNode class.
 	/// </summary>
 	public TreeNode()
