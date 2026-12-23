@@ -67,6 +67,10 @@
             }
 
         </div>
+        @if (OffersChildFilter)
+        {
+            <PDTreeChildFilter TItem="TItem" ParentNode="Node!" IsRevealed="Node!.IsSelected" />
+        }
     </div>
 
     @if (!(Node?.Isleaf ?? true))
@@ -74,11 +78,6 @@
         <div class="pdtreenode_child_content @(ShowLines ? "pdtree_lines" : null)">
             @if (Node.Nodes != null && Node.IsExpanded)
             {
-                @if (ShowsChildFilter)
-                {
-                    <PDTreeChildFilter TItem="TItem" ParentNode="Node" />
-                }
-
                 foreach (var subNode in VisibleChildNodes)
                 {
                     if (NodeTemplate == null)

@@ -19,13 +19,30 @@ public partial class PDTree<TItem>
 	[Parameter] public int ChildPageSize { get; set; } = 100;
 
 	/// <summary>
-	/// Gets or sets whether a node with more than one page of children shows, as its first child row, a box that filters
-	/// them by their text, ignoring case. True by default; only applies when <see cref="ChildPageType"/> is
-	/// <see cref="PageType.Paged"/>.
+	/// Gets or sets whether an expanded node with at least <see cref="ChildFilterThreshold"/> children offers, in its own
+	/// row, a filter that shows only the children whose text contains what is typed, ignoring case. True by default, and
+	/// independent of <see cref="ChildPageType"/>.
 	/// </summary>
 	[Parameter] public bool AllowChildFilter { get; set; } = true;
 
+	/// <summary>
+	/// Gets or sets the fewest children a node must have before it offers a filter. 20 by default; a value below 1 is
+	/// read as 1.
+	/// </summary>
+	[Parameter] public int ChildFilterThreshold { get; set; } = 20;
+
 	private int PageSize => Math.Max(1, ChildPageSize);
+
+	/// <summary>
+	/// Gets whether the given node's children can be filtered: <see cref="AllowChildFilter"/> is set and the node has
+	/// at least <see cref="ChildFilterThreshold"/> children.
+	/// </summary>
+	/// <param name="node">The parent node.</param>
+	public bool CanFilterChildren(TreeNode<TItem> node)
+	{
+		ArgumentNullException.ThrowIfNull(node);
+		return AllowChildFilter && node.Nodes?.Count >= Math.Max(1, ChildFilterThreshold);
+	}
 
 	/// <summary>
 	/// Gets whether the given node's child nodes are paged: <see cref="ChildPageType"/> is <see cref="PageType.Paged"/>
@@ -40,7 +57,7 @@ public partial class PDTree<TItem>
 
 	/// <summary>
 	/// Gets the given node's child nodes that its <see cref="TreeNode{T}.ChildFilter"/> lets through, in order: every
-	/// child when the children are not paged or there is no filter.
+	/// child when there is no filter or the node's children cannot be filtered.
 	/// </summary>
 	/// <param name="node">The parent node.</param>
 	public IReadOnlyList<TreeNode<TItem>> GetMatchingChildNodes(TreeNode<TItem> node)
@@ -52,7 +69,7 @@ public partial class PDTree<TItem>
 		}
 
 		var filter = node.ChildFilter.Trim();
-		if (!AllowChildFilter || filter.Length == 0 || !IsChildPaged(node))
+		if (filter.Length == 0 || !CanFilterChildren(node))
 		{
 			return node.Nodes;
 		}
@@ -133,7 +150,7 @@ public partial class PDTree<TItem>
 	{
 		for (var child = node; child.ParentNode is { } parent; child = parent)
 		{
-			if (IsChildPaged(parent) && RevealChild(parent, child))
+			if (RevealChild(parent, child))
 			{
 				RefreshNode(parent);
 			}
@@ -155,7 +172,7 @@ public partial class PDTree<TItem>
 			index = IndexOf(parent.Nodes!, child);
 		}
 
-		if (index < 0 || index / PageSize == parent.ChildPageIndex)
+		if (index < 0 || !IsChildPaged(parent) || index / PageSize == parent.ChildPageIndex)
 		{
 			return filterCleared;
 		}

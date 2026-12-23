@@ -1,13 +1,6 @@
 @typeparam TItem
 
-@if (MatchCount == 0)
-{
-	<div class="pdtree-child-pager @(IsTopLevel ? "top-level" : null)">
-		<i class="far fa-plus-square fa-hidden"></i>
-		<span class="pdtree-child-pager-empty">No items match the filter</span>
-	</div>
-}
-else if (PageCount > 1)
+@if (PageCount > 1)
 {
 	<nav class="pdtree-child-pager @(IsTopLevel ? "top-level" : null)"
 		 aria-label="@($"Pages of the items under {ParentNode.Text}")"

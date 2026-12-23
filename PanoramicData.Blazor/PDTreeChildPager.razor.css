@@ -23,12 +23,7 @@
 	padding: 0 6px;
 }
 
-.pdtree-child-pager .pdtree-child-pager-range,
-.pdtree-child-pager .pdtree-child-pager-empty {
+.pdtree-child-pager .pdtree-child-pager-range {
 	color: var(--bs-secondary-color, #6c757d);
 	white-space: nowrap;
-}
-
-.pdtree-child-pager .pdtree-child-pager-empty {
-	font-style: italic;
 }

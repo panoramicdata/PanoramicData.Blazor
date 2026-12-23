@@ -28,6 +28,12 @@
 	border-radius: var(--pd-tree-node-radius, 0);
 }
 
+/* a node with many children shows its filter funnel while its row is hovered */
+.pdtreenode .pdtreenode_header:hover ::deep .pdtree-child-filter-toggle {
+	opacity: 1;
+	pointer-events: auto;
+}
+
 .pdtreenode .pdtreenode_content:not(.selected):hover {
 	background-color: var(--bs-tertiary-bg, rgba(128, 128, 128, 0.15));
 }

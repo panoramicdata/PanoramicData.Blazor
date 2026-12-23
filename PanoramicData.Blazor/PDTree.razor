@@ -14,7 +14,7 @@
 			if (topLevelParent.Nodes != null)
 			{
 				var topLevelPaged = IsChildPaged(topLevelParent);
-				if (topLevelPaged && AllowChildFilter)
+				if (CanFilterChildren(topLevelParent))
 				{
 					<PDTreeChildFilter TItem="TItem" ParentNode="topLevelParent" IsTopLevel="true" />
 				}

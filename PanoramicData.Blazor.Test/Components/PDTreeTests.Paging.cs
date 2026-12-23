@@ -8,7 +8,8 @@ namespace PanoramicData.Blazor.Test.Components;
 
 /// <summary>
 /// Tests paging and filtering of a node's children (<see cref="PDTree{TItem}.ChildPageType"/>,
-/// <see cref="PDTree{TItem}.ChildPageSize"/>, <see cref="PDTree{TItem}.AllowChildFilter"/>), issue #492.
+/// <see cref="PDTree{TItem}.ChildPageSize"/>, <see cref="PDTree{TItem}.AllowChildFilter"/>,
+/// <see cref="PDTree{TItem}.ChildFilterThreshold"/>), issue #492.
 /// </summary>
 public partial class PDTreeTests
 {
@@ -39,10 +40,23 @@ public partial class PDTreeTests
 	private static Task ClickPagerButtonAsync(IRenderedComponent<PDTree<Item>> tree, int index)
 		=> tree.Find("nav.pdtree-child-pager").QuerySelectorAll("button")[index].ClickAsync(new MouseEventArgs());
 
-	private static Task TypeFilterAsync(IRenderedComponent<PDTree<Item>> tree, string text)
-		=> tree.Find(".pdtree-child-filter input").InputAsync(new ChangeEventArgs { Value = text });
+	private static async Task OpenFilterAsync(IRenderedComponent<PDTree<Item>> tree)
+	{
+		await tree.Find(".pdtree-child-filter-toggle").ClickAsync(new MouseEventArgs());
+		tree.WaitForAssertion(() => tree.FindAll(".pdtree-child-filter input").Should().ContainSingle());
+	}
 
-	/// <summary>By default a node with more children than a page draws the first 100, a filter row and a pager.</summary>
+	private static async Task TypeFilterAsync(IRenderedComponent<PDTree<Item>> tree, string text)
+	{
+		if (tree.FindAll(".pdtree-child-filter input").Count == 0)
+		{
+			await OpenFilterAsync(tree);
+		}
+
+		await tree.Find(".pdtree-child-filter input").InputAsync(new ChangeEventArgs { Value = text });
+	}
+
+	/// <summary>By default a node with more children than a page draws the first 100, a pager, and a filter funnel in its own row.</summary>
 	[Fact]
 	public async Task Paged_ByDefault_DrawsTheFirstHundredChildrenWithAFilterAndAPager()
 	{
@@ -52,7 +66,9 @@ public partial class PDTreeTests
 		children.Should().HaveCount(100);
 		children[0].Should().Be("Child 000");
 		children[^1].Should().Be("Child 099");
-		tree.FindAll(".pdtree-child-filter input").Should().ContainSingle();
+		var header = tree.Find($"#tree-node-{Node(tree, "big").Id} > .pdtreenode_header");
+		header.QuerySelectorAll(".pdtree-child-filter-toggle").Should().ContainSingle();
+		tree.FindAll(".pdtree-child-filter input").Should().BeEmpty();
 		var pager = tree.Find("nav.pdtree-child-pager");
 		pager.TextContent.Should().Contain("Page 1 of 3").And.Contain("Showing 1 - 100 of 250");
 	}
@@ -91,26 +107,128 @@ public partial class PDTreeTests
 		tree.WaitForAssertion(() => Disabled(tree).Should().Equal(false, false, true, true));
 	}
 
-	/// <summary>PageType.Unpaged draws every child, with no filter or pager, as earlier versions did.</summary>
+	/// <summary>PageType.Unpaged draws every child with no pager, as earlier versions did, and still offers the filter.</summary>
 	[Fact]
-	public async Task Unpaged_DrawsEveryChildWithNoFilterOrPager()
+	public async Task Unpaged_DrawsEveryChildWithNoPager()
 	{
 		var tree = await RenderBigTreeAsync(250, p => p.Add(x => x.ChildPageType, PageType.Unpaged));
 
 		DrawnChildren(tree).Should().HaveCount(250);
-		tree.FindAll(".pdtree-child-filter").Should().BeEmpty();
+		tree.FindAll(".pdtree-child-pager").Should().BeEmpty();
+		tree.FindAll(".pdtree-child-filter-toggle").Should().ContainSingle();
+	}
+
+	/// <summary>The filter works whether or not the children are paged.</summary>
+	[Fact]
+	public async Task Unpaged_TheFilterStillFiltersTheChildren()
+	{
+		var tree = await RenderBigTreeAsync(250, p => p.Add(x => x.ChildPageType, PageType.Unpaged));
+
+		await TypeFilterAsync(tree, "child 1");
+
+		tree.WaitForAssertion(() => DrawnChildren(tree).Should().HaveCount(100).And.OnlyContain(text => text.StartsWith("Child 1", StringComparison.Ordinal)));
+		tree.Find(".pdtree-child-filter-count").TextContent.Should().Be("100 of 250 match");
 		tree.FindAll(".pdtree-child-pager").Should().BeEmpty();
 	}
 
-	/// <summary>A node with exactly a page of children draws them all, with no filter or pager.</summary>
+	/// <summary>A node with exactly a page of children draws them all with no pager; the filter is still offered.</summary>
 	[Fact]
-	public async Task Paged_WithExactlyAPageOfChildren_DrawsThemAllWithNoFilterOrPager()
+	public async Task Paged_WithExactlyAPageOfChildren_DrawsThemAllWithNoPager()
 	{
 		var tree = await RenderBigTreeAsync(100);
 
 		DrawnChildren(tree).Should().HaveCount(100);
-		tree.FindAll(".pdtree-child-filter").Should().BeEmpty();
 		tree.FindAll(".pdtree-child-pager").Should().BeEmpty();
+		tree.FindAll(".pdtree-child-filter-toggle").Should().ContainSingle();
+	}
+
+	/// <summary>The filter is offered from ChildFilterThreshold children (20 by default), and not below it.</summary>
+	[Theory]
+	[InlineData(19, null, false)]
+	[InlineData(20, null, true)]
+	[InlineData(4, 5, false)]
+	[InlineData(5, 5, true)]
+	public async Task ChildFilterThreshold_DecidesWhenTheFilterIsOffered(int childCount, int? threshold, bool offered)
+	{
+		var tree = await RenderBigTreeAsync(childCount, p =>
+		{
+			if (threshold is { } value)
+			{
+				p.Add(x => x.ChildFilterThreshold, value);
+			}
+		});
+
+		tree.FindAll(".pdtree-child-filter").Should().HaveCount(offered ? 1 : 0);
+		tree.FindAll(".pdtree-child-pager").Should().BeEmpty();
+	}
+
+	/// <summary>A collapsed node offers no filter: there are no children in sight to filter.</summary>
+	[Fact]
+	public async Task CollapsedNode_OffersNoFilter()
+	{
+		var tree = await RenderBigTreeAsync(250);
+
+		await tree.InvokeAsync(() => tree.Instance.ToggleNodeIsExpandedAsync(Node(tree, "big")));
+
+		tree.WaitForAssertion(() => tree.FindAll(".pdtree-child-filter").Should().BeEmpty());
+	}
+
+	/// <summary>The funnel is shown without hovering once the node is selected; until then it waits for the pointer.</summary>
+	[Fact]
+	public async Task Funnel_IsRevealedWhenTheNodeIsSelected()
+	{
+		var tree = await RenderBigTreeAsync(250);
+		tree.Find(".pdtree-child-filter").ClassList.Should().NotContain("revealed");
+
+		await SelectAsync(tree, "big");
+
+		tree.WaitForAssertion(() => tree.Find(".pdtree-child-filter").ClassList.Should().Contain("revealed"));
+	}
+
+	/// <summary>The funnel opens the box with the item count; the clear button empties and closes it.</summary>
+	[Fact]
+	public async Task Funnel_OpensTheBox_AndClearClosesIt()
+	{
+		var tree = await RenderBigTreeAsync(250);
+
+		await OpenFilterAsync(tree);
+		tree.Find(".pdtree-child-filter-count").TextContent.Should().Be("250 items");
+		await TypeFilterAsync(tree, "child 24");
+		tree.WaitForAssertion(() => DrawnChildren(tree).Should().HaveCount(10));
+
+		await tree.Find(".pdtree-child-filter-clear").ClickAsync(new MouseEventArgs());
+
+		tree.WaitForAssertion(() => tree.FindAll(".pdtree-child-filter input").Should().BeEmpty());
+		Node(tree, "big").ChildFilter.Should().BeEmpty();
+		DrawnChildren(tree).Should().HaveCount(100);
+	}
+
+	/// <summary>Escape in the box clears the filter and closes the box.</summary>
+	[Fact]
+	public async Task EscapeInTheBox_ClearsTheFilter()
+	{
+		var tree = await RenderBigTreeAsync(250);
+		await TypeFilterAsync(tree, "child 24");
+
+		await tree.Find(".pdtree-child-filter input").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+
+		tree.WaitForAssertion(() => tree.FindAll(".pdtree-child-filter input").Should().BeEmpty());
+		Node(tree, "big").ChildFilter.Should().BeEmpty();
+	}
+
+	/// <summary>An empty box closes when it loses focus; one holding a filter stays open, so the filter stays in sight.</summary>
+	[Fact]
+	public async Task Blur_ClosesOnlyAnEmptyBox()
+	{
+		var tree = await RenderBigTreeAsync(250);
+		await TypeFilterAsync(tree, "child 24");
+
+		await tree.Find(".pdtree-child-filter input").BlurAsync(new FocusEventArgs());
+		tree.FindAll(".pdtree-child-filter input").Should().ContainSingle();
+
+		await TypeFilterAsync(tree, string.Empty);
+		await tree.Find(".pdtree-child-filter input").BlurAsync(new FocusEventArgs());
+		tree.WaitForAssertion(() => tree.FindAll(".pdtree-child-filter input").Should().BeEmpty());
 	}
 
 	/// <summary>ChildPageSize sets the number of children on a page.</summary>
@@ -142,7 +260,7 @@ public partial class PDTreeTests
 		tree.Find(".pdtree-child-filter-count").TextContent.Should().Be("100 of 250 match");
 	}
 
-	/// <summary>A filter that narrows the children to one page keeps the filter row and drops the pager.</summary>
+	/// <summary>A filter that narrows the children to one page keeps the filter box and drops the pager.</summary>
 	[Fact]
 	public async Task Filter_NarrowingToOnePage_KeepsTheFilterAndDropsThePager()
 	{
@@ -155,7 +273,7 @@ public partial class PDTreeTests
 		tree.FindAll("nav.pdtree-child-pager").Should().BeEmpty();
 	}
 
-	/// <summary>A filter that matches nothing says so.</summary>
+	/// <summary>A filter that matches nothing says so in the node's row, and draws no children or pager.</summary>
 	[Fact]
 	public async Task Filter_MatchingNothing_SaysSo()
 	{
@@ -163,8 +281,9 @@ public partial class PDTreeTests
 
 		await TypeFilterAsync(tree, "zzz");
 
-		tree.WaitForAssertion(() => tree.Find(".pdtree-child-pager-empty").TextContent.Should().Be("No items match the filter"));
+		tree.WaitForAssertion(() => tree.Find(".pdtree-child-filter-count").TextContent.Should().Be("0 of 250 match"));
 		DrawnChildren(tree).Should().BeEmpty();
+		tree.FindAll(".pdtree-child-pager").Should().BeEmpty();
 	}
 
 	/// <summary>A filter's text is shown as text, never as markup.</summary>
@@ -175,11 +294,12 @@ public partial class PDTreeTests
 
 		await TypeFilterAsync(tree, "<img src=x onerror=alert(1)>");
 
-		tree.WaitForAssertion(() => tree.FindAll(".pdtree-child-pager-empty").Should().ContainSingle());
+		tree.WaitForAssertion(() => tree.Find(".pdtree-child-filter-count").TextContent.Should().Be("0 of 250 match"));
 		tree.FindAll("img").Should().BeEmpty();
+		tree.Find(".pdtree-child-filter input").GetAttribute("value").Should().Be("<img src=x onerror=alert(1)>");
 	}
 
-	/// <summary>AllowChildFilter false pages the children with no filter row.</summary>
+	/// <summary>AllowChildFilter false pages the children with no filter.</summary>
 	[Fact]
 	public async Task AllowChildFilterFalse_PagesWithNoFilter()
 	{
@@ -256,11 +376,10 @@ public partial class PDTreeTests
 	{
 		var tree = await RenderBigTreeAsync(250);
 		await SelectAsync(tree, "c000");
+		await OpenFilterAsync(tree);
 
-		var keyDown = () => tree.Find(".pdtree-child-filter input").KeyDownAsync(new KeyboardEventArgs { Code = "ArrowDown" });
+		await tree.Find(".pdtree-child-filter input").KeyDownAsync(new KeyboardEventArgs { Code = "ArrowDown", Key = "ArrowDown" });
 
-		// bUnit reports a key that reaches no handler as an exception: without the stop it would reach the tree's
-		await keyDown.Should().ThrowAsync<MissingEventHandlerException>();
 		tree.Instance.SelectedNode!.Key.Should().Be("c000");
 	}
 
