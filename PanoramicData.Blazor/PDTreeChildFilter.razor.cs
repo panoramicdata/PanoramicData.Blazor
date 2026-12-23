@@ -36,6 +36,6 @@ public partial class PDTreeChildFilter<TItem> where TItem : class
 		}
 	}
 
-	private async Task OnInputAsync(ChangeEventArgs args)
-		=> await Tree.SetChildFilterAsync(ParentNode, args.Value?.ToString()).ConfigureAwait(true);
+	private async Task OnFilterChangedAsync(string? filter)
+		=> await Tree.SetChildFilterAsync(ParentNode, filter).ConfigureAwait(true);
 }

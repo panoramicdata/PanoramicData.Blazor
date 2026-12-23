@@ -1,0 +1,51 @@
+@page "/pdtree5"
+@using PanoramicData.Blazor.Demo.Data
+
+<h1>PDTree 5</h1>
+<p class="text-muted">Paging and filtering a node's children. A node with more children than <code>ChildPageSize</code> shows a page of them, with a filter box as its first child row and a pager after the last. <code>ChildPageType="PageType.Unpaged"</code> shows every child, as earlier versions did.</p>
+
+<DemoSourceView SourceFiles="Pages/PDTreePage5.razor, Pages/PDTreePage5.razor.cs">
+
+	<div class="d-flex flex-wrap gap-3 align-items-center mb-2">
+		<label class="d-flex gap-2 align-items-center">
+			ChildPageType
+			<select class="form-select form-select-sm w-auto" @bind="PageType">
+				<option value="@PanoramicData.Blazor.Models.PageType.Paged">Paged</option>
+				<option value="@PanoramicData.Blazor.Models.PageType.Unpaged">Unpaged</option>
+			</select>
+		</label>
+		<label class="d-flex gap-2 align-items-center">
+			ChildPageSize
+			<select class="form-select form-select-sm w-auto" @bind="PageSize">
+				<option value="25">25</option>
+				<option value="100">100</option>
+				<option value="250">250</option>
+			</select>
+		</label>
+		<label class="d-flex gap-2 align-items-center">
+			<input type="checkbox" class="form-check-input" @bind="AllowFilter" />
+			AllowChildFilter
+		</label>
+	</div>
+
+	<div class="border rounded p-2">
+		<PDTree @ref="Tree"
+				AllowSelection="true"
+				AllowChildFilter="AllowFilter"
+				ChildPageSize="PageSize"
+				ChildPageType="PageType"
+				DataProvider="_treeDataProvider"
+				IconCssClass="(x, i) => x.IconCssClass"
+				KeyField="x => x.Id"
+				ParentKeyField="x => x.ParentId"
+				Ready="OnReady"
+				ShowLines="true"
+				ShowRoot="true"
+				TextField="x => x.Name"
+				TItem="TreeItem">
+		</PDTree>
+	</div>
+
+	<EventView />
+
+</DemoSourceView>

@@ -9,7 +9,8 @@
 		   class="form-control form-control-sm"
 		   aria-label="@($"Filter the items under {ParentNode.Text}")"
 		   placeholder="Filter by name"
-		   value="@ParentNode.ChildFilter"
-		   @oninput="OnInputAsync" />
+		   @bind:get="ParentNode.ChildFilter"
+		   @bind:set="OnFilterChangedAsync"
+		   @bind:event="oninput" />
 	<span class="pdtree-child-filter-count">@CountText</span>
 </div>
