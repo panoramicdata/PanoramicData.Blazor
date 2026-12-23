@@ -34,7 +34,13 @@ public partial class PDTreeChildFilter<TItem> where TItem : class
 	/// </summary>
 	[Parameter] public bool IsRevealed { get; set; }
 
-	private ElementReference InputRef { get; set; }
+	private ElementReference _inputRef;
+
+	private ElementReference InputRef
+	{
+		get => _inputRef;
+		set => _inputRef = value;
+	}
 
 	private bool IsBoxShown => _isOpen || ParentNode.ChildFilter.Length > 0;
 
