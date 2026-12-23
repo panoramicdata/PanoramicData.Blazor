@@ -182,8 +182,26 @@ export function selectText(id, start, end) {
 	}
 }
 
+// Captures the pointer as soon as a matching part of the element is pressed. On a slow connection the server
+// hears of a press too late to ask for this itself, and would miss a release away from the element
+export function capturePointerOnPress(el, selector) {
+	el.addEventListener("pointerdown", (ev) => {
+		const pressed = ev.target.closest(selector);
+		if (pressed) {
+			setPointerCapture(ev.pointerId, pressed);
+		}
+	});
+}
+
 export function setPointerCapture(id, el) {
-	el.setPointerCapture(id);
+	try {
+		el.setPointerCapture(id);
+	} catch (error) {
+		// The pointer can lift before this call arrives, and then there is nothing left to capture
+		if (error.name !== "NotFoundError") {
+			throw error;
+		}
+	}
 }
 
 export function setValue(id, value) {

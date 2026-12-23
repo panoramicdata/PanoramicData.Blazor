@@ -215,24 +215,14 @@ public partial class PDTimeline : IAsyncDisposable, IEnablable
 	public Func<double, double> YValueTransform { get; set; } = (v) => v;
 
 	/// <summary>
+	/// Gets or sets the timeline's outer element, set by the markup's <c>@ref</c>.
+	/// </summary>
+	internal ElementReference TimelineElement { get; set; }
+
+	/// <summary>
 	/// Gets or sets the plot area element, set by the markup's <c>@ref</c>.
 	/// </summary>
 	internal ElementReference SvgPlotElement { get; set; }
-
-	/// <summary>
-	/// Gets or sets the pan track element, set by the markup's <c>@ref</c>.
-	/// </summary>
-	internal ElementReference SvgPanElement { get; set; }
-
-	/// <summary>
-	/// Gets or sets the selection start handle element, set by the markup's <c>@ref</c>.
-	/// </summary>
-	internal ElementReference SvgSelectionHandleStart { get; set; }
-
-	/// <summary>
-	/// Gets or sets the selection end handle element, set by the markup's <c>@ref</c>.
-	/// </summary>
-	internal ElementReference SvgSelectionHandleEnd { get; set; }
 
 	/// <summary>
 	/// Gets the rounded maximum date for the current scale.
@@ -251,6 +241,11 @@ public partial class PDTimeline : IAsyncDisposable, IEnablable
 				: Scale.PeriodStart(MinDateTime);
 		}
 	}
+
+	/// <summary>
+	/// Gets or sets the last press on the chart, which completes once the press has been recorded.
+	/// </summary>
+	private Task ChartPress { get; set; } = Task.CompletedTask;
 
 	private DateTime CurrentDateTime => ReferenceEquals(Clock, TimeProvider.System)
 		? DateTime.Now
@@ -361,6 +356,7 @@ public partial class PDTimeline : IAsyncDisposable, IEnablable
 				_canvasHeight = (int)await _commonModule.InvokeAsync<double>("getHeight", SvgPlotElement).ConfigureAwait(true);
 				_canvasWidth = (int)await _commonModule.InvokeAsync<double>("getWidth", SvgPlotElement).ConfigureAwait(true);
 				_canvasX = (int)await _commonModule.InvokeAsync<double>("getX", SvgPlotElement).ConfigureAwait(true);
+				await _commonModule.InvokeVoidAsync("capturePointerOnPress", TimelineElement, ".tl-selection-handle, .tl-plot-area, .tl-pan").ConfigureAwait(true);
 			}
 			catch (JSDisconnectedException)
 			{

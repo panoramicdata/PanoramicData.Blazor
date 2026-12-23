@@ -49,6 +49,9 @@ public partial class PDTimelineTests : BunitContext
 		_common.Setup<double>("getX", _ => true).SetResult(10);
 	}
 
+	/// <summary>Gets or sets the consumer's handling of the end of a selection change.</summary>
+	private Task SelectionChangeEndHandled { get; set; } = Task.CompletedTask;
+
 	private void SetCanvas(double width) => _common.Setup<double>("getWidth", _ => true).SetResult(width);
 
 	private static double ColumnX(int column) => (20 * column) + 20;
@@ -79,7 +82,11 @@ public partial class PDTimelineTests : BunitContext
 				.Add(p => p.Initialized, () => _initialized = true)
 				.Add(p => p.Refreshed, () => _refreshes++)
 				.Add(p => p.SelectionChanged, (TimeRange? r) => _selections.Add(r))
-				.Add(p => p.SelectionChangeEnd, () => _selectionChangeEnds++)
+				.Add(p => p.SelectionChangeEnd, () =>
+				{
+					_selectionChangeEnds++;
+					return SelectionChangeEndHandled;
+				})
 				.Add(p => p.ScaleChanged, (TimelineScale s) => _scaleChanges.Add(s.Name));
 			configure?.Invoke(parameters);
 		});

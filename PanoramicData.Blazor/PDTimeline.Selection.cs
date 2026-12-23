@@ -92,13 +92,29 @@ public partial class PDTimeline
 		}
 
 		// update selection range indexes
-		_selectionStartIndex = Math.Max(0, Scale.PeriodsBetween(RoundedMinDateTime, start));
+		_selectionStartIndex = GetSelectionStartColumn(start);
 
 		// ensure selection is not beyond max datetime
 		var maxIndex = Scale.PeriodsBetween(RoundedMinDateTime, RoundedMaxDateTime);
-		_selectionEndIndex = Math.Min(Scale.PeriodsBetween(RoundedMinDateTime, end) - 1, maxIndex);
+		_selectionEndIndex = Math.Min(GetSelectionEndColumn(end), maxIndex);
 
 		await NotifySelectionAsync(start, end).ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Gets the column a selection starts in, even when it starts part-way through that column's period. A start
+	/// before the timeline gives the first column.
+	/// </summary>
+	private int GetSelectionStartColumn(DateTime start)
+		=> Math.Max(0, GetColumn(start));
+
+	/// <summary>
+	/// Gets the last column a selection covers. An end on a period boundary belongs to the column before it.
+	/// </summary>
+	private int GetSelectionEndColumn(DateTime end)
+	{
+		var column = GetColumn(end);
+		return end > Scale.PeriodStart(end) ? column : column - 1;
 	}
 
 	private (DateTime Start, DateTime End) ClampToTimeline(DateTime start, DateTime end)
@@ -254,13 +270,13 @@ public partial class PDTimeline
 		if (DisableAfter != DateTime.MinValue && endTime >= DisableAfter)
 		{
 			endTime = DisableAfter;
-			_selectionEndIndex = Scale.PeriodsBetween(RoundedMinDateTime, endTime) - 1;
+			_selectionEndIndex = GetSelectionEndColumn(endTime);
 		}
 
 		if (DisableBefore != DateTime.MinValue && startTime < DisableBefore)
 		{
 			startTime = DisableBefore;
-			var index = Scale.PeriodsBetween(RoundedMinDateTime, startTime);
+			var index = GetSelectionStartColumn(startTime);
 			if (_isChartDragging)
 			{
 				_selectionEndIndex = index;

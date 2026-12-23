@@ -26,6 +26,23 @@ public partial class PDTimelineTests
 	}
 
 	/// <summary>
+	/// Verifies that a data point that starts part-way through a period is drawn in that period's column, the last
+	/// one included.
+	/// </summary>
+	[Fact]
+	public void DataPoint_PartWayThroughAPeriod_IsDrawnInThatPeriod()
+	{
+		_renderMax = Day(10);
+		_data.Add(new DataPoint { StartTime = Day(3).AddHours(9), SeriesValues = [1] });
+		_data.Add(new DataPoint { StartTime = Day(10).AddHours(9), SeriesValues = [2] });
+
+		var bars = RenderTimeline().FindComponents<PDStackedBar>();
+
+		bars[2].Instance.DataPoint.Should().BeSameAs(_data[0]);
+		bars[9].Instance.DataPoint.Should().BeSameAs(_data[1]);
+	}
+
+	/// <summary>
 	/// Verifies that clearing the data keeps the selection when asked, and resetting clears both.
 	/// </summary>
 	[Fact]
