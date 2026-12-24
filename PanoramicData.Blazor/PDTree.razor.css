@@ -14,3 +14,14 @@
 .pdtree:focus {
 	outline: none;
 }
+
+/* the top-level nodes' filter funnel shows while the pointer is anywhere over the tree */
+.pdtree:hover > ::deep .pdtree-child-filter.top-level .pdtree-child-filter-toggle {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+/* room for that funnel at the end of the first row, clear of the row's own */
+.pdtree > ::deep .pdtree-child-filter.top-level + .pdtreenode > .pdtreenode_header {
+	padding-right: 1.5rem;
+}

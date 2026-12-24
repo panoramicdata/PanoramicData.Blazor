@@ -2,39 +2,51 @@
 
 @if (PageCount > 1)
 {
-	<nav class="pdtree-child-pager @(IsTopLevel ? "top-level" : null)"
-		 aria-label="@($"Pages of the items under {ParentNode.Text}")"
-		 @onkeydown:stopPropagation
-		 @onmousedown:stopPropagation
-		 @oncontextmenu:stopPropagation>
-		<i class="far fa-plus-square fa-hidden"></i>
-		<div class="direction-buttons">
-			<PDButton Click="MoveFirstAsync"
-					  CssClass="btn-secondary"
-					  IconCssClass="fa-fw fas fa-fast-backward"
-					  IsEnabled="@(PageIndex > 0)"
-					  Size="ButtonSizes.Small"
-					  ToolTip="First page" />
-			<PDButton Click="MovePreviousAsync"
-					  CssClass="btn-secondary"
-					  IconCssClass="fa-fw fas fa-backward"
-					  IsEnabled="@(PageIndex > 0)"
-					  Size="ButtonSizes.Small"
-					  ToolTip="Previous page" />
-			<span class="pdtree-child-pager-page">Page @PageNumberText of @PageCountText</span>
-			<PDButton Click="MoveNextAsync"
-					  CssClass="btn-secondary"
-					  IconCssClass="fa-fw fas fa-forward"
-					  IsEnabled="@(PageIndex < PageCount - 1)"
-					  Size="ButtonSizes.Small"
-					  ToolTip="Next page" />
-			<PDButton Click="MoveLastAsync"
-					  CssClass="btn-secondary"
-					  IconCssClass="fa-fw fas fa-fast-forward"
-					  IsEnabled="@(PageIndex < PageCount - 1)"
-					  Size="ButtonSizes.Small"
-					  ToolTip="Last page" />
+	@* Drawn with a leaf node's elements and classes, so whatever a host does to its nodes' indents the pager follows *@
+	<div class="pdtreenode pdtree-child-pager-row">
+		<div class="pdtreenode_header">
+			<i class="far fa-plus-square fa-hidden"></i>
+			<nav class="pdtreenode_content pdtree-child-pager @(IsTopLevel ? "top-level" : null)"
+				 aria-label="@($"Pages of the items under {ParentNode.Text}: {PageText}")"
+				 @onkeydown:stopPropagation
+				 @onmousedown:stopPropagation
+				 @oncontextmenu:stopPropagation>
+				@if (HasEndButtons)
+				{
+					@PageButton("First page", Options.FirstPageIconCssClass, 0)
+				}
+				@PageButton("Previous page", Options.PreviousPageIconCssClass, PageIndex - 1)
+				@if (Options.ShowChildPageNumber)
+				{
+					<div class="pdtree-child-pager-page">@PageText</div>
+				}
+				@if (Options.ShowChildPageRange)
+				{
+					<div class="pdtree-child-pager-range">@RangeText</div>
+				}
+				@PageButton("Next page", Options.NextPageIconCssClass, PageIndex + 1)
+				@if (HasEndButtons)
+				{
+					@PageButton("Last page", Options.LastPageIconCssClass, PageCount - 1)
+				}
+			</nav>
 		</div>
-		<span class="pdtree-child-pager-range">@RangeText</span>
-	</nav>
+	</div>
+}
+
+@code {
+	private RenderFragment PageButton(string name, string iconCssClass, int pageIndex)
+	{
+		// at either end the buttons that would leave the current page alone are disabled
+		var isEnabled = pageIndex != PageIndex && pageIndex >= 0 && pageIndex < PageCount;
+		var text = isEnabled ? $"{name} ({Format(pageIndex + 1)} of {Format(PageCount)})" : name;
+		return @<button type="button"
+						class="@ButtonCssClass"
+						title="@text"
+						aria-label="@text"
+						disabled="@(!isEnabled)"
+						@onclick="() => Tree.TurnToChildPageAsync(ParentNode, pageIndex)">
+			<i class="@iconCssClass" aria-hidden="true"></i>
+		</button>;
+	}
 }

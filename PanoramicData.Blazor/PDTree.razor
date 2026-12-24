@@ -10,13 +10,16 @@
 		 @onkeydown="OnKeyDown">
 		@if (RootNode.Nodes != null)
 		{
-			var topLevelParent = ShowRoot || RootNode.Nodes.Count > 1 ? RootNode : RootNode.Nodes[0];
+			var topLevelParent = TopLevelParent;
 			if (topLevelParent.Nodes != null)
 			{
 				var topLevelPaged = IsChildPaged(topLevelParent);
 				if (CanFilterChildren(topLevelParent))
 				{
-					<PDTreeChildFilter TItem="TItem" ParentNode="topLevelParent" IsTopLevel="true" />
+					<PDTreeChildFilter TItem="TItem"
+									   ParentNode="topLevelParent"
+									   IsTopLevel="true"
+									   IsRevealed="@(CurrentOptions.ChildFilterVisibility == TreeFilterVisibility.Always)" />
 				}
 
 				foreach (var subNode in GetVisibleChildNodes(topLevelParent))

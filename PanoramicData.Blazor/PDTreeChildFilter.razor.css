@@ -1,29 +1,54 @@
-/* sits at the end of the node's own row; the funnel stays out of sight until the row is hovered or selected */
+/* Sits at the end of the node's own row; the funnel stays out of sight until the row is hovered or it is revealed.
+   The node's text gives way first when the row is short of room, then the box */
 .pdtree-child-filter {
 	display: inline-flex;
-	flex: 0 0 auto;
+	flex: 0 1 auto;
 	align-items: center;
-	gap: 4px;
+	gap: 6px;
+	min-width: 0;
 	margin-left: 6px;
 	white-space: nowrap;
 }
 
+/* The top-level nodes have no row of their own to put it in, so it floats at the end of the first one: a row high, and the margin takes that height back */
 .pdtree-child-filter.top-level {
+	position: sticky;
+	top: 0;
+	z-index: 2;
 	display: flex;
-	margin-left: 0;
-	padding: 2px 0;
+	justify-content: flex-end;
+	height: 1.5em;
+	margin: 0 0 -1.5em;
+	pointer-events: none;
 }
 
-.pdtree-child-filter .pdtree-child-filter-toggle,
-.pdtree-child-filter .pdtree-child-filter-clear {
-	padding: 0 4px;
+.pdtree-child-filter.top-level > * {
+	pointer-events: auto;
+}
+
+.pdtree-child-filter-toggle,
+.pdtree-child-filter-clear {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 0;
+	background: transparent;
 	line-height: 1;
-	color: var(--bs-secondary-color, #6c757d);
 }
 
 .pdtree-child-filter .pdtree-child-filter-toggle {
+	flex: 0 0 auto;
+	width: 1.5em;
+	height: 1.5em;
+	font-size: var(--pd-tree-filter-icon-size, 0.875em);
+	color: var(--pd-tree-filter-icon-color, color-mix(in srgb, currentColor 65%, transparent));
 	opacity: 0;
 	pointer-events: none;
+}
+
+.pdtree-child-filter .pdtree-child-filter-toggle:hover {
+	color: var(--pd-tree-filter-icon-hover-color, inherit);
 }
 
 .pdtree-child-filter.revealed .pdtree-child-filter-toggle,
@@ -32,22 +57,59 @@
 	pointer-events: auto;
 }
 
-.pdtree-child-filter .pdtree-child-filter-icon {
-	color: var(--bs-secondary-color, #6c757d);
+/* a touch screen has nothing to hover with */
+@media (hover: none) {
+	.pdtree-child-filter .pdtree-child-filter-toggle {
+		opacity: 1;
+		pointer-events: auto;
+	}
+}
+
+.pdtree-child-filter-box {
+	position: relative;
+	flex: 0 1 var(--pd-tree-filter-width, 12rem);
+	width: var(--pd-tree-filter-width, 12rem);
+	min-width: 5rem;
 }
 
 /* no taller than a node row, so opening the box does not move the rows below */
-.pdtree-child-filter input {
-	width: 14rem;
-	max-width: 100%;
-	height: 1.5em;
+.pdtree-child-filter-box input {
+	display: block;
+	width: 100%;
+	height: var(--pd-tree-filter-height, 1.5em);
 	min-height: 0;
-	padding: 0 0.4rem;
-	font-size: 0.875em;
+	padding: 0 1.4rem 0 0.4rem;
+	font-size: var(--pd-tree-filter-font-size, 0.875em);
 	line-height: 1.5;
 }
 
-.pdtree-child-filter .pdtree-child-filter-count {
-	font-size: 0.875em;
-	color: var(--bs-secondary-color, #6c757d);
+/* the box has a clear button of its own */
+.pdtree-child-filter-box input::-webkit-search-cancel-button {
+	display: none;
+}
+
+.pdtree-child-filter-clear {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	width: 1.4rem;
+	font-size: var(--pd-tree-filter-clear-size, 0.75em);
+	color: var(--pd-tree-filter-clear-color, var(--bs-body-color, inherit));
+}
+
+.pdtree-child-filter-count {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: var(--pd-tree-filter-font-size, 0.875em);
+	color: var(--pd-tree-filter-count-color, color-mix(in srgb, currentColor 65%, transparent));
+}
+
+/* floating over the first row, so the row's text must not show through */
+.pdtree-child-filter.top-level .pdtree-child-filter-count {
+	padding: 0 4px;
+	border-radius: 3px;
+	background-color: var(--pd-tree-filter-bg, var(--bs-body-bg, Canvas));
 }

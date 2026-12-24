@@ -507,6 +507,12 @@ public partial class PDFileExplorer : IAsyncDisposable, IHandleEvent
 	[Parameter] public Comparison<FileExplorerItem>? TreeSort { get; set; }
 
 	/// <summary>
+	/// Gets or sets how the folder tree pages and filters its nodes, and how its pager and filter look. Unset uses the app-wide
+	/// options, as <see cref="PDTree{TItem}.Options"/> does.
+	/// </summary>
+	[Parameter] public PDTreeOptions? TreeOptions { get; set; }
+
+	/// <summary>
 	/// Event raised whenever a file upload completes.
 	/// </summary>
 	[Parameter] public EventCallback<DropZoneUploadCompletedEventArgs> UploadCompleted { get; set; }

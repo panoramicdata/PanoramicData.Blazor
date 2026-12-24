@@ -393,6 +393,8 @@ public partial class PDTree<TItem> : IDisposable, IHandleEvent where TItem : cla
                 // BC-40 - fast page switching in Server Side blazor can lead to OnAfterRender call after page / objects disposed
             }
         }
+
+        await ScrollToPageStartAsync().ConfigureAwait(true);
     }
 
     /// <summary>
@@ -409,6 +411,8 @@ public partial class PDTree<TItem> : IDisposable, IHandleEvent where TItem : cla
         {
             throw new PDTreeException("ParentKeyField attribute is required.");
         }
+
+        ApplyOptions();
     }
 
 

@@ -113,4 +113,16 @@ public partial class PDFileModalTests
 		show.SetVoidResult();
 		await opening;
 	}
+
+	/// <summary>TreeOptions reach the dialog's folder tree.</summary>
+	[Fact]
+	public async Task TreeOptions_ReachTheFolderTree()
+	{
+		var options = new PDTreeOptions { AllowChildFilter = false };
+		var component = RenderModal(p => p.Add(x => x.TreeOptions, options));
+
+		await ShowOpenAsync(component);
+
+		component.FindComponent<PDTree<FileExplorerItem>>().Instance.Options.Should().BeSameAs(options);
+	}
 }

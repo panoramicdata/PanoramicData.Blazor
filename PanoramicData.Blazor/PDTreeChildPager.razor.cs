@@ -4,7 +4,7 @@ namespace PanoramicData.Blazor;
 
 /// <summary>
 /// The row after the last child of a <see cref="PDTree{TItem}"/> node whose children are paged: buttons that move between
-/// the pages, the page shown and the range of items on it.
+/// the pages, around the range of items shown and the page number, whichever of them <see cref="PDTreeOptions"/> shows.
 /// </summary>
 /// <typeparam name="TItem">The type of the data item associated with each tree node.</typeparam>
 public partial class PDTreeChildPager<TItem> where TItem : class
@@ -21,44 +21,35 @@ public partial class PDTreeChildPager<TItem> where TItem : class
 	[Parameter, EditorRequired] public TreeNode<TItem> ParentNode { get; set; } = null!;
 
 	/// <summary>
-	/// Gets or sets whether the row is among the tree's top-level nodes, which are not indented.
+	/// Gets or sets whether the row is among the tree's top-level nodes.
 	/// </summary>
 	[Parameter] public bool IsTopLevel { get; set; }
 
-	private int MatchCount => Tree.GetMatchingChildNodes(ParentNode).Count;
+	private PDTreeOptions Options => Tree.CurrentOptions;
 
 	private int PageCount => Tree.GetChildPageCount(ParentNode);
 
 	private int PageIndex => ParentNode.ChildPageIndex;
 
-	private string PageNumberText => (PageIndex + 1).ToString("N0", CultureInfo.CurrentCulture);
+	// with two pages, previous and next already are the first and the last
+	private bool HasEndButtons => PageCount > 2;
 
-	private string PageCountText => PageCount.ToString("N0", CultureInfo.CurrentCulture);
+	private string ButtonCssClass => string.IsNullOrWhiteSpace(Options.ChildPagerButtonCssClass)
+		? "pdtree-child-pager-button plain"
+		: $"pdtree-child-pager-button {Options.ChildPagerButtonCssClass}";
+
+	private string PageText => $"Page {Format(PageIndex + 1)} of {Format(PageCount)}";
 
 	private string RangeText
 	{
 		get
 		{
 			var size = Math.Max(1, Tree.ChildPageSize);
-			var count = MatchCount;
-			var first = (PageIndex * size) + 1;
+			var count = Tree.GetMatchingChildNodes(ParentNode).Count;
 			var last = Math.Min(count, (PageIndex + 1) * size);
-			var culture = CultureInfo.CurrentCulture;
-			return $"Showing {first.ToString("N0", culture)} - {last.ToString("N0", culture)} of {count.ToString("N0", culture)}";
+			return $"{Format((PageIndex * size) + 1)} - {Format(last)} of {Format(count)}";
 		}
 	}
 
-	private async Task MoveFirstAsync(MouseEventArgs args) => await MoveToAsync(args, 0).ConfigureAwait(true);
-
-	private async Task MovePreviousAsync(MouseEventArgs args) => await MoveToAsync(args, PageIndex - 1).ConfigureAwait(true);
-
-	private async Task MoveNextAsync(MouseEventArgs args) => await MoveToAsync(args, PageIndex + 1).ConfigureAwait(true);
-
-	private async Task MoveLastAsync(MouseEventArgs args) => await MoveToAsync(args, PageCount - 1).ConfigureAwait(true);
-
-	private async Task MoveToAsync(MouseEventArgs args, int pageIndex)
-	{
-		ArgumentNullException.ThrowIfNull(args);
-		await Tree.SetChildPageAsync(ParentNode, pageIndex).ConfigureAwait(true);
-	}
+	private static string Format(int number) => number.ToString("N0", CultureInfo.CurrentCulture);
 }

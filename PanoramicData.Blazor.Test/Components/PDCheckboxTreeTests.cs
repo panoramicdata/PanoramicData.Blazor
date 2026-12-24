@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 using AwesomeAssertions;
 using Bunit;
 using PanoramicData.Blazor.Extensions;
+using PanoramicData.Blazor.Models;
 using PanoramicData.Blazor.Services;
 
 namespace PanoramicData.Blazor.Test;
@@ -181,6 +182,17 @@ public class PDCheckboxTreeTests : BunitContext
 		ExpandRoot(component);
 
 		component.FindAll("input.pdcheckboxtree-checkbox").Should().OnlyContain(i => !i.HasAttribute("checked"));
+	}
+
+	/// <summary>TreeOptions reach the tree.</summary>
+	[Fact]
+	public void TreeOptions_ReachTheTree()
+	{
+		var options = new PDTreeOptions { AllowChildFilter = false };
+
+		var component = RenderPicker(p => p.Add(x => x.TreeOptions, options));
+
+		component.Instance.Tree!.Options.Should().BeSameAs(options);
 	}
 
 	/// <summary>A folder in the tree.</summary>

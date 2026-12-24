@@ -24,15 +24,17 @@ public partial class PDTreeChildFilter<TItem> where TItem : class
 	[Parameter, EditorRequired] public TreeNode<TItem> ParentNode { get; set; } = null!;
 
 	/// <summary>
-	/// Gets or sets whether the filter is for the tree's top-level nodes, which have no row of their own to hover over,
-	/// so its funnel is always shown.
+	/// Gets or sets whether the filter is for the tree's top-level nodes, which have no parent row to put it in, so it
+	/// floats in the tree's top corner.
 	/// </summary>
 	[Parameter] public bool IsTopLevel { get; set; }
 
 	/// <summary>
-	/// Gets or sets whether the funnel is shown without the pointer being over the row, as it is for a selected node.
+	/// Gets or sets whether the funnel is shown without the pointer being over the row, or the tree at the top level.
 	/// </summary>
 	[Parameter] public bool IsRevealed { get; set; }
+
+	private PDTreeOptions Options => Tree.CurrentOptions;
 
 	private ElementReference _inputRef;
 
@@ -44,28 +46,26 @@ public partial class PDTreeChildFilter<TItem> where TItem : class
 
 	private bool IsBoxShown => _isOpen || ParentNode.ChildFilter.Length > 0;
 
+	private bool IsFiltering => ParentNode.ChildFilter.Trim().Length > 0;
+
 	private string CssClass
 	{
 		get
 		{
 			var css = IsTopLevel ? "pdtree-child-filter top-level" : "pdtree-child-filter";
-			return IsTopLevel || IsRevealed || IsBoxShown ? css + " revealed" : css;
+			return IsRevealed || IsBoxShown ? css + " revealed" : css;
 		}
 	}
 
-	private string ToggleText
-		=> $"Filter the {(ParentNode.Nodes?.Count ?? 0).ToString("N0", CultureInfo.CurrentCulture)} items under {ParentNode.Text}";
+	private int TotalCount => ParentNode.Nodes?.Count ?? 0;
 
-	private string CountText
-	{
-		get
-		{
-			var total = ParentNode.Nodes?.Count ?? 0;
-			return ParentNode.ChildFilter.Trim().Length == 0
-				? $"{total.ToString("N0", CultureInfo.CurrentCulture)} items"
-				: $"{Tree.GetMatchingChildNodes(ParentNode).Count.ToString("N0", CultureInfo.CurrentCulture)} of {total.ToString("N0", CultureInfo.CurrentCulture)} match";
-		}
-	}
+	private string ToggleText => IsTopLevel
+		? $"Filter the {Format(TotalCount)} top-level items"
+		: $"Filter the {Format(TotalCount)} items under {ParentNode.Text}";
+
+	private string CountText => $"{Format(Tree.GetMatchingChildNodes(ParentNode).Count)} of {Format(TotalCount)}";
+
+	private static string Format(int number) => number.ToString("N0", CultureInfo.CurrentCulture);
 
 	/// <inheritdoc />
 	protected override async Task OnAfterRenderAsync(bool firstRender)

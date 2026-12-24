@@ -53,7 +53,7 @@ public static class ServiceExtensions
 
 	/// <summary>
 	/// Adds all the required services from the PanoramicData.Blazor library, with app-wide component options such as
-	/// the look of every <see cref="PDConfirm"/>.
+	/// the look of every <see cref="PDConfirm"/> and the paging and filtering of every <see cref="PDTree{TItem}"/>.
 	/// </summary>
 	/// <param name="services">Service collection to add service to.</param>
 	/// <param name="configure">Sets the options. Anything it leaves alone keeps the component's own default.</param>
@@ -65,6 +65,7 @@ public static class ServiceExtensions
 		var options = new PanoramicDataBlazorOptions();
 		configure(options);
 		services.AddSingleton(options.Confirm);
+		services.AddSingleton(options.Tree);
 		return services.AddPanoramicDataBlazor();
 	}
 }

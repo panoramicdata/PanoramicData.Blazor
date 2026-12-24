@@ -7,34 +7,41 @@
 	  @oncontextmenu:stopPropagation>
 	@if (IsBoxShown)
 	{
-		<i class="fas fa-filter pdtree-child-filter-icon" aria-hidden="true"></i>
-		<input @ref="InputRef"
-			   type="search"
-			   class="form-control form-control-sm"
-			   aria-label="@($"Filter the items under {ParentNode.Text}")"
-			   placeholder="Filter by name"
-			   @bind:get="ParentNode.ChildFilter"
-			   @bind:set="OnFilterChangedAsync"
-			   @bind:event="oninput"
-			   @onkeydown="OnInputKeyDownAsync"
-			   @onblur="OnInputBlur" />
-		<button type="button"
-				class="btn btn-sm btn-link pdtree-child-filter-clear"
-				title="Clear the filter"
-				aria-label="Clear the filter"
-				@onclick="ClearAsync">
-			<i class="fas fa-times" aria-hidden="true"></i>
-		</button>
-		<span class="pdtree-child-filter-count">@CountText</span>
+		@if (Options.ShowChildFilterCount && IsFiltering)
+		{
+			<span class="pdtree-child-filter-count" role="status" title="@($"{CountText} match")">@CountText</span>
+		}
+		<span class="pdtree-child-filter-box">
+			<input @ref="InputRef"
+				   type="search"
+				   class="form-control form-control-sm"
+				   aria-label="@ToggleText"
+				   placeholder="@Options.ChildFilterPlaceholder"
+				   @bind:get="ParentNode.ChildFilter"
+				   @bind:set="OnFilterChangedAsync"
+				   @bind:event="oninput"
+				   @onkeydown="OnInputKeyDownAsync"
+				   @onblur="OnInputBlur" />
+			@if (ParentNode.ChildFilter.Length > 0)
+			{
+				<button type="button"
+						class="pdtree-child-filter-clear"
+						title="Clear the filter"
+						aria-label="Clear the filter"
+						@onclick="ClearAsync">
+					<i class="@Options.ChildFilterClearIconCssClass" aria-hidden="true"></i>
+				</button>
+			}
+		</span>
 	}
 	else
 	{
 		<button type="button"
-				class="btn btn-sm btn-link pdtree-child-filter-toggle"
+				class="pdtree-child-filter-toggle"
 				title="@ToggleText"
 				aria-label="@ToggleText"
 				@onclick="Open">
-			<i class="fas fa-filter" aria-hidden="true"></i>
+			<i class="@Options.ChildFilterIconCssClass" aria-hidden="true"></i>
 		</button>
 	}
 </span>

@@ -348,6 +348,7 @@ This component has no public parameters.
 | ShowRoot | bool | Gets or sets whether the root node is displayed. |
 | ShowLines | bool | Gets or sets whether connecting lines are displayed between nodes. |
 | Sort | Comparison<TItem>? | Gets or sets an optional comparison used to sort sibling items. |
+| TreeOptions | PDTreeOptions? | Gets or sets how the tree pages and filters its nodes, and how its pager and filter look. Unset uses the app-wide options. |
 | Ready | EventCallback | Gets or sets an optional callback invoked once the tree has first loaded. |
 | ExceptionHandler | EventCallback<Exception> | Gets or sets an optional callback invoked when an exception occurs while fetching items. |
 | CheckedKeys | List<string> | Gets or sets the keys of the currently checked items. Bindable with <c>@bind-CheckedKeys</c>. |
@@ -898,6 +899,7 @@ This component has no public parameters.
 | TreeContextMenuClick | EventCallback<MenuItemEventArgs> | Event raised whenever the user clicks on a context menu item from the tree. |
 | TreeContextItems | List<MenuItem> | Sets the Tree context menu items. |
 | TreeSort | Comparison<FileExplorerItem>? | Optional sort function to use on sibling tree nodes. |
+| TreeOptions | PDTreeOptions? | Gets or sets how the folder tree pages and filters its nodes, and how its pager and filter look. Unset uses the app-wide options. |
 | UploadCompleted | EventCallback<DropZoneUploadCompletedEventArgs> | Event raised whenever a file upload completes. |
 | UploadProgress | EventCallback<DropZoneUploadProgressEventArgs> | Event raised periodically during a file upload. |
 | UploadRequest | EventCallback<DropZoneEventArgs> | Event raised whenever the user drops one or more files on to the file explorer. |
@@ -935,6 +937,7 @@ This component has no public parameters.
 | HideOnBackgroundClick | bool | Gets or sets whether the modal should hide when the background is clicked. |
 | ModalHidden | EventCallback<string> | An event callback that is invoked when the modal is hidden. |
 | TreeSort | Comparison<FileExplorerItem>? | Optional sort function to use on sibling tree nodes. |
+| TreeOptions | PDTreeOptions? | Gets or sets how the folder tree pages and filters its nodes, and how its pager and filter look. Unset uses the app-wide options. |
 | ReadOnlyIconClass | string? | Gets or sets the CSS class for the read-only icon (e.g., "fa fa-solid fa-lock"). When set, this icon is used instead of ReadOnlyPostfix text. |
 | ReadOnlyIndicatorPosition | ReadOnlyIndicatorPosition | Gets or sets the position of the read-only indicator relative to the filename. Default is After for backward compatibility. |
 
@@ -2278,6 +2281,7 @@ This component has no public parameters.
 | Name | Type | Description |
 |------|------|-------------|
 | AfterEdit | EventCallback<TreeNodeAfterEditEventArgs<TItem>> | Callback fired after a node edit ends. |
+| AllowChildFilter | bool | Gets or sets whether an expanded node with enough children offers a filter of them. Unset uses PDTreeOptions.AllowChildFilter. |
 | AllowDrag | bool | Gets or sets whether nodes may be dragged. |
 | AllowDrop | bool | Gets or sets whether items may be dropped onto nodes. |
 | AllowDropInBetween | bool | Gets or sets whether nodes can be dropped before or after other nodes. |
@@ -2285,6 +2289,9 @@ This component has no public parameters.
 | AllowSelection | bool | Gets or sets whether selection is allowed. |
 | BeforeEdit | EventCallback<TreeNodeBeforeEditEventArgs<TItem>> | Callback fired before a node edit begins. |
 | BeforeSelectionChange | EventCallback<TreeBeforeSelectionChangeEventArgs<TItem>> | Gets or sets an event callback raised just before the selection changes. |
+| ChildFilterThreshold | int | Gets or sets the fewest children a node must have before it offers a filter. Unset uses PDTreeOptions.ChildFilterThreshold. |
+| ChildPageSize | int | Gets or sets the number of child nodes on a page. Unset uses PDTreeOptions.ChildPageSize. |
+| ChildPageType | PageType | Gets or sets whether a node's child nodes are shown a page at a time. Unset uses PDTreeOptions.ChildPageType. |
 | ClearOnCollapse | bool | Should a node clear its child content on collapse? Doing so will force a re-load of child nodes if it is re-expanded. Only applicable when LoadOnDemand = true. |
 | DataProvider | IDataProviderService<TItem> | Gets or sets the <see cref="IDataProviderService{TItem}"/> instance to use to fetch data. |
 | Drop | EventCallback<DropEventArgs> | Callback fired whenever a drag operation ends on a node within the tree. |
@@ -2302,6 +2309,7 @@ This component has no public parameters.
 | NodeTemplate | RenderFragment<TreeNode<TItem>>? | Gets or sets the template to render for each node. |
 | NodeUpdated | EventCallback<TreeNode<TItem>> | Callback fired whenever a tree node is updated. |
 | OptimizeRendering | bool | Gets or sets whether each <see cref="PDTreeNode{TItem}"/> skips re-rendering (and so skips re-invoking <see cref="NodeTemplate"/>) when none of its own observable state has changed since its last render. Without this, every render of an ancestor component — including one entirely unrelated to the tree — unconditionally re-renders every currently expanded node, which scales with (expanded node count) and dominates render time on a large, mostly-expanded tree. Off by default to preserve existing behaviour for callers that mutate node data in place without signalling the change through <see cref="TreeNode{TItem}.RenderVersion"/> — call <see cref="RefreshNode"/> after such a mutation once this is enabled. |
+| Options | PDTreeOptions? | Gets or sets how the tree pages and filters the children of a node, and how its pager and filter look. Unset uses the app-wide options. |
 | ParentKeyField | Func<TItem, object>? | A function that selects the field that contains the parent key value. |
 | Ready | EventCallback | Gets or sets an event callback raised when the component has performed all its initialization. |
 | RightClickSelectsItem | bool | Gets or sets whether right clicking on an item selects it. |
@@ -2312,6 +2320,8 @@ This component has no public parameters.
 | Sort | Comparison<TItem>? | A function used to determine sort order of child nodes. |
 | TextField | Func<TItem, object>? | A function that selects the field to display for the item. |
 | ToolTip | Func<TItem, string>? | A function that returns the tool tip text for a node. |
+
+**App-wide defaults:** `services.AddPanoramicDataBlazor(options => { ... })` sets `options.Tree` (a `PDTreeOptions`: paging, the child filter, their labels, button class and icons) for every PDTree, including those inside PDCheckboxTree, PDFileExplorer and PDFileModal, which take the same options as `TreeOptions`. A tree's own `Options` replace the app's, and a parameter set on a single PDTree takes precedence over both. Sizes and colours are CSS variables, `--pd-tree-pager-*` and `--pd-tree-filter-*`, listed on the PDTree 5 demo page.
 
 ---
 

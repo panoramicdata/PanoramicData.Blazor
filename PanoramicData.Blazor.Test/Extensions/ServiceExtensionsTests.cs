@@ -47,17 +47,21 @@ public class ServiceExtensionsTests
 	}
 
 	/// <summary>
-	/// The registration with options adds the same four services plus the PDConfirm options, holding what was set and the
-	/// defaults for the rest.
+	/// The registration with options adds the same four services plus the PDConfirm and PDTree options, holding what was
+	/// set and the defaults for the rest.
 	/// </summary>
 	[Fact]
-	public void AddPanoramicDataBlazor_WithOptions_RegistersTheConfirmOptions()
+	public void AddPanoramicDataBlazor_WithOptions_RegistersTheOptions()
 	{
 		var services = new ServiceCollection();
 
-		services.AddPanoramicDataBlazor(options => options.Confirm.NoCssClass = "btn-secondary").Should().BeSameAs(services);
+		services.AddPanoramicDataBlazor(options =>
+		{
+			options.Confirm.NoCssClass = "btn-secondary";
+			options.Tree.ChildPageSize = 50;
+		}).Should().BeSameAs(services);
 
-		services.Should().HaveCount(5);
+		services.Should().HaveCount(6);
 		ShouldRegisterScoped<IBlockOverlayService, BlockOverlayService>(services);
 		services.Should().ContainSingle(d => d.ServiceType == typeof(PDConfirmOptions))
 			.Which.Lifetime.Should().Be(ServiceLifetime.Singleton);
@@ -67,6 +71,7 @@ public class ServiceExtensionsTests
 		confirm.YesCssClass.Should().Be("btn-primary");
 		confirm.ShowClose.Should().BeFalse();
 		confirm.Size.Should().Be(ModalSizes.Large);
+		provider.GetRequiredService<PDTreeOptions>().Should().Be(new PDTreeOptions { ChildPageSize = 50 });
 	}
 
 	/// <summary>The registration with options refuses a missing configure action.</summary>

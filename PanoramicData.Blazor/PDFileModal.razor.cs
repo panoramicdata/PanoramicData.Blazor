@@ -208,6 +208,12 @@ public partial class PDFileModal : IAsyncDisposable
 	[Parameter] public Comparison<FileExplorerItem>? TreeSort { get; set; }
 
 	/// <summary>
+	/// Gets or sets how the folder tree pages and filters its nodes, and how its pager and filter look. Unset uses the app-wide
+	/// options, as <see cref="PDTree{TItem}.Options"/> does.
+	/// </summary>
+	[Parameter] public PDTreeOptions? TreeOptions { get; set; }
+
+	/// <summary>
 	/// Gets or sets the CSS class for the read-only icon (e.g., "fa fa-solid fa-lock").
 	/// When set, this icon is used instead of ReadOnlyPostfix text.
 	/// </summary>

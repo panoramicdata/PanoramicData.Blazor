@@ -6,7 +6,8 @@ namespace PanoramicData.Blazor;
 public partial class PDTree<TItem>
 {
 	/// <summary>
-	/// Gets or sets whether a node's child nodes are shown a page at a time. <see cref="PageType.Paged"/> by default:
+	/// Gets or sets whether a node's child nodes are shown a page at a time. Unset uses
+	/// <see cref="PDTreeOptions.ChildPageType"/>, <see cref="PageType.Paged"/> by default:
 	/// a node with more than <see cref="ChildPageSize"/> children shows one page of them, with a pager row after them.
 	/// <see cref="PageType.Unpaged"/> shows every child, as earlier versions did.
 	/// </summary>
@@ -14,34 +15,44 @@ public partial class PDTree<TItem>
 
 	/// <summary>
 	/// Gets or sets the number of child nodes on a page when <see cref="ChildPageType"/> is <see cref="PageType.Paged"/>.
-	/// 100 by default; a value below 1 is read as 1.
+	/// Unset uses <see cref="PDTreeOptions.ChildPageSize"/>, 100 by default; a value below 1 is read as 1.
 	/// </summary>
 	[Parameter] public int ChildPageSize { get; set; } = 100;
 
 	/// <summary>
 	/// Gets or sets whether an expanded node with at least <see cref="ChildFilterThreshold"/> children offers, in its own
-	/// row, a filter that shows only the children whose text contains what is typed, ignoring case. True by default, and
-	/// independent of <see cref="ChildPageType"/>.
+	/// row, a filter that shows only the children whose text contains what is typed, ignoring case. Unset uses
+	/// <see cref="PDTreeOptions.AllowChildFilter"/>, true by default; independent of <see cref="ChildPageType"/>.
 	/// </summary>
 	[Parameter] public bool AllowChildFilter { get; set; } = true;
 
 	/// <summary>
-	/// Gets or sets the fewest children a node must have before it offers a filter. 20 by default; a value below 1 is
-	/// read as 1.
+	/// Gets or sets the fewest children a node must have before it offers a filter. Unset uses
+	/// <see cref="PDTreeOptions.ChildFilterThreshold"/>, 20 by default; a value below 1 is read as 1.
 	/// </summary>
 	[Parameter] public int ChildFilterThreshold { get; set; } = 20;
 
 	private int PageSize => Math.Max(1, ChildPageSize);
 
+	private TreeNode<TItem>? _pageStartToScrollTo;
+
+	/// <summary>
+	/// Gets the node whose children are the tree's top-level nodes: the root, or its only child when the root is hidden.
+	/// </summary>
+	private TreeNode<TItem> TopLevelParent => !ShowRoot && RootNode.Nodes is { Count: 1 } nodes ? nodes[0] : RootNode;
+
 	/// <summary>
 	/// Gets whether the given node's children can be filtered: <see cref="AllowChildFilter"/> is set and the node has
-	/// at least <see cref="ChildFilterThreshold"/> children.
+	/// at least <see cref="ChildFilterThreshold"/> children. The parent of the top-level nodes also needs
+	/// <see cref="PDTreeOptions.AllowTopLevelFilter"/>.
 	/// </summary>
 	/// <param name="node">The parent node.</param>
 	public bool CanFilterChildren(TreeNode<TItem> node)
 	{
 		ArgumentNullException.ThrowIfNull(node);
-		return AllowChildFilter && node.Nodes?.Count >= Math.Max(1, ChildFilterThreshold);
+		return AllowChildFilter
+			&& node.Nodes?.Count >= Math.Max(1, ChildFilterThreshold)
+			&& (CurrentOptions.AllowTopLevelFilter || node != TopLevelParent);
 	}
 
 	/// <summary>
@@ -117,6 +128,50 @@ public partial class PDTree<TItem>
 		node.ChildPageIndex = clamped;
 		RefreshNode(node);
 		await InvokeAsync(StateHasChanged).ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Shows the given page as the pager's buttons do: then scrolls back to its start, unless
+	/// <see cref="PDTreeOptions.ScrollToPageStart"/> is off.
+	/// </summary>
+	/// <param name="node">The parent node.</param>
+	/// <param name="pageIndex">The index of the page to show, from zero.</param>
+	internal Task TurnToChildPageAsync(TreeNode<TItem> node, int pageIndex)
+	{
+		_pageStartToScrollTo = CurrentOptions.ScrollToPageStart ? node : null;
+		return SetChildPageAsync(node, pageIndex);
+	}
+
+	// Runs after the page is drawn. "nearest" leaves the scroll position alone when the start is already in sight
+	private async Task ScrollToPageStartAsync()
+	{
+		if (_pageStartToScrollTo is not { } parent || _commonModule is null)
+		{
+			return;
+		}
+
+		_pageStartToScrollTo = null;
+
+		// the top-level nodes have no parent row to scroll to
+		var row = parent;
+		if (parent == TopLevelParent)
+		{
+			if (GetVisibleChildNodes(parent) is not { Count: > 0 } topLevelNodes)
+			{
+				return;
+			}
+
+			row = topLevelNodes[0];
+		}
+
+		try
+		{
+			await _commonModule.InvokeVoidAsync("scrollIntoViewEx", $"#tree-node-{row.Id} > .pdtreenode_header", "auto", "nearest", "nearest").ConfigureAwait(true);
+		}
+		catch (JSDisconnectedException)
+		{
+			// The circuit is gone, so there is nothing left to do.
+		}
 	}
 
 	/// <summary>
