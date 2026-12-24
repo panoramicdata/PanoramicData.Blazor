@@ -171,6 +171,22 @@ public partial class PDTreeTests
 		tree.FindAll(".pdtreenode > .pdtreenode_header > i.fa-hidden + nav.pdtreenode_content.pdtree-child-pager").Should().ContainSingle();
 	}
 
+	/// <summary>
+	/// Below nodes that have expanders the pager keeps an expander's width, even in a host that hides a leaf's (.fa-hidden).
+	/// </summary>
+	[Fact]
+	public async Task Pager_BelowNodesWithExpanders_KeepsAnExpandersWidth()
+	{
+		AddBigNode(250);
+		_provider.Items.Add(new("grandchild", "c005", "Grandchild"));
+		var tree = RenderItemTree();
+
+		await tree.InvokeAsync(() => tree.Instance.ToggleNodeIsExpandedAsync(Node(tree, "big")));
+
+		tree.FindAll(".pdtreenode_header > i.pdtree-child-pager-gap + nav.pdtree-child-pager").Should().ContainSingle();
+		ComponentStylesheet.Declarations("PDTreeChildPager.razor.css", ".pdtree-child-pager-gap").Should().Equal("visibility: hidden;");
+	}
+
 	/// <summary>Turning the page scrolls back to the parent's row, unless ScrollToPageStart is off.</summary>
 	[Theory]
 	[InlineData(true)]

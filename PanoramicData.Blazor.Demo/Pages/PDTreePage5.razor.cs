@@ -153,6 +153,13 @@ public partial class PDTreePage5
 
 		if (withTenants)
 		{
+			items.Add(new() { Id = 4, Name = "Sites (30)", IconCssClass = "fas fa-fw fa-city me-1", IsGroup = true });
+			for (var i = 0; i < 30; i++)
+			{
+				items.Add(new() { Id = 6000 + i, ParentId = 4, Name = $"Site {i + 1:00}", IconCssClass = "fas fa-fw fa-warehouse me-1" });
+				items.Add(new() { Id = 7000 + i, ParentId = 6000 + i, Name = "Reception", IconCssClass = "fas fa-fw fa-door-open me-1" });
+			}
+
 			items.Add(new() { Id = 1, Name = "Tenants (1,250)", IconCssClass = "fas fa-fw fa-building me-1", IsGroup = true });
 			items.AddRange(Enumerable.Range(0, 1250).Select(i => new TreeItem
 			{

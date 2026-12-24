@@ -2,10 +2,10 @@
 
 @if (PageCount > 1)
 {
-	@* Drawn with a leaf node's elements and classes, so whatever a host does to its nodes' indents the pager follows *@
+	@* Drawn with a node's elements and classes, so whatever a host does to its nodes' indents the pager follows *@
 	<div class="pdtreenode pdtree-child-pager-row">
 		<div class="pdtreenode_header">
-			<i class="far fa-plus-square fa-hidden"></i>
+			<i class="far fa-plus-square @(HasExpandersAbove ? "pdtree-child-pager-gap" : "fa-hidden")"></i>
 			<nav class="pdtreenode_content pdtree-child-pager @(IsTopLevel ? "top-level" : null)"
 				 aria-label="@($"Pages of the items under {ParentNode.Text}: {PageText}")"
 				 @onkeydown:stopPropagation
