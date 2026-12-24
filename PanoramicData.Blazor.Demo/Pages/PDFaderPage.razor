@@ -53,6 +53,16 @@
 	</div>
 </div>
 <div class="row mt-3">
+	<div class="col-md-12">
+		<h5>Width, marking and centre line colours</h5>
+		<div class="d-flex align-items-end gap-4" id="fader-width-examples">
+			<PDFader @bind-Value="_faderValue" MinValue="-10" MaxValue="10" FaderColor="@FaderColor" Label="Default" SnapPoints="@(Snap ? 21 : 0)" />
+			<PDFader @bind-Value="_faderValue" MinValue="-10" MaxValue="10" FaderColor="@FaderColor" Label="100" Width="100" Height="300" MarkingColor="#dc3545" CenterLineColor="#198754" SnapPoints="@(Snap ? 21 : 0)" />
+			<PDFader @bind-Value="_faderValue" MinValue="-10" MaxValue="10" FaderColor="@FaderColor" Label="40" Width="40" FaderLabelPosition="PDFaderLabelPosition.None" MarkingColor="#0d6efd" SnapPoints="@(Snap ? 21 : 0)" />
+		</div>
+	</div>
+</div>
+<div class="row mt-3">
 	<div class="col-md-4">
 		<label>Fader Color</label>
 		<PDColorPicker @bind-Value="FaderColor" CssClass="btn-outline-secondary" />
