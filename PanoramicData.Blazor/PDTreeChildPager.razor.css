@@ -57,11 +57,11 @@
 	color: var(--pd-tree-pager-button-color, color-mix(in srgb, currentColor 80%, transparent));
 }
 
+.pdtree-child-pager-button.plain:disabled {
+	opacity: 0.35;
+}
+
 .pdtree-child-pager-button.plain:hover:not(:disabled) {
 	background: var(--pd-tree-pager-button-hover-bg, color-mix(in srgb, currentColor 20%, transparent));
 	color: var(--pd-tree-pager-button-hover-color, inherit);
-}
-
-.pdtree-child-pager-button.plain:disabled {
-	opacity: 0.35;
 }

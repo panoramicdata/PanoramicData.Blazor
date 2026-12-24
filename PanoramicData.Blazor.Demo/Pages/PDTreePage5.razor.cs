@@ -60,10 +60,20 @@ public partial class PDTreePage5
 
 	private readonly IDataProviderService<TreeItem> _treeDataProvider = CreateProvider(withTenants: true);
 	private readonly IDataProviderService<TreeItem> _checkboxDataProvider = CreateProvider(withTenants: false);
+	private PDTree<TreeItem>? _tree;
+	private PDCheckboxTree<TreeItem>? _checkboxTree;
 
-	private PDTree<TreeItem>? Tree { get; set; }
+	private PDTree<TreeItem>? Tree
+	{
+		get => _tree;
+		set => _tree = value;
+	}
 
-	private PDCheckboxTree<TreeItem>? CheckboxTree { get; set; }
+	private PDCheckboxTree<TreeItem>? CheckboxTree
+	{
+		get => _checkboxTree;
+		set => _checkboxTree = value;
+	}
 
 	private PDTreeOptions Options { get; set; } = CreateOptions();
 
