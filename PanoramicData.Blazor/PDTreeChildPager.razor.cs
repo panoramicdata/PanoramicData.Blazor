@@ -31,6 +31,9 @@ public partial class PDTreeChildPager<TItem> where TItem : class
 
 	private int PageIndex => ParentNode.ChildPageIndex;
 
+	// a host may take away the space a leaf's missing expander leaves, which nodes with an expander still take up
+	private bool HasExpandersAbove => Tree.GetVisibleChildNodes(ParentNode).Any(node => !node.Isleaf);
+
 	// with two pages, previous and next already are the first and the last
 	private bool HasEndButtons => PageCount > 2;
 

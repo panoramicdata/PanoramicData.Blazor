@@ -131,6 +131,7 @@
 				<PDTree @ref="Tree"
 						AllowSelection="true"
 						DataProvider="_treeDataProvider"
+						ExpandOnExpandAll="node => node.Data?.IsGroup == true"
 						IconCssClass="(x, _) => x.IconCssClass"
 						KeyField="x => x.Id"
 						Options="Options"

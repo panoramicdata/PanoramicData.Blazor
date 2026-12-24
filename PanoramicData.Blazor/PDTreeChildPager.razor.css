@@ -1,4 +1,4 @@
-/* The same shape as a node with no children (PDTreeNode.razor.css), whose classes this row also carries */
+/* The same shape as a node (PDTreeNode.razor.css), whose classes this row also carries */
 .pdtree-child-pager-row {
 	padding-left: 1.0rem;
 }
@@ -7,6 +7,11 @@
 	display: flex;
 	align-items: center;
 	white-space: nowrap;
+}
+
+/* the width of an expander, in line with the nodes above that have one */
+.pdtree-child-pager-gap {
+	visibility: hidden;
 }
 
 .pdtree-child-pager {
