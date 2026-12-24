@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace PanoramicData.Blazor.Test.Components;
 
@@ -80,5 +81,28 @@ public class PDMixingDeskTests : BunitContext
 		var component = Render<PDMixingDesk>(parameters => parameters.Add(p => p.MinHeight, string.Empty));
 
 		component.Find("div.pd-mixing-desk").HasAttribute("style").Should().BeFalse();
+	}
+
+	/// <summary>
+	/// A colour picker in a strip of the desk has its popup placed in the viewport when it opens, so the desk's
+	/// horizontal scroll does not clip it (#455). tests/pdmixingdesk-popups.spec.ts checks the placement in a browser.
+	/// </summary>
+	[Fact]
+	public async Task APickerInAStrip_HasItsPopupPlacedInTheViewport()
+	{
+		JSInterop.Mode = JSRuntimeMode.Loose;
+		var module = JSInterop.SetupModule("./_content/PanoramicData.Blazor/PDColorPicker.razor.js");
+		var component = Render<PDMixingDesk>(parameters => parameters
+			.Add(p => p.ChildContent, (RenderFragment)(builder =>
+			{
+				builder.OpenComponent<PDColorPicker>(0);
+				builder.AddAttribute(1, nameof(PDColorPicker.Id), "strip-picker");
+				builder.CloseComponent();
+			})));
+
+		await component.Find(".pd-color-picker-button").ClickAsync(new MouseEventArgs());
+
+		component.Find("div.pd-mixing-desk .pd-color-picker-popup").Should().NotBeNull();
+		module.VerifyInvoke("placePopup").Arguments[0].Should().Be("strip-picker");
 	}
 }
