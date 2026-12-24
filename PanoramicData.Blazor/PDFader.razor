@@ -2,59 +2,131 @@
 @inherits PDAudioControl
 
 @code {
-	private int ControlWidth => 60;
 	private double CenterX => ControlWidth / 2.0;
 	private double TrackWidth => ControlWidth * 0.4; // 40% of total width
 	private double TrackX => (ControlWidth - TrackWidth) / 2.0;
 	private double LabelFontSize => 12;
+	private double OuterWidth => IsHorizontal ? HorizontalLength : ControlWidth;
+	private double CenterY => HorizontalDepth / 2.0;
+	private double TrackDepth => HorizontalDepth * 0.4; // 40% of total depth
+	private double TrackY => (HorizontalDepth - TrackDepth) / 2.0;
 }
 
-<div class="pd-fader @(IsEnabled ? "" : "disabled")" style="display:inline-block; width:@($"{ControlWidth}px"); touch-action:none; user-select:none;">
-	<svg width="@ControlWidth" height="@Height"
-		 @onpointerdown="OnPointerDown"
-		 @ondblclick="OnDoubleClick"
-		 style="cursor:pointer; display:block;">
-		<!-- SVG background with improved contrast -->
-		<rect x="0" y="0" width="@ControlWidth" height="@Height" fill="#222" />
-		<!-- Fader track (centered, narrower) -->
-		<rect x="@TrackX" y="0" width="@TrackWidth" height="@Height" fill="#555" />
-		<line x1="@CenterX" y1="0" x2="@CenterX" y2="@Height" stroke="#fff" stroke-width="1" />
+<div class="pd-fader @(IsEnabled ? "" : "disabled") @(IsHorizontal ? "pd-fader-horizontal" : "")" style="display:inline-block; width:@($"{OuterWidth.ToString(CultureInfo.InvariantCulture)}px"); touch-action:none; user-select:none;" @ref="FaderElement">
+	@if (IsHorizontal)
+	{
+		<svg width="@HorizontalLength" height="@HorizontalDepth"
+			 role="slider"
+			 tabindex="@(IsEnabled && IsKeyboardEnabled ? "0" : null)"
+			 aria-orientation="@AriaOrientation"
+			 aria-valuemin="@MinValue"
+			 aria-valuemax="@MaxValue"
+			 aria-valuenow="@AriaValueNow"
+			 aria-label="@(string.IsNullOrEmpty(Label) ? null : Label)"
+			 aria-disabled="@(IsEnabled ? null : "true")"
+			 @onpointerdown="OnPointerDown"
+			 @ondblclick="OnDoubleClick"
+			 @onkeydown="OnKeyDownAsync"
+			 style="cursor:pointer; display:block;">
+			<!-- SVG background -->
+			<rect x="0" y="0" width="@HorizontalLength" height="@HorizontalDepth" fill="#222" />
+			<!-- Fader track (centred, narrower) -->
+			<rect x="0" y="@TrackY" width="@HorizontalLength" height="@TrackDepth" fill="#555" />
+			<line x1="0" y1="@CenterY" x2="@HorizontalLength" y2="@CenterY" stroke="@CenterLineStroke" stroke-width="1" style="@CenterLineStyle" />
 
-		<!-- Markings (lines first, then text so text appears on top) -->
-		@foreach (var mark in Markings)
-		{
-			<line x1="0" y1="@mark.Y" x2="@ControlWidth" y2="@mark.Y" stroke="#aaa" stroke-width="1" />
-		}
-
-		<!-- Text labels rendered after lines so they appear on top -->
-		@foreach (var mark in Markings)
-		{
-			@if (FaderLabelPosition is PDFaderLabelPosition.Left or PDFaderLabelPosition.Both)
+			<!-- Markings (lines first, then text so text appears on top) -->
+			@foreach (var mark in GetHorizontalMarkings())
 			{
-				<text>
-					<text x="2" y="@(mark.Y)" fill="#fff" font-size="@LabelFontSize" text-anchor="start" dominant-baseline="middle" style="text-shadow:1px 1px 2px #000;">
-						@mark.Label
-					</text>
-				</text>
+				<line x1="@mark.X" y1="0" x2="@mark.X" y2="@HorizontalDepth" stroke="@MarkingStroke" stroke-width="1" style="@MarkingStyle" />
 			}
-			@if (FaderLabelPosition is PDFaderLabelPosition.Right or PDFaderLabelPosition.Both)
+
+			<!-- Text labels: Left draws them above the track, Right below it -->
+			@foreach (var mark in GetHorizontalMarkings().Where(m => m.IsLabelled))
 			{
-				<text>
-					<text x="@(ControlWidth - 2)" y="@(mark.Y)" fill="#fff" font-size="@LabelFontSize" text-anchor="end" dominant-baseline="middle" style="text-shadow:1px 1px 2px #000;">
-						@mark.Label
+				@if (FaderLabelPosition is PDFaderLabelPosition.Left or PDFaderLabelPosition.Both)
+				{
+					<text>
+						<text x="@mark.LabelX" y="2" fill="#fff" font-size="@LabelFontSize" text-anchor="@mark.LabelAnchor" dominant-baseline="hanging" style="text-shadow:1px 1px 2px #000;">
+							@mark.Label
+						</text>
 					</text>
-				</text>
+				}
+				@if (FaderLabelPosition is PDFaderLabelPosition.Right or PDFaderLabelPosition.Both)
+				{
+					<text>
+						<text x="@mark.LabelX" y="@(HorizontalDepth - 2)" fill="#fff" font-size="@LabelFontSize" text-anchor="@mark.LabelAnchor" dominant-baseline="text-after-edge" style="text-shadow:1px 1px 2px #000;">
+							@mark.Label
+						</text>
+					</text>
+				}
 			}
-		}
 
-		<!-- Fader grip (centered on center line) -->
-		<rect x="@(CenterX - (GripWidth / 2.0))" y="@GripY" width="@GripWidth" height="@GripHeight" fill="@FaderColor" rx="@GripRx" />
-		<line x1="@(CenterX - (GripWidth / 2.0))" y1="@CenterLineY" x2="@(CenterX + (GripWidth / 2.0))" y2="@CenterLineY" stroke="#fff" stroke-width="1" />
+			<!-- Fader grip (centred on the centre line) -->
+			<rect x="@HorizontalGripX" y="@HorizontalGripY" width="@GripHeight" height="@HorizontalGripDepth" fill="@FaderColor" rx="@GripRx" />
+			<line x1="@HorizontalCenterLineX" y1="@HorizontalGripY" x2="@HorizontalCenterLineX" y2="@(HorizontalGripY + HorizontalGripDepth)" stroke="#fff" stroke-width="1" />
 
-		<!-- Grip highlights/shadows -->
-		<line x1="@(CenterX - (GripWidth / 2.0))" y1="@(CenterLineY - 2)" x2="@(CenterX + (GripWidth / 2.0))" y2="@(CenterLineY - 2)" stroke="#eee" stroke-width="1" />
-		<line x1="@(CenterX - (GripWidth / 2.0))" y1="@(CenterLineY + 2)" x2="@(CenterX + (GripWidth / 2.0))" y2="@(CenterLineY + 2)" stroke="#111" stroke-width="1" />
-	</svg>
+			<!-- Grip highlights/shadows -->
+			<line x1="@(HorizontalCenterLineX - 2)" y1="@HorizontalGripY" x2="@(HorizontalCenterLineX - 2)" y2="@(HorizontalGripY + HorizontalGripDepth)" stroke="#eee" stroke-width="1" />
+			<line x1="@(HorizontalCenterLineX + 2)" y1="@HorizontalGripY" x2="@(HorizontalCenterLineX + 2)" y2="@(HorizontalGripY + HorizontalGripDepth)" stroke="#111" stroke-width="1" />
+		</svg>
+	}
+	else
+	{
+		<svg width="@ControlWidth" height="@Height"
+			 role="slider"
+			 tabindex="@(IsEnabled && IsKeyboardEnabled ? "0" : null)"
+			 aria-orientation="@AriaOrientation"
+			 aria-valuemin="@MinValue"
+			 aria-valuemax="@MaxValue"
+			 aria-valuenow="@AriaValueNow"
+			 aria-label="@(string.IsNullOrEmpty(Label) ? null : Label)"
+			 aria-disabled="@(IsEnabled ? null : "true")"
+			 @onpointerdown="OnPointerDown"
+			 @ondblclick="OnDoubleClick"
+			 @onkeydown="OnKeyDownAsync"
+			 style="cursor:pointer; display:block;">
+			<!-- SVG background with improved contrast -->
+			<rect x="0" y="0" width="@ControlWidth" height="@Height" fill="#222" />
+			<!-- Fader track (centered, narrower) -->
+			<rect x="@TrackX" y="0" width="@TrackWidth" height="@Height" fill="#555" />
+			<line x1="@CenterX" y1="0" x2="@CenterX" y2="@Height" stroke="@CenterLineStroke" stroke-width="1" style="@CenterLineStyle" />
+
+			<!-- Markings (lines first, then text so text appears on top) -->
+			@foreach (var mark in Markings)
+			{
+				<line x1="0" y1="@mark.Y" x2="@ControlWidth" y2="@mark.Y" stroke="@MarkingStroke" stroke-width="1" style="@MarkingStyle" />
+			}
+
+			<!-- Text labels rendered after lines so they appear on top -->
+			@foreach (var mark in Markings)
+			{
+				@if (FaderLabelPosition is PDFaderLabelPosition.Left or PDFaderLabelPosition.Both)
+				{
+					<text>
+						<text x="2" y="@(mark.Y)" fill="#fff" font-size="@LabelFontSize" text-anchor="start" dominant-baseline="middle" style="text-shadow:1px 1px 2px #000;">
+							@mark.Label
+						</text>
+					</text>
+				}
+				@if (FaderLabelPosition is PDFaderLabelPosition.Right or PDFaderLabelPosition.Both)
+				{
+					<text>
+						<text x="@(ControlWidth - 2)" y="@(mark.Y)" fill="#fff" font-size="@LabelFontSize" text-anchor="end" dominant-baseline="middle" style="text-shadow:1px 1px 2px #000;">
+							@mark.Label
+						</text>
+					</text>
+				}
+			}
+
+			<!-- Fader grip (centered on center line) -->
+			<rect x="@(CenterX - (GripWidth / 2.0))" y="@GripY" width="@GripWidth" height="@GripHeight" fill="@FaderColor" rx="@GripRx" />
+			<line x1="@(CenterX - (GripWidth / 2.0))" y1="@CenterLineY" x2="@(CenterX + (GripWidth / 2.0))" y2="@CenterLineY" stroke="#fff" stroke-width="1" />
+
+			<!-- Grip highlights/shadows -->
+			<line x1="@(CenterX - (GripWidth / 2.0))" y1="@(CenterLineY - 2)" x2="@(CenterX + (GripWidth / 2.0))" y2="@(CenterLineY - 2)" stroke="#eee" stroke-width="1" />
+			<line x1="@(CenterX - (GripWidth / 2.0))" y1="@(CenterLineY + 2)" x2="@(CenterX + (GripWidth / 2.0))" y2="@(CenterLineY + 2)" stroke="#111" stroke-width="1" />
+		</svg>
+	}
 	@if (!string.IsNullOrEmpty(Label))
 	{
 		<div style="text-align:center; font-weight:bold; margin-top:8px;">@Label</div>
