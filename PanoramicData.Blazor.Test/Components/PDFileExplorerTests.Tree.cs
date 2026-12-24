@@ -87,4 +87,15 @@ public partial class PDFileExplorerTests
 		badges.Should().HaveCount(2);
 		badges[0].GetAttribute("title").Should().Be("Starred");
 	}
+
+	/// <summary>TreeOptions reach the folder tree.</summary>
+	[Fact]
+	public void TreeOptions_ReachTheFolderTree()
+	{
+		var options = new PDTreeOptions { AllowChildFilter = false };
+
+		var cut = RenderExplorer(p => p.Add(x => x.TreeOptions, options));
+
+		Tree(cut).Instance.Options.Should().BeSameAs(options);
+	}
 }

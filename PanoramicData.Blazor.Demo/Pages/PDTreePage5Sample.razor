@@ -1,0 +1,23 @@
+@using PanoramicData.Blazor.Demo.Data
+
+@* The tree behind each example on PDTree 5: 40 regions, five to a page *@
+<PDTree @ref="Tree"
+		AllowSelection="true"
+		DataProvider="_dataProvider"
+		IconCssClass="(x, _) => x.IconCssClass"
+		KeyField="x => x.Id"
+		Options="Options"
+		ParentKeyField="x => x.ParentId"
+		Ready="() => Tree?.ExpandAll()"
+		ShowLines="true"
+		TextField="x => x.Name"
+		TItem="TreeItem" />
+
+@code {
+	private readonly IDataProviderService<TreeItem> _dataProvider = PDTreePage5.CreateProvider(withTenants: false);
+
+	private PDTree<TreeItem>? Tree { get; set; }
+
+	/// <summary>Gets or sets the options the example shows.</summary>
+	[Parameter] public PDTreeOptions? Options { get; set; }
+}

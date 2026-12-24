@@ -30,7 +30,7 @@ public partial class PDTreeNode<TItem> where TItem : class
 		bool AllowDropInBetween,
 		int DragOverCount,
 		(DropPosition? Line, bool Into, bool Valid) DropIndicator,
-		(PageType Type, int Size, bool AllowFilter, int FilterThreshold) Paging);
+		PDTreeOptions Options);
 
 	private RenderSnapshot _lastRenderSnapshot;
 
@@ -56,8 +56,7 @@ public partial class PDTreeNode<TItem> where TItem : class
 		var snapshot = new RenderSnapshot(
 			node, node.Data, node.Text, node.IconCssClass, node.IsExpanded, node.IsSelected,
 			node.IsEditing, node.Nodes, node.RenderVersion, ShowLines, AllowDrag, AllowDrop,
-			AllowDropInBetween, _dragOverCount, DropIndicatorSnapshot,
-			(Tree.ChildPageType, Tree.ChildPageSize, Tree.AllowChildFilter, Tree.ChildFilterThreshold));
+			AllowDropInBetween, _dragOverCount, DropIndicatorSnapshot, Tree.CurrentOptions);
 
 		var changed = snapshot != _lastRenderSnapshot;
 		_lastRenderSnapshot = snapshot;
@@ -199,6 +198,13 @@ public partial class PDTreeNode<TItem> where TItem : class
 	private bool IsChildPaged => Node != null && Tree?.IsChildPaged(Node) == true;
 
 	private bool OffersChildFilter => Node is { IsExpanded: true } && Tree?.CanFilterChildren(Node) == true;
+
+	private bool IsChildFilterRevealed => Tree.CurrentOptions.ChildFilterVisibility switch
+	{
+		TreeFilterVisibility.Always => true,
+		TreeFilterVisibility.HoverOrSelected => Node?.IsSelected == true,
+		_ => false
+	};
 
 	private IReadOnlyList<TreeNode<TItem>> VisibleChildNodes
 		=> Node is null ? [] : Tree?.GetVisibleChildNodes(Node) ?? (IReadOnlyList<TreeNode<TItem>>?)Node.Nodes ?? [];

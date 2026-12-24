@@ -67,6 +67,12 @@ public partial class PDCheckboxTree<TItem> : PDComponentBase where TItem : class
 	[Parameter] public Comparison<TItem>? Sort { get; set; }
 
 	/// <summary>
+	/// Gets or sets how the tree pages and filters its nodes, and how its pager and filter look. Unset uses the app-wide
+	/// options, as <see cref="PDTree{TItem}.Options"/> does.
+	/// </summary>
+	[Parameter] public PDTreeOptions? TreeOptions { get; set; }
+
+	/// <summary>
 	/// Gets or sets an optional callback invoked once the tree has first loaded.
 	/// </summary>
 	[Parameter] public EventCallback Ready { get; set; }

@@ -22,6 +22,9 @@
 /* The hover and the selection share this shape, so a host can round both and keep them clear of the panel's edge */
 .pdtreenode .pdtreenode_header .pdtreenode_content {
 	width: 100%;
+
+	/* gives way to a child filter beside it, down to the width of the node's text, before the filter narrows */
+	flex-shrink: 1000;
 	padding-left: 3px;
 	margin-left: 3px;
 	margin-right: var(--pd-tree-node-inset-end, 0);

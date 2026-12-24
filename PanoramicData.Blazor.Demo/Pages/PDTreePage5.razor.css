@@ -1,0 +1,60 @@
+.tree-settings {
+	margin-bottom: 1rem;
+}
+
+.tree-settings legend {
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.tree-settings label {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 0.75rem;
+	align-items: center;
+	min-height: 2.1rem;
+	font-size: 0.875rem;
+}
+
+.tree-box {
+	height: 32rem;
+	overflow: auto;
+	padding: 0.5rem;
+	border: 1px solid var(--bs-border-color);
+	border-radius: 0.375rem;
+}
+
+.tree-code {
+	padding: 0.75rem;
+	border: 1px solid var(--bs-border-color);
+	border-radius: 0.375rem;
+	background-color: var(--bs-tertiary-bg);
+}
+
+::deep .tree-example-scroll {
+	height: 16rem;
+	overflow: auto;
+}
+
+/* The "Colours and Sizes" example */
+.tree-accent {
+	--pd-tree-pager-button-size: 1.5rem;
+	--pd-tree-pager-button-radius: 50%;
+	--pd-tree-pager-button-bg: var(--bs-primary);
+	--pd-tree-pager-button-hover-bg: var(--bs-success);
+	--pd-tree-pager-button-color: white;
+	--pd-tree-pager-color: var(--bs-info);
+	--pd-tree-filter-width: 9rem;
+	--pd-tree-filter-icon-color: var(--bs-warning);
+	--pd-tree-filter-clear-color: var(--bs-danger);
+}
+
+/* The "Nodes With Their Own Spacing" example */
+.tree-tight ::deep .pdtreenode_header > i.fa-hidden {
+	display: none;
+}
+
+.tree-tight ::deep .pdtreenode .pdtreenode_header .pdtreenode_content {
+	margin-left: 5px;
+	padding: 1px 0 1px 5px;
+}

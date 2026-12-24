@@ -70,7 +70,7 @@ public partial class PDTreeTests
 		header.QuerySelectorAll(".pdtree-child-filter-toggle").Should().ContainSingle();
 		tree.FindAll(".pdtree-child-filter input").Should().BeEmpty();
 		var pager = tree.Find("nav.pdtree-child-pager");
-		pager.TextContent.Should().Contain("Page 1 of 3").And.Contain("Showing 1 - 100 of 250");
+		pager.TextContent.Should().Contain("1 - 100 of 250").And.NotContain("Page");
 	}
 
 	/// <summary>The pager's buttons move to the next, last, previous and first pages.</summary>
@@ -84,7 +84,7 @@ public partial class PDTreeTests
 
 		await ClickPagerButtonAsync(tree, 3);
 		tree.WaitForAssertion(() => DrawnChildren(tree).Should().HaveCount(50).And.EndWith("Child 249"));
-		tree.Find("nav.pdtree-child-pager").TextContent.Should().Contain("Page 3 of 3").And.Contain("Showing 201 - 250 of 250");
+		tree.Find("nav.pdtree-child-pager").TextContent.Should().Contain("201 - 250 of 250");
 
 		await ClickPagerButtonAsync(tree, 1);
 		tree.WaitForAssertion(() => DrawnChildren(tree)[0].Should().Be("Child 100"));
@@ -127,7 +127,7 @@ public partial class PDTreeTests
 		await TypeFilterAsync(tree, "child 1");
 
 		tree.WaitForAssertion(() => DrawnChildren(tree).Should().HaveCount(100).And.OnlyContain(text => text.StartsWith("Child 1", StringComparison.Ordinal)));
-		tree.Find(".pdtree-child-filter-count").TextContent.Should().Be("100 of 250 match");
+		tree.Find(".pdtree-child-filter-count").TextContent.Should().Be("100 of 250");
 		tree.FindAll(".pdtree-child-pager").Should().BeEmpty();
 	}
 
@@ -185,14 +185,14 @@ public partial class PDTreeTests
 		tree.WaitForAssertion(() => tree.Find(".pdtree-child-filter").ClassList.Should().Contain("revealed"));
 	}
 
-	/// <summary>The funnel opens the box with the item count; the clear button empties and closes it.</summary>
+	/// <summary>The funnel opens an empty box, with no count until something is typed; the clear button empties and closes it.</summary>
 	[Fact]
 	public async Task Funnel_OpensTheBox_AndClearClosesIt()
 	{
 		var tree = await RenderBigTreeAsync(250);
 
 		await OpenFilterAsync(tree);
-		tree.Find(".pdtree-child-filter-count").TextContent.Should().Be("250 items");
+		tree.FindAll(".pdtree-child-filter-count").Should().BeEmpty();
 		await TypeFilterAsync(tree, "child 24");
 		tree.WaitForAssertion(() => DrawnChildren(tree).Should().HaveCount(10));
 
@@ -238,7 +238,7 @@ public partial class PDTreeTests
 		var tree = await RenderBigTreeAsync(250, p => p.Add(x => x.ChildPageSize, 40));
 
 		DrawnChildren(tree).Should().HaveCount(40);
-		tree.Find("nav.pdtree-child-pager").TextContent.Should().Contain("Page 1 of 7");
+		tree.Find("nav.pdtree-child-pager").TextContent.Should().Contain("1 - 40 of 250");
 	}
 
 	/// <summary>The filter matches text ignoring case, counts the matches and goes back to the first page.</summary>
@@ -257,7 +257,7 @@ public partial class PDTreeTests
 			children.Should().OnlyContain(text => text.StartsWith("Child 1", StringComparison.Ordinal));
 		});
 		Node(tree, "big").ChildPageIndex.Should().Be(0);
-		tree.Find(".pdtree-child-filter-count").TextContent.Should().Be("100 of 250 match");
+		tree.Find(".pdtree-child-filter-count").TextContent.Should().Be("100 of 250");
 	}
 
 	/// <summary>A filter that narrows the children to one page keeps the filter box and drops the pager.</summary>
@@ -281,7 +281,7 @@ public partial class PDTreeTests
 
 		await TypeFilterAsync(tree, "zzz");
 
-		tree.WaitForAssertion(() => tree.Find(".pdtree-child-filter-count").TextContent.Should().Be("0 of 250 match"));
+		tree.WaitForAssertion(() => tree.Find(".pdtree-child-filter-count").TextContent.Should().Be("0 of 250"));
 		DrawnChildren(tree).Should().BeEmpty();
 		tree.FindAll(".pdtree-child-pager").Should().BeEmpty();
 	}
@@ -294,7 +294,7 @@ public partial class PDTreeTests
 
 		await TypeFilterAsync(tree, "<img src=x onerror=alert(1)>");
 
-		tree.WaitForAssertion(() => tree.Find(".pdtree-child-filter-count").TextContent.Should().Be("0 of 250 match"));
+		tree.WaitForAssertion(() => tree.Find(".pdtree-child-filter-count").TextContent.Should().Be("0 of 250"));
 		tree.FindAll("img").Should().BeEmpty();
 		tree.Find(".pdtree-child-filter input").GetAttribute("value").Should().Be("<img src=x onerror=alert(1)>");
 	}
@@ -438,7 +438,7 @@ public partial class PDTreeTests
 		tree.WaitForAssertion(() => DrawnTexts(tree).Should().HaveCount(100));
 		var pager = tree.Find("nav.pdtree-child-pager");
 		pager.ClassList.Should().Contain("top-level");
-		pager.TextContent.Should().Contain("Showing 1 - 100 of 150");
+		pager.TextContent.Should().Contain("1 - 100 of 150");
 		tree.Find(".pdtree-child-filter").ClassList.Should().Contain("top-level");
 	}
 

@@ -1,29 +1,67 @@
-/* lines up with the child nodes: the same indent, and a hidden expander in place of theirs */
+/* The same shape as a node with no children (PDTreeNode.razor.css), whose classes this row also carries */
+.pdtree-child-pager-row {
+	padding-left: 1.0rem;
+}
+
+.pdtree-child-pager-row .pdtreenode_header {
+	display: flex;
+	align-items: center;
+	white-space: nowrap;
+}
+
 .pdtree-child-pager {
 	display: flex;
+	flex: 1 1 auto;
 	align-items: center;
-	flex-wrap: wrap;
-	gap: 6px 10px;
-	padding: 2px 0 4px 1.0rem;
-	font-size: 0.875em;
+	gap: var(--pd-tree-pager-gap, 0.25rem);
+	min-width: 0;
+
+	/* a line of text high, and as with a node any padding a host gives it adds to that */
+	box-sizing: content-box;
+	min-height: 1.5em;
+	margin-left: 3px;
+	padding-left: 3px;
 }
 
-.pdtree-child-pager.top-level {
-	padding-left: 0;
+.pdtree-child-pager-page,
+.pdtree-child-pager-range {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: var(--pd-tree-pager-font-size, 0.875em);
+	color: var(--pd-tree-pager-color, color-mix(in srgb, currentColor 65%, transparent));
 }
 
-.pdtree-child-pager .direction-buttons {
-	display: flex;
+.pdtree-child-pager-page + .pdtree-child-pager-range::before {
+	content: "\00b7";
+	margin-right: var(--pd-tree-pager-gap, 0.25rem);
+}
+
+.pdtree-child-pager-button {
+	flex: 0 0 auto;
+}
+
+/* the look with no ChildPagerButtonCssClass */
+.pdtree-child-pager-button.plain {
+	display: inline-flex;
 	align-items: center;
-	gap: 2px;
-	white-space: nowrap;
+	justify-content: center;
+	width: var(--pd-tree-pager-button-size, 1.25rem);
+	height: var(--pd-tree-pager-button-size, 1.25rem);
+	padding: 0;
+	border: var(--pd-tree-pager-button-border, 0);
+	border-radius: var(--pd-tree-pager-button-radius, 0.25rem);
+	background: var(--pd-tree-pager-button-bg, transparent);
+	font-size: var(--pd-tree-pager-button-font-size, 0.875em);
+	line-height: 1;
+	color: var(--pd-tree-pager-button-color, color-mix(in srgb, currentColor 80%, transparent));
 }
 
-.pdtree-child-pager .pdtree-child-pager-page {
-	padding: 0 6px;
+.pdtree-child-pager-button.plain:disabled {
+	opacity: 0.35;
 }
 
-.pdtree-child-pager .pdtree-child-pager-range {
-	color: var(--bs-secondary-color, #6c757d);
-	white-space: nowrap;
+.pdtree-child-pager-button.plain:hover:not(:disabled) {
+	background: var(--pd-tree-pager-button-hover-bg, color-mix(in srgb, currentColor 20%, transparent));
+	color: var(--pd-tree-pager-button-hover-color, inherit);
 }
