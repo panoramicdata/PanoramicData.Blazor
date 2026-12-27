@@ -3,6 +3,7 @@
 
 @if (IsVisible)
 {
+	var look = CurrentOptions;
 	<div class="pd-dashboard @(CssClass) @Css" id="@Id" tabindex="0" @onkeydown="OnDashboardKeyDown">
 
 		@if (DisplayMode && DisplayModeHeader != DisplayModeHeaderContent.None)
@@ -10,8 +11,8 @@
 			<div class="pd-dashboard-display-header">
 				@if (IsRotationEnabled && Tabs.Count > 1)
 				{
-					<button class="pd-dashboard-display-nav" @onclick="NavigatePreviousTabAsync" title="Previous tab">
-						<span class="fas fa-chevron-left"></span>
+					<button class="@look.DisplayButtonCssClass" @onclick="NavigatePreviousTabAsync" title="Previous tab">
+						<span class="@look.PreviousTabIconCssClass"></span>
 					</button>
 				}
 				<div class="pd-dashboard-display-title">
@@ -31,11 +32,11 @@
 				@if (IsRotationEnabled && Tabs.Count > 1)
 				{
 					<div class="pd-dashboard-display-controls">
-						<button class="pd-dashboard-display-nav" @onclick="ToggleRotationPauseAsync" title="@(_isRotationPaused ? "Resume rotation" : "Pause rotation")">
-							<span class="fas @(_isRotationPaused ? "fa-play" : "fa-pause")"></span>
+						<button class="@look.DisplayButtonCssClass" @onclick="ToggleRotationPauseAsync" title="@(_isRotationPaused ? "Resume rotation" : "Pause rotation")">
+							<span class="@(_isRotationPaused ? look.ResumeRotationIconCssClass : look.PauseRotationIconCssClass)"></span>
 						</button>
-						<button class="pd-dashboard-display-nav" @onclick="NavigateNextTabAsync" title="Next tab">
-							<span class="fas fa-chevron-right"></span>
+						<button class="@look.DisplayButtonCssClass" @onclick="NavigateNextTabAsync" title="Next tab">
+							<span class="@look.NextTabIconCssClass"></span>
 						</button>
 					</div>
 				}
@@ -69,33 +70,33 @@
 				@if (EffectiveIsEditable)
 				{
 					<li class="nav-item">
-						<button class="nav-link pd-dashboard-tab-add" @onclick="AddTabAsync" title="Add tab">
-							<span class="fas fa-plus"></span>
+						<button class="pd-dashboard-tab-add @look.AddTabCssClass" @onclick="AddTabAsync" title="Add tab">
+							<span class="@look.AddTabIconCssClass"></span>
 						</button>
 					</li>
 					<li class="nav-item ms-auto">
-						<button class="nav-link pd-dashboard-settings-btn" @onclick="OpenDashboardConfig" title="Dashboard settings">
-							<span class="fas fa-cog"></span>
+						<button class="pd-dashboard-settings-btn @look.SettingsCssClass" @onclick="OpenDashboardConfigAsync" title="Dashboard settings">
+							<span class="@look.SettingsIconCssClass"></span>
 						</button>
 					</li>
 				}
 				@if (AllowViewModePropertyEdit && !EffectiveIsEditable)
 				{
 					<li class="nav-item ms-auto">
-						<button class="nav-link pd-dashboard-props-btn @(_isEditingViewModeProperties ? "active" : "")"
-								@onclick="OpenViewModePropertyEdit"
+						<button class="pd-dashboard-props-btn @look.OverridesCssClass @(_isEditingViewModeProperties ? "active" : "")"
+								@onclick="OpenViewModePropertyEditAsync"
 								title="Override properties">
-							<span class="fas fa-sliders-h"></span>
+							<span class="@look.OverridesIconCssClass"></span>
 						</button>
 					</li>
 				}
 				@if (ShowEditButton && !IsEditable)
 				{
 					<li class="nav-item @(!EffectiveIsEditable && !AllowViewModePropertyEdit ? "ms-auto" : "")">
-						<button class="nav-link pd-dashboard-edit-btn @(EffectiveIsEditable ? "active" : "")"
+						<button class="pd-dashboard-edit-btn @look.EditCssClass @(EffectiveIsEditable ? "active" : "")"
 								@onclick="ToggleEditModeAsync"
 								title="@(EffectiveIsEditable ? "Done editing" : "Edit dashboard")">
-							<span class="fas @(EffectiveIsEditable ? "fa-check" : "fa-edit")"></span>
+							<span class="@(EffectiveIsEditable ? look.EditDoneIconCssClass : look.EditIconCssClass)"></span>
 						</button>
 					</li>
 				}
@@ -112,6 +113,7 @@
 				<CascadingValue Value="WidgetHeaderCss" Name="DashboardWidgetHeaderCss">
 				<CascadingValue Value="WidgetBorderCss" Name="DashboardWidgetBorderCss">
 				<CascadingValue Value="WidgetContentCss" Name="DashboardWidgetContentCss">
+				<CascadingValue Value="WidgetOptions" Name="DashboardWidgetOptions">
 				<CascadingValue Value="EffectiveProperties" Name="DashboardProperties">
 				<div class="pd-dashboard-grid @(activeTab.Css)"
 					 style="display: grid; grid-template-columns: repeat(@cols, 1fr); grid-auto-rows: @(rowHeight)px; gap: 0.5rem; padding: 0.5rem;"
@@ -122,10 +124,11 @@
 					@foreach (var tile in activeTab.Tiles)
 						{
 							var isMaximized = _maximizedTile == tile;
+							var canMaximize = tile.ShowMaximize ?? ShowMaximize;
 								var gridStyle = isMaximized
 									? $"width: {MaximizePercent}%; height: {MaximizePercent}%;"
 									: $"grid-column: {tile.ColumnIndex + 1} / span {tile.ColumnSpanCount}; grid-row: {tile.RowIndex + 1} / span {tile.RowSpanCount}; display: grid;";
-							var tileClasses = $"pd-dashboard-tile {tile.Css} {(EffectiveIsEditable ? "pd-dashboard-tile-editable" : "")} {(_resizingTile == tile ? "pd-dashboard-tile-resizing" : "")} {(_draggedTile == tile ? "pd-dashboard-tile-dragging" : "")} {(_dragOverTile == tile && _draggedTile != tile ? "pd-dashboard-tile-dragover" : "")} {(isMaximized ? "pd-dashboard-tile-maximized" : "")}";
+							var tileClasses = $"pd-dashboard-tile {tile.Css} {(EffectiveIsEditable ? "pd-dashboard-tile-editable" : "")} {(_resizingTile == tile ? "pd-dashboard-tile-resizing" : "")} {(_draggedTile == tile ? "pd-dashboard-tile-dragging" : "")} {(_dragOverTile == tile && _draggedTile != tile ? "pd-dashboard-tile-dragover" : "")} {(canMaximize ? "pd-dashboard-tile-maximizable" : "")} {(isMaximized ? "pd-dashboard-tile-maximized" : "")}";
 							var resizeInfo = _resizingTile == tile ? $"{tile.ColumnSpanCount} × {tile.RowSpanCount}" : null;
 
 							<div class="@tileClasses"
@@ -142,26 +145,26 @@
 										@tile.ChildContent
 											@if (isMaximized)
 											{
-												<button class="pd-dashboard-maximize-close" @onclick="RestoreTile" @onclick:stopPropagation title="Restore">
-													<span class="fas fa-compress"></span>
-												</button>
-											}
-											@{
-												var canMaximize = tile.ShowMaximize ?? ShowMaximize;
+												<div class="pd-dashboard-tile-toolbar">
+													<button class="pd-dashboard-maximize-close @look.RestoreTileCssClass" draggable="false" title="Restore"
+															@onclick="RestoreTile" @onclick:stopPropagation>
+														<span class="@look.RestoreTileIconCssClass"></span>
+													</button>
+												</div>
 											}
 											@if (!isMaximized && (EffectiveIsEditable || canMaximize))
 										{
 											<div class="pd-dashboard-tile-toolbar">
 												@if (EffectiveIsEditable)
 												{
-													<button class="pd-dashboard-tile-btn pd-dashboard-tile-btn-danger" draggable="false" title="Delete"
+													<button class="@look.DeleteTileCssClass" draggable="false" title="Delete"
 															@onclick="() => RequestDeleteTileAsync(tile)" @onclick:stopPropagation>
-														<span class="fas fa-trash-alt"></span>
+														<span class="@look.DeleteTileIconCssClass"></span>
 													</button>
 												}
-												<button class="pd-dashboard-tile-btn" draggable="false" title="Maximize"
+												<button class="@look.MaximizeTileCssClass" draggable="false" title="Maximize"
 														@onclick="() => MaximizeTile(tile)" @onclick:stopPropagation>
-													<span class="fas fa-expand"></span>
+													<span class="@look.MaximizeTileIconCssClass"></span>
 												</button>
 											</div>
 											@if (EffectiveIsEditable)
@@ -182,7 +185,7 @@
 										<div class="pd-dashboard-tile-add"
 											 style="grid-column: @(addPosition.ColumnIndex + 1) / span 1; grid-row: @(addPosition.RowIndex + 1) / span 1;"
 											 @onclick="RequestAddTileAsync">
-											<span class="fas fa-plus fa-lg"></span>
+											<span class="@look.AddTileIconCssClass"></span>
 											<span class="pd-dashboard-tile-add-label">Add Widget</span>
 										</div>
 									}
@@ -208,111 +211,110 @@
 							</CascadingValue>
 							</CascadingValue>
 							</CascadingValue>
+							</CascadingValue>
 						}
-
-		@if (_isConfiguringDashboard && ActiveTabIndex >= 0 && ActiveTabIndex < Tabs.Count)
-		{
-			<div class="pd-dashboard-config-backdrop" @onclick="CancelDashboardConfig">
-				<div class="pd-dashboard-config-dialog" @onclick:stopPropagation>
-					<div class="pd-dashboard-config-header">
-						<h6 class="mb-0">Dashboard Settings</h6>
-						<button class="pd-dashboard-config-close" @onclick="CancelDashboardConfig" title="Close">
-							<span class="fas fa-times"></span>
-						</button>
-					</div>
-					<div class="pd-dashboard-config-body">
-						<div class="pd-dashboard-config-field">
-							<label>Dashboard Name</label>
-							<input type="text" class="form-control form-control-sm" @bind="_configName" />
-						</div>
-						<div class="pd-dashboard-config-field">
-							<label>Tab Name</label>
-							<input type="text" class="form-control form-control-sm" @bind="_configTabName" />
-						</div>
-						<div class="pd-dashboard-config-field">
-							<label>Columns</label>
-							<input type="number" class="form-control form-control-sm" @bind="_configColumnCount" min="1" max="24" />
-						</div>
-						<div class="pd-dashboard-config-field">
-							<label>Row Height (px)</label>
-							<input type="number" class="form-control form-control-sm" @bind="_configRowHeight" min="40" max="500" />
-						</div>
-						<div class="pd-dashboard-config-separator"><span>Properties</span></div>
-						@foreach (var kvp in _configProperties.ToList())
-						{
-							var propKey = kvp.Key;
-							<div class="pd-dashboard-config-property-row">
-								<input type="text" class="form-control form-control-sm" value="@propKey" readonly title="@propKey" />
-								<input type="text" class="form-control form-control-sm"
-									   @bind:get="kvp.Value"
-									   @bind:set="value => UpdateConfigProperty(propKey, value ?? string.Empty)"
-									   @bind:event="oninput" />
-								<button class="pd-dashboard-tile-btn pd-dashboard-tile-btn-danger"
-										@onclick="() => RemoveConfigProperty(propKey)" type="button" title="Remove property">
-									<span class="fas fa-times"></span>
-								</button>
-							</div>
-						}
-						<div class="pd-dashboard-config-property-row">
-							<input type="text" class="form-control form-control-sm" placeholder="Key" @bind="_newPropertyKey" />
-							<input type="text" class="form-control form-control-sm" placeholder="Value" @bind="_newPropertyValue" />
-							<button class="pd-dashboard-tile-btn" @onclick="AddConfigProperty" type="button" title="Add property">
-								<span class="fas fa-plus"></span>
-							</button>
-						</div>
-					</div>
-					<div class="pd-dashboard-config-footer">
-						<button class="btn btn-sm btn-outline-secondary" @onclick="CancelDashboardConfig">Cancel</button>
-						<button class="btn btn-sm btn-primary" @onclick="ApplyDashboardConfigAsync">Apply</button>
-					</div>
-				</div>
-			</div>
-		}
-
-		@if (_isEditingViewModeProperties)
-		{
-			<div class="pd-dashboard-config-backdrop" @onclick="CloseViewModePropertyEdit">
-				<div class="pd-dashboard-config-dialog" @onclick:stopPropagation>
-					<div class="pd-dashboard-config-header">
-						<h6 class="mb-0">View Property Overrides</h6>
-						<button class="pd-dashboard-config-close" @onclick="CloseViewModePropertyEdit" title="Close">
-							<span class="fas fa-times"></span>
-						</button>
-					</div>
-					<div class="pd-dashboard-config-body">
-						@if (Properties is null || Properties.Count == 0)
-						{
-							<p class="text-muted small mb-0">No dashboard properties are defined.</p>
-						}
-						else
-						{
-							@foreach (var kvp in Properties)
-							{
-								var key = kvp.Key;
-								var overrideValue = _viewModePropertyOverrides.TryGetValue(key, out var ov) ? ov : kvp.Value;
-								<div class="pd-dashboard-config-field">
-									<label>@key</label>
-									<input type="text" class="form-control form-control-sm"
-										   @bind:get="overrideValue"
-										   @bind:set="value => SetViewModePropertyOverride(key, value ?? string.Empty)"
-										   @bind:event="oninput" />
-								</div>
-							}
-						}
-					</div>
-					<div class="pd-dashboard-config-footer">
-						<button class="btn btn-sm btn-outline-secondary" @onclick="ResetViewModeProperties">Reset to Defaults</button>
-						<button class="btn btn-sm btn-primary" @onclick="CloseViewModePropertyEdit">Done</button>
-					</div>
-				</div>
-			</div>
-		}
 
 		@if (EffectiveIsEditable && ConfirmTileDelete)
 		{
 			<PDConfirm @ref="ConfirmDeleteDialog"
 					   Title="Delete Widget"
 					   Message="Are you sure you want to delete this widget?" />
+		}
+
+		@if (EffectiveIsEditable || _isConfiguringDashboard)
+		{
+			<PDModal @ref="SettingsDialog"
+					 BodyCssClass="pd-dashboard-config-body"
+					 ButtonClick="OnSettingsButtonAsync"
+					 ButtonSize="look.DialogButtonSize"
+					 Buttons="_settingsButtons"
+					 CssClass="pd-dashboard-settings-dialog"
+					 Hidden="OnSettingsHidden"
+					 HideOnBackgroundClick="true"
+					 ShowClose="true"
+					 Size="look.DialogSize"
+					 Title="Dashboard Settings">
+				@if (_isConfiguringDashboard)
+				{
+					<div class="pd-dashboard-config-field">
+						<label>Dashboard Name</label>
+						<input type="text" class="form-control form-control-sm" @bind="_configName" />
+					</div>
+					<div class="pd-dashboard-config-field">
+						<label>Tab Name</label>
+						<input type="text" class="form-control form-control-sm" @bind="_configTabName" />
+					</div>
+					<div class="pd-dashboard-config-field">
+						<label>Columns</label>
+						<input type="number" class="form-control form-control-sm" @bind="_configColumnCount" min="1" max="24" />
+					</div>
+					<div class="pd-dashboard-config-field">
+						<label>Row Height (px)</label>
+						<input type="number" class="form-control form-control-sm" @bind="_configRowHeight" min="40" max="500" />
+					</div>
+					<div class="pd-dashboard-config-separator"><span>Properties</span></div>
+					@foreach (var kvp in _configProperties.ToList())
+					{
+						var propKey = kvp.Key;
+						<div class="pd-dashboard-config-property-row">
+							<input type="text" class="form-control form-control-sm" value="@propKey" readonly title="@propKey" />
+							<input type="text" class="form-control form-control-sm"
+								   @bind:get="kvp.Value"
+								   @bind:set="value => UpdateConfigProperty(propKey, value ?? string.Empty)"
+								   @bind:event="oninput" />
+							<button class="@look.RemovePropertyCssClass"
+									@onclick="() => RemoveConfigProperty(propKey)" type="button" title="Remove property">
+								<span class="@look.RemovePropertyIconCssClass"></span>
+							</button>
+						</div>
+					}
+					<div class="pd-dashboard-config-property-row">
+						<input type="text" class="form-control form-control-sm" placeholder="Key" @bind="_newPropertyKey" />
+						<input type="text" class="form-control form-control-sm" placeholder="Value" @bind="_newPropertyValue" />
+						<button class="@look.AddPropertyCssClass" @onclick="AddConfigProperty" type="button" title="Add property">
+							<span class="@look.AddPropertyIconCssClass"></span>
+						</button>
+					</div>
+				}
+			</PDModal>
+		}
+
+		@if (AllowViewModePropertyEdit || _isEditingViewModeProperties)
+		{
+			<PDModal @ref="OverridesDialog"
+					 BodyCssClass="pd-dashboard-config-body"
+					 ButtonClick="OnOverridesButtonAsync"
+					 ButtonSize="look.DialogButtonSize"
+					 Buttons="_overridesButtons"
+					 CssClass="pd-dashboard-overrides-dialog"
+					 Hidden="OnOverridesHidden"
+					 HideOnBackgroundClick="true"
+					 ShowClose="true"
+					 Size="look.DialogSize"
+					 Title="View Property Overrides">
+				@if (_isEditingViewModeProperties)
+				{
+					@if (Properties is null || Properties.Count == 0)
+					{
+						<p class="text-muted small mb-0">No dashboard properties are defined.</p>
+					}
+					else
+					{
+						@foreach (var kvp in Properties)
+						{
+							var key = kvp.Key;
+							var overrideValue = _viewModePropertyOverrides.TryGetValue(key, out var ov) ? ov : kvp.Value;
+							<div class="pd-dashboard-config-field">
+								<label>@key</label>
+								<input type="text" class="form-control form-control-sm"
+									   @bind:get="overrideValue"
+									   @bind:set="value => SetViewModePropertyOverride(key, value ?? string.Empty)"
+									   @bind:event="oninput" />
+							</div>
+						}
+					}
+				}
+			</PDModal>
 		}
 	</div>
 }

@@ -111,6 +111,15 @@ public partial class PDDashboardDocumentation
 		}
 	];
 
+	private const string _appWideExample = """
+		services.AddPanoramicDataBlazor(options =>
+		{
+			options.Dashboard.DialogButtonSize = ButtonSizes.Small;
+			options.Dashboard.ApplyIconCssClass = "fas fa-check";
+			options.Dashboard.RemovePropertyIconCssClass = "fas fa-trash-alt";
+		});
+		""";
+
 	private const string _basicExample = """
 		<PDDashboard Tabs="_tabs"
 		             ColumnCount="4"

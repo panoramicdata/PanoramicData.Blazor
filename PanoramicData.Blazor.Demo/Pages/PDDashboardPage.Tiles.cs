@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components.Rendering;
 using PanoramicData.Blazor.Enums;
 
 namespace PanoramicData.Blazor.Demo.Pages;
@@ -26,7 +27,7 @@ public partial class PDDashboardPage
 				new PDDashboardTile
 				{
 					RowIndex = 0, ColumnIndex = 2, ColumnSpanCount = 2,
-					ChildContent = BuildWidget("Status", PDWidgetType.Html, "<div class='p-3'><h5 class='text-success'>All Systems Operational</h5><p class='mb-0 text-muted'>Last checked: just now</p></div>", icon: "fas fa-check-circle")
+					ChildContent = BuildWidget("Status", PDWidgetType.Html, "<div class='p-3'><h5 class='text-success'>All Systems Operational</h5><p class='mb-0 text-muted'>Last checked: just now</p></div>", icon: "fas fa-check-circle", headerActions: StatusHeaderActions)
 				},
 				new PDDashboardTile
 				{
@@ -66,7 +67,18 @@ public partial class PDDashboardPage
 			]
 		};
 
-	private RenderFragment BuildWidget(string title, PDWidgetType type, string? content = null, string? icon = null) => builder =>
+	private void StatusHeaderActions(RenderTreeBuilder builder)
+	{
+		builder.OpenElement(0, "button");
+		builder.AddAttribute(1, "type", "button");
+		builder.AddAttribute(2, "class", "btn btn-sm btn-link lh-1 p-0");
+		builder.AddAttribute(3, "title", "Check now");
+		builder.AddAttribute(4, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, () => LogEvent("CheckNow")));
+		builder.AddMarkupContent(5, "<span class=\"fas fa-stethoscope\"></span>");
+		builder.CloseElement();
+	}
+
+	private RenderFragment BuildWidget(string title, PDWidgetType type, string? content = null, string? icon = null, RenderFragment? headerActions = null) => builder =>
 	{
 		builder.OpenComponent<PDWidget>(0);
 		builder.AddAttribute(1, nameof(PDWidget.Title), title);
@@ -88,6 +100,11 @@ public partial class PDDashboardPage
 			EventCallback.Factory.Create<PDWidgetType>(this, wt => OnWidgetTypeChanged(widgetTitle, wt)));
 		builder.AddAttribute(7, nameof(PDWidget.TitleChanged),
 			EventCallback.Factory.Create<string>(this, newTitle => OnWidgetTitleChanged(widgetTitle, newTitle)));
+		if (headerActions is not null)
+		{
+			builder.AddAttribute(8, nameof(PDWidget.HeaderActions), headerActions);
+		}
+
 		builder.CloseComponent();
 	};
 

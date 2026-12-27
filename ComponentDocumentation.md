@@ -599,6 +599,8 @@ This component has no public parameters.
 | Name | string? | Gets or sets the dashboard display name. |
 | ShowName | bool | Gets or sets whether to show the dashboard name in a header row above the tab bar. |
 | DisplayModeHeader | DisplayModeHeaderContent | Gets or sets what to display in the header row when in display mode. |
+| Options | PDDashboardOptions? | Gets or sets how this dashboard's buttons and dialogs look. Unset uses the app-wide options. |
+| WidgetOptions | PDWidgetOptions? | Gets or sets how the buttons of this dashboard's widgets look. An individual widget can override it via its own Options. |
 | AllowViewModePropertyEdit | bool | Gets or sets whether users in regular view (not display mode or edit mode) can override property values for their session. |
 | ShowEditButton | bool | Gets or sets whether to show the built-in edit mode toggle button. Only shown when <see cref="IsEditable"/> is not forced on externally. Default true. |
 | Properties | Dictionary<string, string>? | Gets or sets dashboard-level properties as string key/value pairs. These are cascaded to all widgets and can be overridden at the widget level. |
@@ -612,6 +614,8 @@ This component has no public parameters.
 | OnSettingsChanged | EventCallback | Fired when settings change. |
 | ActiveTabChanged | EventCallback<int> | Fired when the active tab changes. |
 | OnEditModeChanged | EventCallback<bool> | Fired when the IsEditable property changes value. |
+
+**App-wide defaults:** `services.AddPanoramicDataBlazor(options => { ... })` sets `options.Dashboard` (a `PDDashboardOptions`: the CSS class and icon of every button the dashboard draws, and the size of its dialogs) for every PDDashboard. Its defaults are PDDashboard's own look, and a dashboard's `Options` replace it. Colours and sizes are CSS variables: `--pd-dashboard-tile-btn-*`, `--pd-dashboard-bar-btn-*` and `--pd-dashboard-tile-toolbar-height`.
 
 ---
 
@@ -1516,7 +1520,7 @@ This component has no public parameters.
 | ChildContent | RenderFragment? | Sets the content displayed in the modal dialog body. |
 | Shown | EventCallback | An event callback that is invoked when the modal is shown. |
 | Size | ModalSizes | Sets the size of the modal dialog. |
-| Buttons | List<ToolbarItem> | Sets the buttons displayed in the modal dialog footer. |
+| Buttons | List<ToolbarItem> | Sets the buttons displayed in the modal dialog footer. Unset shows Yes and No, styled by PDModalOptions. |
 | ButtonClick | EventCallback<string> | Event triggered whenever the user clicks on a button. |
 | CloseOnEscape | bool | Close the modal when the user presses the escape key? |
 | ShowClose | bool | Display the close button in the top right of the modal? |
@@ -1525,6 +1529,8 @@ This component has no public parameters.
 | Id | string | Gets the unique identifier of the modal. |
 | ShowFooter | bool | Gets or sets whether the modal footer is rendered. |
 | HideOnNavigation | bool | Automatically hide the modal when the user navigates to a new location, so a dialog (and its backdrop) is never left open after navigation. Defaults to true. |
+
+**App-wide defaults:** `services.AddPanoramicDataBlazor(options => { ... })` sets `options.Modal` (a `PDModalOptions`: the Yes and No button classes and icons) for every PDModal given no `Buttons`. Its defaults are PDModal's own look, and `Buttons` set on a single PDModal takes precedence.
 
 ---
 
@@ -2435,6 +2441,7 @@ This component has no public parameters.
 | HorizontalOverflow | OverflowBehavior | Gets or sets the horizontal overflow behavior for widget content. |
 | ContentAlignment | ContentAlignment | Gets or sets the vertical content alignment. |
 | ChildContent | RenderFragment? | Gets or sets the child content for Custom widget type. |
+| HeaderActions | RenderFragment? | Gets or sets the host's own controls for the header, shown between the title and the built-in buttons and kept clear of the buttons <see cref="PDDashboard"/> draws over a tile's corner. Setting it shows the header even without a title. Clicks on it do not propagate out of the widget. |
 | OnRefresh | EventCallback | Gets or sets the callback fired on content refresh. |
 | OnConfigure | EventCallback | Gets or sets the callback fired when the configure button is clicked. |
 | ContentChanged | EventCallback<string?> | Fired when content is changed via the configuration panel. |
@@ -2445,6 +2452,9 @@ This component has no public parameters.
 | ClockDateFormat | string | Gets or sets the clock date format string. |
 | ImageMimeType | string | Gets or sets the MIME type for image content bytes. |
 | Properties | Dictionary<string, string>? | Gets or sets widget-level properties as string key/value pairs. These override any dashboard-level properties with the same key. |
+| Options | PDWidgetOptions? | Gets or sets how this widget's buttons look. Unset uses the dashboard's WidgetOptions, then the app-wide options. |
+
+**App-wide defaults:** `services.AddPanoramicDataBlazor(options => { ... })` sets `options.Widget` (a `PDWidgetOptions`: the CSS class and icon of every button the widget draws) for every PDWidget. Its defaults are PDWidget's own look, and a dashboard's `WidgetOptions` or a widget's `Options` replace it. Colours and sizes are CSS variables: `--pd-widget-header-btn-*` and `--pd-widget-header-actions-*`.
 
 ---
 

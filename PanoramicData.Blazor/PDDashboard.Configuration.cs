@@ -6,7 +6,9 @@ namespace PanoramicData.Blazor;
 public partial class PDDashboard
 {
 	// Dashboard configuration
+	private PDModal? _settingsDialog;
 	private bool _isConfiguringDashboard;
+	private PDDashboardTab? _configTab;
 	private string _configName = string.Empty;
 	private string _configTabName = string.Empty;
 	private int _configColumnCount;
@@ -15,13 +17,22 @@ public partial class PDDashboard
 	private string _newPropertyKey = string.Empty;
 	private string _newPropertyValue = string.Empty;
 
-	private void OpenDashboardConfig()
+	/// <summary>Gets or sets the settings dialog; set by the markup's <c>@ref</c>.</summary>
+	internal PDModal? SettingsDialog
+	{
+		get => _settingsDialog;
+		set => _settingsDialog = value;
+	}
+
+	private async Task OpenDashboardConfigAsync()
 	{
 		if (ActiveTab is not { } activeTab)
 		{
 			return;
 		}
 
+		// Rotation can change the active tab while the dialog is open
+		_configTab = activeTab;
 		_configName = Name ?? string.Empty;
 		_configTabName = activeTab.Name;
 		_configColumnCount = activeTab.ColumnCount ?? ColumnCount;
@@ -32,29 +43,37 @@ public partial class PDDashboard
 		_newPropertyKey = string.Empty;
 		_newPropertyValue = string.Empty;
 		_isConfiguringDashboard = true;
+		await ShowDialogAsync(SettingsDialog).ConfigureAwait(true);
 	}
 
-	private void CancelDashboardConfig()
+	private Task OnSettingsButtonAsync(string key)
+		=> key == "settings-apply" ? ApplyDashboardConfigAsync() : HideDialogAsync(SettingsDialog);
+
+	private void OnSettingsHidden() => _isConfiguringDashboard = false;
+
+	private Task ShowDialogAsync(PDModal? dialog)
 	{
-		_isConfiguringDashboard = false;
+		// The dialog's fields are drawn before it is shown
+		StateHasChanged();
+		return dialog?.ShowAsync() ?? Task.CompletedTask;
 	}
+
+	private static Task HideDialogAsync(PDModal? dialog) => dialog?.HideAsync() ?? Task.CompletedTask;
 
 	private async Task ApplyDashboardConfigAsync()
 	{
-		if (ActiveTab is { } activeTab)
+		if (_configTab is not null)
 		{
-			activeTab.Name = _configTabName;
-			activeTab.ColumnCount = _configColumnCount;
-			activeTab.TileRowHeightPx = _configRowHeight;
+			_configTab.Name = _configTabName;
+			_configTab.ColumnCount = _configColumnCount;
+			_configTab.TileRowHeightPx = _configRowHeight;
 		}
 
 		Name = string.IsNullOrWhiteSpace(_configName) ? null : _configName.Trim();
 		Properties = _configProperties.Count > 0 ? new Dictionary<string, string>(_configProperties) : null;
 
-		_isConfiguringDashboard = false;
-
+		await HideDialogAsync(SettingsDialog).ConfigureAwait(true);
 		await OnSettingsChanged.InvokeAsync().ConfigureAwait(true);
-
 	}
 
 	private void AddConfigProperty()

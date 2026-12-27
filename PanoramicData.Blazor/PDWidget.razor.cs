@@ -29,6 +29,7 @@ public partial class PDWidget : PDComponentBase, IAsyncDisposable
 	private bool _previousEffectiveIsEditable;
 	private bool _isInternallyEditable;
 	private string _configContent = string.Empty;
+	private PDWidgetOptions _appOptions = new();
 
 	/// <summary>
 	/// Gets or sets the cancel confirmation dialog, set by the component markup.
@@ -159,6 +160,14 @@ public partial class PDWidget : PDComponentBase, IAsyncDisposable
 	public RenderFragment? ChildContent { get; set; }
 
 	/// <summary>
+	/// Gets or sets the host's own controls for the header, shown between the title and the built-in buttons and kept clear
+	/// of the buttons <see cref="PDDashboard"/> draws over a tile's corner. Setting it shows the header even without a title.
+	/// Clicks on it do not propagate out of the widget.
+	/// </summary>
+	[Parameter]
+	public RenderFragment? HeaderActions { get; set; }
+
+	/// <summary>
 	/// Gets or sets the callback fired on content refresh.
 	/// </summary>
 	[Parameter]
@@ -219,6 +228,17 @@ public partial class PDWidget : PDComponentBase, IAsyncDisposable
 	[Parameter]
 	public Dictionary<string, string>? Properties { get; set; }
 
+	/// <summary>
+	/// Gets or sets how this widget's buttons look. Unset uses the dashboard's WidgetOptions, then the app-wide options.
+	/// </summary>
+	[Parameter]
+	public PDWidgetOptions? Options { get; set; }
+
+	[Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
+
+	[CascadingParameter(Name = "DashboardWidgetOptions")]
+	private PDWidgetOptions? DashboardWidgetOptions { get; set; }
+
 	[CascadingParameter(Name = "DashboardIsEditable")]
 	private bool DashboardIsEditable { get; set; }
 
@@ -233,6 +253,8 @@ public partial class PDWidget : PDComponentBase, IAsyncDisposable
 
 	[CascadingParameter(Name = "DashboardProperties")]
 	private Dictionary<string, string>? DashboardProperties { get; set; }
+
+	private PDWidgetOptions CurrentOptions => Options ?? DashboardWidgetOptions ?? _appOptions;
 
 	private bool EffectiveIsEditable => IsEditable || DashboardIsEditable || _isInternallyEditable;
 
@@ -273,6 +295,7 @@ public partial class PDWidget : PDComponentBase, IAsyncDisposable
 		}
 
 		_previousEffectiveIsEditable = EffectiveIsEditable;
+		_appOptions = ServiceProvider.GetService(typeof(PDWidgetOptions)) as PDWidgetOptions ?? _appOptions;
 	}
 
 	/// <inheritdoc />

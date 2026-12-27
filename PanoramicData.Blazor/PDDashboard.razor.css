@@ -14,13 +14,19 @@
 	padding: 0.375rem 0.75rem;
 }
 
-.pd-dashboard-tab-add {
-	color: var(--bs-secondary-color, #6c757d);
-	font-size: 0.75rem;
+/* The tab bar's add, settings and property override buttons */
+.pd-dashboard-bar-btn {
+	color: var(--pd-dashboard-bar-btn-color, var(--bs-secondary-color, #6c757d));
 }
 
-.pd-dashboard-tab-add:hover {
-	color: var(--bs-primary, #0d6efd);
+.pd-dashboard-bar-btn:hover,
+.pd-dashboard-bar-btn.active {
+	color: var(--pd-dashboard-bar-btn-hover-color, var(--bs-primary, #0d6efd));
+}
+
+.pd-dashboard-bar-btn-borderless {
+	border: none;
+	background: none;
 }
 
 .pd-dashboard-grid {
@@ -46,6 +52,16 @@
 	cursor: grabbing;
 }
 
+/* The width of the buttons over the tile's corner, which a PDWidget's HeaderActions are kept clear of: one, or two in edit mode */
+.pd-dashboard-tile-maximizable,
+.pd-dashboard-tile-maximized {
+	--pd-widget-header-actions-inset: calc(var(--pd-dashboard-tile-btn-size, 1.375rem) + 0.625rem);
+}
+
+.pd-dashboard-tile-editable:not(.pd-dashboard-tile-maximized) {
+	--pd-widget-header-actions-inset: calc(2 * var(--pd-dashboard-tile-btn-size, 1.375rem) + 0.75rem);
+}
+
 .pd-dashboard-tile-dragging {
 	opacity: 0.4;
 }
@@ -55,13 +71,15 @@
 	outline-offset: -2px;
 }
 
-/* Tile toolbar (top-right corner, inside the card) */
+/* Tile toolbar (top-right corner, inside the card): as tall as a PDWidget's header, so its buttons line up with the header's */
 .pd-dashboard-tile-toolbar {
 	position: absolute;
-	top: 0.25rem;
+	top: 0;
 	right: 0.25rem;
 	z-index: 10;
 	display: flex;
+	align-items: center;
+	height: var(--pd-dashboard-tile-toolbar-height, 2.125rem);
 	gap: 0.125rem;
 	opacity: 0.5;
 	transition: opacity 0.15s;
@@ -75,25 +93,24 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 1.375rem;
-	height: 1.375rem;
+	width: var(--pd-dashboard-tile-btn-size, 1.375rem);
+	height: var(--pd-dashboard-tile-btn-size, 1.375rem);
 	padding: 0;
 	border: none;
 	border-radius: 0.25rem;
-	background: var(--bs-body-bg, #fff);
-	color: var(--bs-secondary-color, #6c757d);
-	font-size: 0.625rem;
+	background: var(--pd-dashboard-tile-btn-bg, var(--bs-body-bg, #fff));
+	color: var(--pd-dashboard-tile-btn-color, var(--bs-secondary-color, #6c757d));
+	font-size: var(--pd-dashboard-tile-btn-font-size, 0.625rem);
 	cursor: pointer;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+	box-shadow: var(--pd-dashboard-tile-btn-shadow, 0 1px 3px rgba(0, 0, 0, 0.15));
 }
 
 .pd-dashboard-tile-btn:hover {
-	color: var(--bs-primary, #0d6efd);
-	background: var(--bs-body-bg, #fff);
+	color: var(--pd-dashboard-tile-btn-hover-color, var(--bs-primary, #0d6efd));
 }
 
 .pd-dashboard-tile-btn-danger:hover {
-	color: var(--bs-danger, #dc3545);
+	color: var(--pd-dashboard-tile-btn-danger-hover-color, var(--bs-danger, #dc3545));
 }
 
 /* Resize handle (bottom-right corner triangle) */
@@ -193,105 +210,7 @@
 	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
-.pd-dashboard-maximize-close {
-	position: absolute;
-	top: 0.25rem;
-	right: 0.25rem;
-	z-index: 1046;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 1.375rem;
-	height: 1.375rem;
-	padding: 0;
-	border: none;
-	border-radius: 0.25rem;
-	background: var(--bs-body-bg, #fff);
-	color: var(--bs-secondary-color, #6c757d);
-	font-size: 0.625rem;
-	cursor: pointer;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-	opacity: 0.5;
-	transition: opacity 0.15s;
-}
-
-.pd-dashboard-maximize-close:hover {
-	color: var(--bs-primary, #0d6efd);
-	opacity: 1;
-}
-
-/* Dashboard settings button */
-.pd-dashboard-settings-btn {
-	color: var(--bs-secondary-color, #6c757d);
-	font-size: 0.875rem;
-	padding: 0.375rem 0.75rem;
-	border: none;
-	background: none;
-	cursor: pointer;
-}
-
-.pd-dashboard-settings-btn:hover {
-	color: var(--bs-primary, #0d6efd);
-}
-
-/* Dashboard configuration dialog */
-.pd-dashboard-config-backdrop {
-	position: absolute;
-	inset: 0;
-	z-index: 100;
-	background: rgba(0, 0, 0, 0.4);
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}
-
-.pd-dashboard-config-dialog {
-	background: var(--bs-body-bg, #fff);
-	border-radius: 0.5rem;
-	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
-	width: 22rem;
-	max-width: 90%;
-	display: flex;
-	flex-direction: column;
-	overflow: hidden;
-}
-
-.pd-dashboard-config-header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: 0.75rem 1rem;
-	border-bottom: 1px solid var(--bs-border-color, #dee2e6);
-}
-
-.pd-dashboard-config-header h6 {
-	font-size: 0.9375rem;
-}
-
-.pd-dashboard-config-close {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 1.5rem;
-	height: 1.5rem;
-	padding: 0;
-	border: none;
-	border-radius: 0.25rem;
-	background: transparent;
-	color: var(--bs-secondary-color, #6c757d);
-	font-size: 0.75rem;
-	cursor: pointer;
-}
-
-.pd-dashboard-config-close:hover {
-	color: var(--bs-body-color, #212529);
-	background: var(--bs-tertiary-bg, #f8f9fa);
-}
-
-.pd-dashboard-config-body {
-	padding: 1rem;
-}
-
+/* The fields of the settings and property override dialogs */
 .pd-dashboard-config-field {
 	margin-bottom: 0.75rem;
 }
@@ -306,14 +225,6 @@
 	font-weight: 600;
 	margin-bottom: 0.25rem;
 	color: var(--bs-secondary-color, #6c757d);
-}
-
-.pd-dashboard-config-footer {
-	padding: 0.75rem 1rem;
-	border-top: 1px solid var(--bs-border-color, #dee2e6);
-	display: flex;
-	justify-content: flex-end;
-	gap: 0.5rem;
 }
 
 /* Dashboard name header row (normal view) */
@@ -382,18 +293,6 @@
 .pd-dashboard-display-nav:hover {
 	background: rgba(255, 255, 255, 0.15);
 	border-color: rgba(255, 255, 255, 0.5);
-}
-
-/* Properties-override button in the tab bar */
-.pd-dashboard-props-btn {
-	color: var(--bs-secondary-color, #6c757d);
-	font-size: 0.875rem;
-	padding: 0.375rem 0.75rem;
-}
-
-.pd-dashboard-props-btn:hover,
-.pd-dashboard-props-btn.active {
-	color: var(--bs-primary, #0d6efd);
 }
 
 /* Key/value property rows in config dialog */

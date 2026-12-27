@@ -81,6 +81,15 @@
 	</PDModal>
 
 	<hr />
+	<h4>Default Buttons</h4>
+	<p class="text-muted">With no <code>Buttons</code> set, a modal shows Yes and No. An app can restyle that pair for every modal with <code>AddPanoramicDataBlazor(options =&gt; options.Modal.NoCssClass = "btn-secondary")</code>.</p>
+	<button class="btn btn-secondary" @onclick="() => DefaultButtonsModal.ShowAsync()">Open with default buttons</button>
+
+	<PDModal @ref="DefaultButtonsModal" Title="Continue?" ButtonClick="() => DefaultButtonsModal.HideAsync()">
+		<ChildContent>These are the buttons a modal has when it is given none.</ChildContent>
+	</PDModal>
+
+	<hr />
 	<h4>Custom Buttons</h4>
 	<p class="text-muted">Replace the default Yes/No buttons with custom labelled buttons. The last clicked button key is shown below.</p>
 	<button class="btn btn-secondary" @onclick="() => CustomButtonsModal.ShowAsync()">Open</button>

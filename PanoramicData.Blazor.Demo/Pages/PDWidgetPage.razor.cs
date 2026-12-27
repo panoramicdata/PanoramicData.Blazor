@@ -23,4 +23,8 @@ public partial class PDWidgetPage
 		_configureMessage = $"Configure clicked at {DateTime.Now:HH:mm:ss}";
 		EventManager?.Add(new Event("OnConfigure"));
 	}
+
+	private void OnPinClicked() => EventManager?.Add(new Event("Pin"));
+
+	private void OnExportClicked() => EventManager?.Add(new Event("Export"));
 }
