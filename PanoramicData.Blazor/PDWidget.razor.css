@@ -37,12 +37,12 @@
 	padding-right: calc(2 * var(--pd-dashboard-tile-btn-size, 1.375rem) + 0.75rem);
 }
 
+/* The host's own controls. A tall one overlaps the header's padding rather than making the header taller */
 .pd-widget-header-actions {
 	display: flex;
 	flex-shrink: 0;
 	align-items: center;
 	gap: var(--pd-widget-header-actions-gap, 0.25rem);
-	/* A taller host control overlaps the header's padding rather than making the header taller */
 	margin: -0.25rem 0 -0.25rem 0.5rem;
 }
 

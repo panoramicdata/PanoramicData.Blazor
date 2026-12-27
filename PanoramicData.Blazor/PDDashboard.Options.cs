@@ -49,6 +49,9 @@ public partial class PDDashboard
 		Style(_resetButton, look.ResetCssClass, look.ResetIconCssClass);
 	}
 
+	private void LoadAppOptions()
+		=> _appOptions = ServiceProvider.GetService(typeof(PDDashboardOptions)) as PDDashboardOptions ?? _appOptions;
+
 	private static void Style(ToolbarButton button, string cssClass, string iconCssClass)
 	{
 		button.CssClass = cssClass;
