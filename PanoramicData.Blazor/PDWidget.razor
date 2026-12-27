@@ -3,12 +3,13 @@
 
 @if (IsVisible)
 {
+	var look = CurrentOptions;
 	<div class="pd-widget @(CssClass) @Css" id="@Id">
 		<div class="card h-100 @EffectiveBorderCss">
 
-			@if (ShowTitle && !string.IsNullOrWhiteSpace(Title))
+			@if (ShowTitle && (HeaderActions is not null || !string.IsNullOrWhiteSpace(Title)))
 				{
-					<div class="card-header pd-widget-header d-flex align-items-center @(EffectiveIsEditable ? "pd-widget-header-editable" : "") @EffectiveHeaderCss">
+					<div class="card-header pd-widget-header d-flex align-items-center @(HeaderActions is not null ? "pd-widget-header-with-actions" : "") @(EffectiveIsEditable ? "pd-widget-header-editable" : "") @EffectiveHeaderCss">
 								@if (!string.IsNullOrWhiteSpace(Icon))
 								{
 									<span class="pd-widget-icon @Icon"></span>
@@ -28,22 +29,28 @@
 							<span class="pd-widget-title flex-grow-1 text-truncate @(_isConfiguring ? "pd-widget-title-editable" : "")"
 								  @onclick="StartRename">@Title</span>
 						}
+						@if (HeaderActions is not null)
+						{
+							<div class="pd-widget-header-actions" @onclick:stopPropagation>
+								@HeaderActions
+							</div>
+						}
 						@if (EffectiveIsEditable)
 						{
-							<button class="btn btn-sm btn-link pd-widget-configure p-0 ms-2"
+							<button class="btn pd-widget-configure @look.ConfigureCssClass ms-2"
 									@onclick="OpenConfiguration" @onclick:stopPropagation
 									draggable="false"
 									title="Configure widget">
-								<span class="fas fa-cog"></span>
+								<span class="@look.ConfigureIconCssClass"></span>
 							</button>
 						}
 						@if (ShowEditButton && !IsEditable && !DashboardIsEditable)
 						{
-							<button class="btn btn-sm btn-link pd-widget-edit-toggle p-0 ms-1"
+							<button class="btn pd-widget-edit-toggle @look.EditCssClass ms-1"
 									@onclick="ToggleInternalEdit" @onclick:stopPropagation
 									draggable="false"
 									title="@(_isInternallyEditable ? "Done editing" : "Edit widget")">
-								<span class="fas @(_isInternallyEditable ? "fa-check" : "fa-edit")"></span>
+								<span class="@(_isInternallyEditable ? look.EditDoneIconCssClass : look.EditIconCssClass)"></span>
 							</button>
 						}
 						@if (_isRefreshing)
@@ -164,7 +171,7 @@
 					@if (_isConfiguring)
 						{
 							<div class="pd-widget-config-actions">
-								<button class="btn btn-sm btn-outline-secondary"
+								<button class="btn @look.PreviewCssClass"
 										@onpointerdown="OnPreviewStart"
 										@onpointerdown:stopPropagation
 										@onpointerup="OnPreviewEnd"
@@ -172,20 +179,20 @@
 										@onpointerleave="OnPreviewEnd"
 										draggable="false"
 										title="Hold to preview">
-									<span class="fas fa-eye"></span> Preview
+									@ButtonIcon(look.PreviewIconCssClass) Preview
 								</button>
-								<button class="btn btn-sm btn-outline-danger"
+								<button class="btn @look.CancelCssClass"
 										@onclick="CancelConfigurationAsync"
 										@onclick:stopPropagation
 										draggable="false"
 										title="Cancel changes">
-									<span class="fas fa-times"></span> Cancel
+									@ButtonIcon(look.CancelIconCssClass) Cancel
 								</button>
-								<button class="btn btn-sm btn-primary"
+								<button class="btn @look.SaveCssClass"
 										disabled="@(!HasConfigChanges)"
 										@onclick="CloseConfigurationAsync"
 										@onclick:stopPropagation
-										draggable="false">Save</button>
+										draggable="false">@ButtonIcon(look.SaveIconCssClass) Save</button>
 							</div>
 
 							<PDConfirm @ref="ConfirmCancel"
@@ -195,4 +202,10 @@
 				</div>
 		</div>
 	</div>
+}
+
+@code {
+	private static RenderFragment? ButtonIcon(string iconCssClass) => string.IsNullOrWhiteSpace(iconCssClass)
+		? null
+		: @<span class="@iconCssClass"></span>;
 }

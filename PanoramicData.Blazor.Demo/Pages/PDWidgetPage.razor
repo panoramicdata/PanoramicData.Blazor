@@ -60,6 +60,27 @@
 			</PDWidget>
 		</div>
 
+		<h4>Your Own Controls in the Header</h4>
+		<div style="height: 200px; max-width: 400px;" class="mb-4">
+			<PDWidget Id="header-actions-demo"
+					  Title="Header Actions"
+					  WidgetType="PDWidgetType.Custom"
+					  ShowEditButton="true"
+					  Icon="fas fa-sliders-h">
+				<HeaderActions>
+					<button type="button" class="btn btn-sm btn-link demo-header-action p-0" title="Pin" @onclick="OnPinClicked">
+						<span class="fas fa-thumbtack"></span>
+					</button>
+					<button type="button" class="btn btn-sm btn-link demo-header-action p-0" title="Export" @onclick="OnExportClicked">
+						<span class="fas fa-download"></span>
+					</button>
+				</HeaderActions>
+				<ChildContent>
+					<div class="p-3">Pin and Export come from this page through <code>HeaderActions</code>. They share the header's row with the widget's own buttons.</div>
+				</ChildContent>
+			</PDWidget>
+		</div>
+
 		<h4>Widget without Title</h4>
 		<div style="height: 150px; max-width: 400px;" class="mb-4">
 			<PDWidget WidgetType="PDWidgetType.Html"

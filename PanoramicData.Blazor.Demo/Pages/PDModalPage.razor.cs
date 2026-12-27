@@ -10,6 +10,7 @@ public partial class PDModalPage
 	protected PDModal CenteredModal { get; set; } = null!;
 	protected PDModal CloseButtonModal { get; set; } = null!;
 	protected PDModal NoFooterModal { get; set; } = null!;
+	protected PDModal DefaultButtonsModal { get; set; } = null!;
 	protected PDModal CustomButtonsModal { get; set; } = null!;
 	protected PDModal AwaitModal { get; set; } = null!;
 	protected PDModal NoEscapeModal { get; set; } = null!;

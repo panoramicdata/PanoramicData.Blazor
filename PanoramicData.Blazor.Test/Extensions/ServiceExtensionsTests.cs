@@ -47,7 +47,7 @@ public class ServiceExtensionsTests
 	}
 
 	/// <summary>
-	/// The registration with options adds the same four services plus the PDConfirm and PDTree options, holding what was
+	/// The registration with options adds the same four services plus each component's options, holding what was
 	/// set and the defaults for the rest.
 	/// </summary>
 	[Fact]
@@ -58,10 +58,12 @@ public class ServiceExtensionsTests
 		services.AddPanoramicDataBlazor(options =>
 		{
 			options.Confirm.NoCssClass = "btn-secondary";
+			options.Modal.NoCssClass = "btn-dark";
+			options.Widget.SaveIconCssClass = "fa-disk";
 			options.Tree.ChildPageSize = 50;
 		}).Should().BeSameAs(services);
 
-		services.Should().HaveCount(6);
+		services.Should().HaveCount(9);
 		ShouldRegisterScoped<IBlockOverlayService, BlockOverlayService>(services);
 		services.Should().ContainSingle(d => d.ServiceType == typeof(PDConfirmOptions))
 			.Which.Lifetime.Should().Be(ServiceLifetime.Singleton);
@@ -71,6 +73,11 @@ public class ServiceExtensionsTests
 		confirm.YesCssClass.Should().Be("btn-primary");
 		confirm.ShowClose.Should().BeFalse();
 		confirm.Size.Should().Be(ModalSizes.Large);
+		var modal = provider.GetRequiredService<PDModalOptions>();
+		modal.NoCssClass.Should().Be("btn-dark");
+		modal.YesCssClass.Should().Be("btn-primary");
+		provider.GetRequiredService<PDDashboardOptions>().Should().Be(new PDDashboardOptions());
+		provider.GetRequiredService<PDWidgetOptions>().Should().Be(new PDWidgetOptions { SaveIconCssClass = "fa-disk" });
 		provider.GetRequiredService<PDTreeOptions>().Should().Be(new PDTreeOptions { ChildPageSize = 50 });
 	}
 

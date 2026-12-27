@@ -2,56 +2,131 @@
 
 <h1>PDDashboard</h1>
 
-<DemoSourceView SourceFiles="Pages/PDDashboardPage.razor, Pages/PDDashboardPage.razor.cs, Pages/PDDashboardPage.Tiles.cs">
+<DemoSourceView SourceFiles="Pages/PDDashboardPage.razor, Pages/PDDashboardPage.razor.cs, Pages/PDDashboardPage.razor.css, Pages/PDDashboardPage.Tiles.cs">
 	<DocumentationContent>
 		<PDDashboardDocumentation />
 	</DocumentationContent>
 	<ChildContent>
 
-		<div class="mb-3 d-flex gap-2 align-items-center flex-wrap">
-			<div class="form-check form-switch">
-				<input class="form-check-input" type="checkbox" id="displayMode" @bind="DisplayMode" />
-				<label class="form-check-label" for="displayMode">Display Mode</label>
+		<p class="mb-2">
+			Now in <strong id="demo-mode">@ModeName</strong>. @ModeHint Settings with no effect in this mode are greyed out.
+		</p>
+
+		<div class="demo-settings-grid">
+			<div>
+				<fieldset class="demo-settings">
+					<legend>View Mode</legend>
+					<label class="@((DisplayMode) ? "demo-off" : "")">
+						<span>ShowName</span>
+						<input type="checkbox" class="form-check-input" @bind="ShowName" disabled="@(DisplayMode)" />
+					</label>
+					<label class="@((IsEditing) ? "demo-off" : "")">
+						<span>ShowMaximize</span>
+						<input type="checkbox" class="form-check-input" @bind="ShowMaximize" disabled="@(IsEditing)" />
+					</label>
+					<label class="@((IsEditing) ? "demo-off" : "")">
+						<span>Clock tile's ShowMaximize</span>
+						<select class="form-select form-select-sm" @bind="ClockMaximize" disabled="@(IsEditing)">
+							<option value="Inherit">Inherit</option>
+							<option value="Always">Always</option>
+							<option value="Never">Never</option>
+						</select>
+					</label>
+					<label class="@((IsEditing || DisplayMode) ? "demo-off" : "")">
+						<span>AllowViewModePropertyEdit</span>
+						<input type="checkbox" class="form-check-input" @bind="AllowViewModePropertyEdit" disabled="@(IsEditing || DisplayMode)" />
+					</label>
+				</fieldset>
 			</div>
-			<div class="form-check form-switch">
-				<input class="form-check-input" type="checkbox" id="showName" @bind="ShowName" />
-				<label class="form-check-label" for="showName">Show Name</label>
+			<div>
+				<fieldset class="demo-settings">
+					<legend>Display Mode</legend>
+					<label>
+						<span>DisplayMode</span>
+						<input type="checkbox" class="form-check-input" @bind="DisplayMode" />
+					</label>
+					<label class="@((!DisplayMode) ? "demo-off" : "")">
+						<span>DisplayModeHeader</span>
+						<select class="form-select form-select-sm" @bind="DisplayModeHeader" disabled="@(!DisplayMode)">
+							<option value="None">None</option>
+							<option value="DashboardName">DashboardName</option>
+							<option value="TabName">TabName</option>
+							<option value="Both">Both</option>
+						</select>
+					</label>
+					<label class="@((IsEditing) ? "demo-off" : "")">
+						<span>IsRotationEnabled</span>
+						<input type="checkbox" class="form-check-input" @bind="IsRotationEnabled" disabled="@(IsEditing)" />
+					</label>
+					<label class="@((IsEditing || !IsRotationEnabled) ? "demo-off" : "")">
+						<span>RotationIntervalSeconds</span>
+						<select class="form-select form-select-sm" @bind="RotationIntervalSeconds" disabled="@(IsEditing || !IsRotationEnabled)">
+							<option value="2">2</option>
+							<option value="5">5</option>
+							<option value="30">30</option>
+						</select>
+					</label>
+				</fieldset>
 			</div>
-			<div class="form-check form-switch">
-				<input class="form-check-input" type="checkbox" id="showMaximize" @bind="ShowMaximize" />
-				<label class="form-check-label" for="showMaximize">Dashboard ShowMaximize</label>
-			</div>
-			<div class="form-check form-switch">
-				<input class="form-check-input" type="checkbox" id="clockShowMaximize" @bind="ClockShowMaximize" />
-				<label class="form-check-label" for="clockShowMaximize">Clock Tile ShowMaximize (override)</label>
-			</div>
-			<div class="form-check form-switch">
-				<input class="form-check-input" type="checkbox" id="isRotationEnabled" @bind="IsRotationEnabled" />
-				<label class="form-check-label" for="isRotationEnabled">Tab Rotation</label>
-			</div>
-			<div class="form-check form-switch">
-				<input class="form-check-input" type="checkbox" id="allowViewModePropertyEdit" @bind="AllowViewModePropertyEdit" />
-				<label class="form-check-label" for="allowViewModePropertyEdit">Allow View-Mode Property Edit</label>
-			</div>
-			<div class="d-flex align-items-center gap-1">
-				<label for="rotationInterval" class="mb-0 text-nowrap">Interval (s):</label>
-				<input type="number" id="rotationInterval" class="form-control form-control-sm" style="width: 70px;" min="1" max="60" @bind="RotationIntervalSeconds" />
-			</div>
-			<div class="d-flex align-items-center gap-1">
-				<label for="displayModeHeader" class="mb-0 text-nowrap">Display Header:</label>
-				<select id="displayModeHeader" class="form-select form-select-sm" style="width: auto;" @bind="DisplayModeHeader">
-					<option value="None">None</option>
-					<option value="DashboardName">Dashboard Name</option>
-					<option value="TabName">Tab Name</option>
-					<option value="Both">Both</option>
-				</select>
+			<div>
+				<fieldset class="demo-settings">
+					<legend>Buttons and Icons</legend>
+					<label>
+						<span>DialogButtonSize</span>
+						<select class="form-select form-select-sm" @bind="DashboardOptions.DialogButtonSize">
+							<option value="@ButtonSizes.Medium">Medium</option>
+							<option value="@ButtonSizes.Small">Small</option>
+						</select>
+					</label>
+					<label>
+						<span>Icons on the dialogs' buttons</span>
+						<input type="checkbox" class="form-check-input" @bind="HasDialogIcons" />
+					</label>
+					<label>
+						<span>CancelCssClass</span>
+						<select class="form-select form-select-sm" @bind="DashboardOptions.CancelCssClass">
+							<option value="btn-secondary">btn-secondary</option>
+							<option value="btn-light">btn-light</option>
+							<option value="btn-danger">btn-danger</option>
+						</select>
+					</label>
+					<label>
+						<span>RemovePropertyIconCssClass</span>
+						<select class="form-select form-select-sm" @bind="DashboardOptions.RemovePropertyIconCssClass">
+							<option value="fas fa-times">fas fa-times</option>
+							<option value="fas fa-trash-alt">fas fa-trash-alt</option>
+							<option value="fas fa-minus-circle">fas fa-minus-circle</option>
+						</select>
+					</label>
+					<label>
+						<span>DeleteTileIconCssClass</span>
+						<select class="form-select form-select-sm" @bind="DashboardOptions.DeleteTileIconCssClass">
+							<option value="fas fa-trash-alt">fas fa-trash-alt</option>
+							<option value="fas fa-times">fas fa-times</option>
+						</select>
+					</label>
+					<label>
+						<span>A widget's Preview and Cancel</span>
+						<select class="form-select form-select-sm" @bind="WidgetButtons">
+							<option value="Outline">btn-outline-*</option>
+							<option value="Secondary">btn-secondary</option>
+						</select>
+					</label>
+					<label>
+						<span>Your own CSS around it</span>
+						<select class="form-select form-select-sm" @bind="LookCssClass">
+							<option value="">(none)</option>
+							<option value="dashboard-accent">dashboard-accent: colours</option>
+						</select>
+					</label>
+				</fieldset>
 			</div>
 		</div>
 
-		<div style="height: 600px; border: 1px solid var(--bs-border-color); border-radius: 0.375rem; overflow: hidden;">
+		<div class="demo-dashboard @LookCssClass">
 			<PDDashboard @ref="Dashboard"
 						 Tabs="_tabs"
-						 Name="Operations Dashboard"
+						 Name="@_name"
 						 ShowName="ShowName"
 						 ColumnCount="4"
 						 TileRowHeightPx="140"
@@ -61,6 +136,8 @@
 						 IsRotationEnabled="IsRotationEnabled"
 						 RotationIntervalSeconds="RotationIntervalSeconds"
 						 AllowViewModePropertyEdit="AllowViewModePropertyEdit"
+						 Options="DashboardOptions"
+						 WidgetOptions="WidgetOptions"
 						 Properties="_dashboardProperties"
 						 OnTileMove="OnTileMoved"
 						 OnTileResize="OnTileResized"

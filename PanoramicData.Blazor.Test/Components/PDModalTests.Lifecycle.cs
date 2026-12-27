@@ -58,6 +58,28 @@ public partial class PDModalTests
 	}
 
 	/// <summary>
+	/// Verifies that a dialog removed while it is open is hidden first, as its backdrop on the page's body would otherwise
+	/// stay and block the page, and that one already closed is left alone.
+	/// </summary>
+	[Theory]
+	[InlineData(false, new[] { "show", "hide" })]
+	[InlineData(true, new[] { "show" })]
+	public async Task Disposing_an_open_dialog_hides_it(bool closedFirst, string[] expected)
+	{
+		var modal = SetupModalObject();
+		var component = Render<PDModal>();
+		await component.InvokeAsync(component.Instance.ShowAsync);
+		if (closedFirst)
+		{
+			await component.InvokeAsync(component.Instance.OnModalHidden);
+		}
+
+		await component.InvokeAsync(() => component.Instance.DisposeAsync().AsTask());
+
+		modal.Invocations.Select(i => i.Identifier).Should().Equal(expected);
+	}
+
+	/// <summary>
 	/// Verifies that show, hide and disposal tolerate a JavaScript side that has gone, whether the circuit
 	/// disconnected or the reference was already disposed.
 	/// </summary>

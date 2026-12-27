@@ -1,0 +1,67 @@
+.demo-settings-grid {
+	display: grid;
+	gap: 1rem;
+	margin-bottom: 1rem;
+}
+
+@media (min-width: 992px) {
+	.demo-settings-grid {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
+	}
+}
+
+.demo-settings {
+	height: 100%;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--bs-border-color);
+	border-radius: 0.375rem;
+}
+
+.demo-settings legend {
+	margin-bottom: 0.25rem;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+/* One setting to a row, with a line under it, so each control plainly belongs to the name on its left */
+.demo-settings label {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	min-height: 2.5rem;
+	border-top: 1px solid var(--bs-border-color);
+	font-size: 0.875rem;
+}
+
+.demo-settings .form-select {
+	flex: 0 1 12rem;
+	min-width: 4rem;
+}
+
+.demo-settings .form-check-input {
+	flex-shrink: 0;
+	margin: 0;
+}
+
+.demo-settings .demo-off {
+	opacity: 0.45;
+}
+
+.demo-dashboard {
+	height: 600px;
+	overflow: hidden;
+	border: 1px solid var(--bs-border-color);
+	border-radius: 0.375rem;
+}
+
+/* The "dashboard-accent" choice: the built-in buttons in an app's own colours */
+.dashboard-accent {
+	--pd-dashboard-tile-btn-bg: transparent;
+	--pd-dashboard-tile-btn-shadow: none;
+	--pd-dashboard-tile-btn-font-size: 0.75rem;
+	--pd-dashboard-tile-btn-hover-color: var(--bs-body-color);
+	--pd-dashboard-tile-btn-danger-hover-color: var(--bs-warning);
+	--pd-dashboard-bar-btn-hover-color: var(--bs-body-color);
+	--pd-widget-header-btn-hover-color: var(--bs-body-color);
+}

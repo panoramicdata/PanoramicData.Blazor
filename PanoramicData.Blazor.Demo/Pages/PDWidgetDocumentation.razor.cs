@@ -24,6 +24,15 @@ public partial class PDWidgetDocumentation
 		          ClockTimeZone="TimeZoneInfo.Utc" />
 		""";
 
+	private const string _appWideExample = """
+		services.AddPanoramicDataBlazor(options =>
+		{
+			options.Widget.PreviewCssClass = "btn-sm btn-secondary";
+			options.Widget.CancelCssClass = "btn-sm btn-secondary";
+			options.Widget.CancelIconCssClass = "fas fa-times-circle";
+		});
+		""";
+
 	private const string _customExample = """
 		<PDWidget Title="Custom Content"
 		          WidgetType="PDWidgetType.Custom">

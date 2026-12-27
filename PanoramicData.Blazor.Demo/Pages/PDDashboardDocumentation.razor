@@ -16,6 +16,7 @@
 			<li>Display/kiosk mode with auto tab rotation</li>
 			<li>Dashboard and widget-level properties (string key/value pairs)</li>
 			<li>Settings persistence via <code>OnSettingsChanged</code> callback</li>
+			<li>Settings and property override dialogs drawn with <code>PDModal</code>. Style them through <code>.pd-dashboard-settings-dialog</code> and <code>.pd-dashboard-overrides-dialog</code></li>
 		</ul>
 	</section>
 
@@ -122,6 +123,8 @@
 				<tr><td><code>AllowViewModePropertyEdit</code></td><td><code>bool</code></td><td><code>false</code></td><td>Show a ⊞ button in the tab bar so regular-view users can override property values for their session (not persisted)</td></tr>
 				<tr><td><code>ConfirmTileDelete</code></td><td><code>bool</code></td><td><code>true</code></td><td>Show confirmation dialog before deleting tiles</td></tr>
 				<tr><td><code>Css</code></td><td><code>string?</code></td><td><code>null</code></td><td>Dashboard-level CSS classes</td></tr>
+				<tr><td><code>Options</code></td><td><code>PDDashboardOptions?</code></td><td><code>null</code></td><td>The CSS class and icon of each button the dashboard draws, and the size of its dialogs. Unset uses the app's. See <a href="pddashboard?tab=docs#look">The Look of the Buttons and Dialogs</a></td></tr>
+				<tr><td><code>WidgetOptions</code></td><td><code>PDWidgetOptions?</code></td><td><code>null</code></td><td>The CSS class and icon of each button its widgets draw (overridable per widget)</td></tr>
 				<tr><td><code>WidgetHeaderCss</code></td><td><code>string?</code></td><td><code>null</code></td><td>CSS for all widget headers (overridable per widget)</td></tr>
 				<tr><td><code>WidgetBorderCss</code></td><td><code>string?</code></td><td><code>null</code></td><td>CSS for all widget borders (overridable per widget)</td></tr>
 				<tr><td><code>WidgetContentCss</code></td><td><code>string?</code></td><td><code>null</code></td><td>CSS for all widget content areas (overridable per widget)</td></tr>
@@ -180,6 +183,44 @@
 				<tr><td><code>Css</code></td><td><code>string?</code></td><td><code>null</code></td><td>CSS classes for this tile</td></tr>
 				<tr><td><code>ShowMaximize</code></td><td><code>bool?</code></td><td><code>null</code></td><td>Override maximize visibility (null = inherit)</td></tr>
 				<tr><td><code>ChildContent</code></td><td><code>RenderFragment?</code></td><td><code>null</code></td><td>Tile content (typically a PDWidget)</td></tr>
+			</tbody>
+		</table>
+	</section>
+
+	<section id="look">
+		<h2 class="doc-section">The Look of the Buttons and Dialogs</h2>
+		<p>
+			<code>PDDashboardOptions</code> gives each button a CSS class, which replaces its built-in look, and an icon. Add
+			<code>CssClass</code> or <code>IconCssClass</code> to a name below, as in <code>RemovePropertyIconCssClass</code>.
+		</p>
+		<table class="table table-sm doc-props-table">
+			<thead>
+				<tr><th>Where</th><th>Buttons</th><th>Also</th></tr>
+			</thead>
+			<tbody>
+				<tr><td>Tab bar</td><td><code>AddTab</code>, <code>Settings</code>, <code>Overrides</code>, <code>Edit</code></td><td><code>EditDoneIconCssClass</code> is the edit button's icon while editing</td></tr>
+				<tr><td>Tiles</td><td><code>DeleteTile</code>, <code>MaximizeTile</code>, <code>RestoreTile</code></td><td><code>AddTileIconCssClass</code> is the icon of the empty tile that adds a widget</td></tr>
+				<tr><td>Settings dialog</td><td><code>Apply</code>, <code>Cancel</code>, <code>AddProperty</code>, <code>RemoveProperty</code></td><td><code>DialogSize</code> and <code>DialogButtonSize</code> set the size of both dialogs and of their buttons</td></tr>
+				<tr><td>Property overrides dialog</td><td><code>Done</code>, <code>Reset</code></td><td></td></tr>
+				<tr><td>Display mode header</td><td>(icons only) <code>PreviousTab</code>, <code>NextTab</code>, <code>PauseRotation</code>, <code>ResumeRotation</code></td><td><code>DisplayButtonCssClass</code> is the class of all four</td></tr>
+			</tbody>
+		</table>
+		<p>Set it on one dashboard with <code>Options</code>, or once for a whole app:</p>
+		<pre><code>@_appWideExample</code></pre>
+		<p>
+			A dashboard's own <code>Options</code> replace the app's. To change one thing and keep the rest, inject the app's
+			<code>PDDashboardOptions</code> and use <code>with</code>.
+		</p>
+		<p>To keep the built-in buttons and change their colours or size, set these CSS variables on any element around the dashboard:</p>
+		<table class="table table-sm doc-props-table">
+			<thead>
+				<tr><th>Variables</th><th>Set</th></tr>
+			</thead>
+			<tbody>
+				<tr><td><code>--pd-dashboard-tile-btn-color, -hover-color, -danger-hover-color</code></td><td>The delete, maximize, restore and property buttons' colours. "Danger" is delete and remove</td></tr>
+				<tr><td><code>--pd-dashboard-tile-btn-bg, -shadow, -size, -font-size</code></td><td>The same buttons' background, shadow and size</td></tr>
+				<tr><td><code>--pd-dashboard-bar-btn-color, -hover-color</code></td><td>The tab bar's add, settings and property overrides buttons</td></tr>
+				<tr><td><code>--pd-dashboard-tile-toolbar-height</code></td><td>The height the tile's buttons are centred in: 2.125rem, a widget header's own. Set it if your <code>WidgetHeaderCss</code> makes the header taller or shorter</td></tr>
 			</tbody>
 		</table>
 	</section>

@@ -28,8 +28,22 @@
 	border-bottom: 1px solid var(--bs-border-color, #dee2e6);
 }
 
+/* PDDashboard sets the inset to the width of the buttons it draws over the tile's corner */
+.pd-widget-header-with-actions {
+	padding-right: var(--pd-widget-header-actions-inset, 0.75rem);
+}
+
 .pd-widget-header-editable {
-	padding-right: 3.5rem;
+	padding-right: calc(2 * var(--pd-dashboard-tile-btn-size, 1.375rem) + 0.75rem);
+}
+
+/* The host's own controls. A tall one overlaps the header's padding rather than making the header taller */
+.pd-widget-header-actions {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: var(--pd-widget-header-actions-gap, 0.25rem);
+	margin: -0.25rem 0 -0.25rem 0.5rem;
 }
 
 .pd-widget-title {
@@ -58,13 +72,13 @@
 	width: 100%;
 }
 
-.pd-widget-configure {
-	color: var(--bs-secondary-color, #6c757d);
-	font-size: 0.75rem;
+.pd-widget-header-btn {
+	color: var(--pd-widget-header-btn-color, var(--bs-secondary-color, #6c757d));
+	font-size: var(--pd-widget-header-btn-font-size, 0.75rem);
 }
 
-.pd-widget-configure:hover {
-	color: var(--bs-primary, #0d6efd);
+.pd-widget-header-btn:hover {
+	color: var(--pd-widget-header-btn-hover-color, var(--bs-primary, #0d6efd));
 }
 
 .pd-widget-refresh-indicator {

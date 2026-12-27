@@ -137,5 +137,9 @@ public partial class PDDashboardTests
 
 		TileElement(dashboard, "A").QuerySelectorAll("button[title='Maximize']").Should().BeEmpty();
 		TileElement(dashboard, "B").QuerySelectorAll("button[title='Maximize']").Should().ContainSingle();
+
+		// #502 the class that keeps a widget's HeaderActions clear of the button
+		TileElement(dashboard, "A").ClassList.Should().NotContain("pd-dashboard-tile-maximizable");
+		TileElement(dashboard, "B").ClassList.Should().Contain("pd-dashboard-tile-maximizable");
 	}
 }

@@ -233,6 +233,7 @@ public partial class PDDashboard : PDComponentBase, IAsyncDisposable
 		}
 
 		_previousIsEditable = IsEditable;
+		LoadAppOptions();
 
 		if (Tabs.Count == 0)
 		{

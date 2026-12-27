@@ -6,6 +6,8 @@ namespace PanoramicData.Blazor;
 public partial class PDModal : IAsyncDisposable
 {
 	private static int _sequence;
+	private readonly ToolbarButton _noButton = new() { Key = ModalResults.NO, Text = "No" };
+	private readonly ToolbarButton _yesButton = new() { Key = ModalResults.YES, Text = "Yes", CssClass = "btn-primary", ShiftRight = true };
 	private TaskCompletionSource<string>? _userChoice;
 	private IJSObjectReference? _module;
 	private IJSObjectReference? _modalObj;
@@ -13,6 +15,16 @@ public partial class PDModal : IAsyncDisposable
 	private DotNetObjectReference<PDModal>? _dotNetReference;
 	private IGlobalEventService? _globalEvents;
 	private bool _disposed;
+	private bool _isOpen;
+	private bool _isShowPending;
+
+	/// <summary>
+	/// Initializes a new instance of <see cref="PDModal"/> with Yes and No buttons.
+	/// </summary>
+	public PDModal()
+	{
+		Buttons = [_yesButton, _noButton];
+	}
 
 	/// <summary>
 	/// Gets or sets the JavaScript runtime used by modal interop.
@@ -83,14 +95,10 @@ public partial class PDModal : IAsyncDisposable
 	[Parameter] public ModalSizes Size { get; set; } = ModalSizes.Medium;
 
 	/// <summary>
-	/// Sets the buttons displayed in the modal dialog footer.
+	/// Sets the buttons displayed in the modal dialog footer. Unset shows Yes and No, styled by <see cref="PDModalOptions"/>.
 	/// </summary>
 	[Parameter]
-	public List<ToolbarItem> Buttons { get; set; } =
-	[
-		new ToolbarButton { Key = ModalResults.YES, Text = "Yes", CssClass = "btn-primary", ShiftRight = true },
-		new ToolbarButton { Key = ModalResults.NO, Text = "No" },
-	];
+	public List<ToolbarItem> Buttons { get; set; }
 
 	/// <summary>
 	/// Event triggered whenever the user clicks on a button.
@@ -143,6 +151,7 @@ public partial class PDModal : IAsyncDisposable
 	/// </summary>
 	public async Task HideAsync(CancellationToken cancellationToken)
 	{
+		_isShowPending = false;
 		if (_disposed || _modalObj is null)
 		{
 			return;
@@ -208,7 +217,16 @@ public partial class PDModal : IAsyncDisposable
 
 	/// <inheritdoc />
 	protected override void OnInitialized()
-		=> _globalEvents = ServiceProvider.GetService(typeof(IGlobalEventService)) as IGlobalEventService;
+	{
+		_globalEvents = ServiceProvider.GetService(typeof(IGlobalEventService)) as IGlobalEventService;
+		if (ServiceProvider.GetService(typeof(PDModalOptions)) is PDModalOptions options)
+		{
+			_yesButton.CssClass = options.YesCssClass;
+			_yesButton.IconCssClass = options.YesIconCssClass;
+			_noButton.CssClass = options.NoCssClass;
+			_noButton.IconCssClass = options.NoIconCssClass;
+		}
+	}
 
 	/// <summary>
 	/// Initializes JavaScript interop for the modal after first render.
@@ -242,6 +260,11 @@ public partial class PDModal : IAsyncDisposable
 			{
 				NavigationManager.LocationChanged += OnLocationChanged;
 			}
+
+			if (_isShowPending)
+			{
+				await ShowAsync().ConfigureAwait(true);
+			}
 		}
 	}
 
@@ -263,6 +286,7 @@ public partial class PDModal : IAsyncDisposable
 	{
 		// #429 Closed without a button (X, Escape, backdrop, HideAsync): end a pending wait with no choice.
 		_userChoice?.TrySetResult(string.Empty);
+		_isOpen = false;
 		_globalEvents?.ModalClosed(this);
 		await Hidden.InvokeAsync(null).ConfigureAwait(true);
 	}
@@ -277,12 +301,15 @@ public partial class PDModal : IAsyncDisposable
 	/// </summary>
 	public async Task ShowAsync(CancellationToken cancellationToken)
 	{
+		// Asked for before the script has loaded, as by a quick click on a slow connection: shown once it has
+		_isShowPending = !_disposed && _modalObj is null;
 		if (_disposed || _modalObj is null)
 		{
 			return;
 		}
 
 		// Recorded before the modal animates in, so a shortcut pressed meanwhile already finds it open
+		_isOpen = true;
 		_globalEvents?.ModalOpened(this);
 		try
 		{
@@ -373,6 +400,12 @@ public partial class PDModal : IAsyncDisposable
 
 		try
 		{
+			// Bootstrap keeps the backdrop on the page's body, where it would block the page once this dialog has gone
+			if (_isOpen && _modalObj is not null)
+			{
+				await _modalObj.InvokeVoidAsync("hide").ConfigureAwait(true);
+			}
+
 			await DisposeJavaScriptReferencesAsync().ConfigureAwait(true);
 		}
 		catch (ObjectDisposedException)

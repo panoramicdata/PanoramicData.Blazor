@@ -1,0 +1,9 @@
+/* The page styles its own header controls: here, to match the widget's buttons */
+.demo-header-action {
+	color: var(--bs-secondary-color, #6c757d);
+	font-size: 0.75rem;
+}
+
+.demo-header-action:hover {
+	color: var(--bs-primary, #0d6efd);
+}

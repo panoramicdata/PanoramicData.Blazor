@@ -7,7 +7,15 @@ public partial class PDDashboard
 {
 	// View-mode property overrides (session-level, not persisted)
 	private readonly Dictionary<string, string> _viewModePropertyOverrides = [];
+	private PDModal? _overridesDialog;
 	private bool _isEditingViewModeProperties;
+
+	/// <summary>Gets or sets the view-mode property overrides dialog; set by the markup's <c>@ref</c>.</summary>
+	internal PDModal? OverridesDialog
+	{
+		get => _overridesDialog;
+		set => _overridesDialog = value;
+	}
 
 	/// <summary>
 	/// Gets the effective properties dictionary, merging <see cref="Properties"/> with any session-level view mode overrides.
@@ -33,23 +41,27 @@ public partial class PDDashboard
 		}
 	}
 
-	private void OpenViewModePropertyEdit()
+	private Task OpenViewModePropertyEditAsync()
 	{
 		_isEditingViewModeProperties = true;
+		return ShowDialogAsync(OverridesDialog);
 	}
 
-	private void CloseViewModePropertyEdit()
+	private Task OnOverridesButtonAsync(string key)
 	{
-		_isEditingViewModeProperties = false;
+		if (key == "overrides-reset")
+		{
+			_viewModePropertyOverrides.Clear();
+			return Task.CompletedTask;
+		}
+
+		return HideDialogAsync(OverridesDialog);
 	}
+
+	private void OnOverridesHidden() => _isEditingViewModeProperties = false;
 
 	private void SetViewModePropertyOverride(string key, string value)
 	{
 		_viewModePropertyOverrides[key] = value;
-	}
-
-	private void ResetViewModeProperties()
-	{
-		_viewModePropertyOverrides.Clear();
 	}
 }

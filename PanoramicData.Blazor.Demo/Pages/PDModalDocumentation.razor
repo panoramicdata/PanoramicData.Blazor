@@ -63,15 +63,21 @@
 					<td>Modal width: Small, Medium, Large, ExtraLarge</td>
 				</tr>
 				<tr>
+					<td><code>Buttons</code></td>
+					<td><code>List&lt;ToolbarItem&gt;</code></td>
+					<td>Yes and No</td>
+					<td>The footer's buttons. <code>AddPanoramicDataBlazor(options =&gt; ...)</code> restyles the Yes and No pair for every modal through <code>options.Modal</code></td>
+				</tr>
+				<tr>
 					<td><code>ShowClose</code></td>
 					<td><code>bool</code></td>
-					<td>true</td>
+					<td>false</td>
 					<td>Show the X close button</td>
 				</tr>
 				<tr>
-					<td><code>CloseOnBackdrop</code></td>
+					<td><code>HideOnBackgroundClick</code></td>
 					<td><code>bool</code></td>
-					<td>true</td>
+					<td>false</td>
 					<td>Close when clicking outside</td>
 				</tr>
 				<tr>
@@ -81,7 +87,7 @@
 					<td>Close when pressing Escape</td>
 				</tr>
 				<tr>
-					<td><code>Centered</code></td>
+					<td><code>CenterVertically</code></td>
 					<td><code>bool</code></td>
 					<td>false</td>
 					<td>Vertically center the modal</td>

@@ -101,6 +101,7 @@
 				<tr><td><code>ContentBytes</code></td><td><code>byte[]?</code></td><td><code>null</code></td><td>Binary content for image widgets</td></tr>
 				<tr><td><code>Icon</code></td><td><code>string?</code></td><td><code>null</code></td><td>Icon CSS class for header (e.g. "fas fa-clock")</td></tr>
 				<tr><td><code>ShowTitle</code></td><td><code>bool</code></td><td><code>true</code></td><td>Show/hide the title bar</td></tr>
+				<tr><td><code>HeaderActions</code></td><td><code>RenderFragment?</code></td><td><code>null</code></td><td>Your own controls in the header, before the built-in buttons and clear of the ones <code>PDDashboard</code> draws over a tile. Shows the header even without a title. Set <code>--pd-widget-header-actions-gap</code> to change the space between them</td></tr>
 				<tr><td><code>IsEditable</code></td><td><code>bool</code></td><td><code>false</code></td><td>Force edit mode on (e.g. from a parent component or user role)</td></tr>
 					<tr><td><code>ShowEditButton</code></td><td><code>bool</code></td><td><code>false</code></td><td>Show a built-in ✏ / ✓ toggle in the header for standalone use. Not needed inside <code>PDDashboard</code></td></tr>
 				<tr><td><code>VerticalOverflow</code></td><td><code>OverflowBehavior</code></td><td><code>Hidden</code></td><td>Vertical overflow: Hidden, Auto, Scroll</td></tr>
@@ -114,6 +115,7 @@
 				<tr><td><code>FetchContent</code></td><td><code>Func&lt;string, Task&lt;string&gt;&gt;?</code></td><td><code>null</code></td><td>Delegate for fetching URL content</td></tr>
 				<tr><td><code>Properties</code></td><td><code>Dictionary&lt;string, string&gt;?</code></td><td><code>null</code></td><td>Widget-level properties (override dashboard)</td></tr>
 				<tr><td><code>Css</code></td><td><code>string?</code></td><td><code>null</code></td><td>Additional CSS classes</td></tr>
+				<tr><td><code>Options</code></td><td><code>PDWidgetOptions?</code></td><td><code>null</code></td><td>The CSS class and icon of each button the widget draws. Unset uses the dashboard's <code>WidgetOptions</code>, then the app's. See <a href="pdwidget?tab=docs#look">The Look of the Buttons</a></td></tr>
 				<tr><td><code>HeaderCss</code></td><td><code>string?</code></td><td><code>null</code></td><td>CSS for header (overrides dashboard level)</td></tr>
 				<tr><td><code>BorderCss</code></td><td><code>string?</code></td><td><code>null</code></td><td>CSS for card border (overrides dashboard level)</td></tr>
 				<tr><td><code>ContentCss</code></td><td><code>string?</code></td><td><code>null</code></td><td>CSS for content area (overrides dashboard level)</td></tr>
@@ -148,6 +150,25 @@
 				<tr><td><code>GetProperty(string key)</code></td><td><code>string?</code></td><td>Gets a property by key (widget-level overrides dashboard-level)</td></tr>
 			</tbody>
 		</table>
+	</section>
+
+	<section id="look">
+		<h2 class="doc-section">The Look of the Buttons</h2>
+		<p>
+			<code>PDWidgetOptions</code> gives each button a CSS class, which replaces its built-in look, and an icon. The buttons
+			are <code>Configure</code>, <code>Edit</code>, <code>Preview</code>, <code>Cancel</code> and <code>Save</code>. Add
+			<code>CssClass</code> or <code>IconCssClass</code> to the name, as in <code>CancelCssClass</code>.
+			<code>EditDoneIconCssClass</code> is the edit button's icon while editing.
+		</p>
+		<p>
+			Set it on one widget with <code>Options</code>, on a dashboard's widgets with <code>PDDashboard.WidgetOptions</code>, or
+			once for a whole app:
+		</p>
+		<pre><code>@_appWideExample</code></pre>
+		<p>
+			To keep the built-in header button and change its colours or size, set <code>--pd-widget-header-btn-color</code>,
+			<code>--pd-widget-header-btn-hover-color</code> or <code>--pd-widget-header-btn-font-size</code> in your CSS.
+		</p>
 	</section>
 
 	<section id="properties-section">
