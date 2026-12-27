@@ -53,4 +53,29 @@ internal sealed class PDStudioDocumentOutput
 
 	/// <summary>Gets or sets whether the document has changed since its last run started.</summary>
 	internal bool IsChangedSinceRun { get; set; }
+
+	/// <summary>Gets or sets what showed as a run started, which stays until the running message shows or the run ends.</summary>
+	internal PDStudioOutputView? PreviousView { get; set; }
+
+	/// <summary>Gets or sets what showed as a run ended with its running message showing, which stays for the message's
+	/// minimum time.</summary>
+	internal PDStudioOutputView? HeldView { get; set; }
+
+	/// <summary>Gets the output as it is now.</summary>
+	internal PDStudioOutputView CurrentView
+		=> new(ResultsContent, ResultSet, ExecutionStatus, LastRunKind, IsChangedSinceRun, [.. LatestRunMessages]);
+
+	/// <summary>Gets what to show of the output.</summary>
+	internal PDStudioOutputView ShownView => PreviousView ?? HeldView ?? CurrentView;
+
+	/// <summary>Gets whether what shows is not the output as it is now.</summary>
+	internal bool IsViewKept => PreviousView is not null || HeldView is not null;
+
+	/// <summary>Empties the results, and the previous run's if they still show.</summary>
+	internal void ForgetResults()
+	{
+		ResultsContent = string.Empty;
+		ResultSet = null;
+		PreviousView = PreviousView is null ? null : PreviousView with { ResultsContent = string.Empty, ResultSet = null };
+	}
 }

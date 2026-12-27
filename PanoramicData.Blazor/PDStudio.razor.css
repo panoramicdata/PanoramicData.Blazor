@@ -221,6 +221,12 @@
 	backdrop-filter: blur(2px);
 }
 
+/* Covers the editor from a run's start, unseen until its running message shows */
+.pd-studio-editor-overlay-clear {
+	background-color: transparent;
+	backdrop-filter: none;
+}
+
 .pd-studio-editor-overlay .spinner-border {
 	width: 3rem;
 	height: 3rem;

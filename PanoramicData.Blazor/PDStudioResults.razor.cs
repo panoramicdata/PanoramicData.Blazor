@@ -152,6 +152,14 @@ public partial class PDStudioResults : PDComponentBase
 	[Parameter] public string PlaceholderText { get; set; } = "Execute code to see results here";
 
 	/// <summary>
+	/// Gets or sets the text shown in place of <see cref="PlaceholderText"/> while code runs and has no results yet, such as
+	/// "Running the query"; null or blank, the default, keeps <see cref="PlaceholderText"/>.
+	/// </summary>
+	[Parameter] public string? RunningText { get; set; }
+
+	private bool ShowsRunningText => IsExecuting && !string.IsNullOrWhiteSpace(RunningText);
+
+	/// <summary>
 	/// Gets or sets tabular results, shown in a grid in place of <see cref="Content"/>.
 	/// </summary>
 	[Parameter] public PDStudioResultSet? ResultSet { get; set; }

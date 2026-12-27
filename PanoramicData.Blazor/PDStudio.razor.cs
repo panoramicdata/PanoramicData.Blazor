@@ -16,9 +16,10 @@ public partial class PDStudio : PDComponentBase, IDisposable
 
 	/// <summary>
 	/// Gets the tabular results of the last execution, when the service returned them, for example to download; with
-	/// documents, the shown document's.
+	/// documents, the shown document's. With <see cref="PDStudioOptions.RunningMessageDelayMs"/>, the previous execution's
+	/// until the running message shows or the new one ends.
 	/// </summary>
-	public PDStudioResultSet? ResultSet => ShownOutput.ResultSet;
+	public PDStudioResultSet? ResultSet => ShownOutput.PreviousView is { } previous ? previous.ResultSet : ShownOutput.ResultSet;
 
 	// Shortcut key for execute functionality
 	private readonly ShortcutKey _executeShortcut = ShortcutKey.Create("ctrl-enter");
@@ -158,6 +159,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		await ReportCursorPositionAsync();
 		await RelayOutEditorIfBackAsync();
 		await ReportActiveTabAsync();
+		await ReportRunningMessageAsync();
 		await InitializeLeftPanelHandleAsync();
 		await ApplyMainSplitSizesAsync();
 
@@ -189,6 +191,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 			_stateTakenFrom = StudioService;
 			_isExecuting = StudioService.IsExecuting;
 			RunOutput.ExecutionStatus = StudioService.CurrentStatus.ToDisplayString();
+			TakeRunningMessage();
 		}
 
 		TakeLeftPanelWidth();
@@ -316,6 +319,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 
 		LogError("Execution error: {0}", e.Status);
 
+		EndServicesOwnRun();
 		await NotifyExecutionStateChangedAsync();
 	}
 
@@ -335,7 +339,17 @@ public partial class PDStudio : PDComponentBase, IDisposable
 			LogInformation("Execution {0}: {1}", e.EventType, e.Status);
 		}
 
+		EndServicesOwnRun();
 		await NotifyExecutionStateChangedAsync();
+	}
+
+	// A run the service started itself ends on its event; one the studio started ends once the service's call returns
+	private void EndServicesOwnRun()
+	{
+		if (_cancellationTokenSource is null)
+		{
+			EndRunningMessage();
+		}
 	}
 
 	// A run can end through a service event and then through ExecuteCode's finally; both report, so only a change counts.
@@ -360,7 +374,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		var run = RunOutput;
 		run.ResultsContent = output;
 		run.ResultSet = null;
-		if (ResultsRef != null && run == ShownOutput)
+		if (ResultsRef != null && run == ShownOutput && !run.IsViewKept)
 		{
 			await ResultsRef.UpdateResults(output);
 		}
@@ -431,6 +445,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 			_isExecuting = false;
 			_cancellationTokenSource?.Dispose();
 			_cancellationTokenSource = null;
+			EndRunningMessage();
 			await NotifyExecutionStateChangedAsync();
 			StateHasChanged();
 		}
@@ -444,6 +459,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		if (studioService is IPDStudioResultSetService tabular
 			&& await tabular.ExecuteResultSetAsync(code, RunLanguage, Options.ExecutionTimeoutSeconds, cancellationToken) is { } resultSet)
 		{
+			EndRunningMessage();
 			RunOutput.ResultSet = resultSet;
 			RunOutput.ExecutionStatus = StudioExecutionStatus.Complete.ToDisplayString();
 			await NotifyCodeExecutedAsync(code);
@@ -460,6 +476,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 			Options.ExecutionTimeoutSeconds,
 			cancellationToken);
 
+		EndRunningMessage();
 		await ShowResultsAsync(result);
 		await NotifyCodeExecutedAsync(code);
 
@@ -478,7 +495,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 	{
 		output.ResultsContent = string.Empty;
 		output.ResultSet = null;
-		if (ResultsRef != null && output == ShownOutput)
+		if (ResultsRef != null && output == ShownOutput && !output.IsViewKept)
 		{
 			await ResultsRef.ClearResults();
 		}
@@ -537,6 +554,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 		}
 
 		await SetCodeAsync(string.Empty);
+		ShownOutput.ForgetResults();
 		await ClearResultsAsync(ShownOutput);
 
 		LogToShown("New document created");
@@ -648,6 +666,7 @@ public partial class PDStudio : PDComponentBase, IDisposable
 			Logger.LogWarning(ex, "PDStudio could not cancel its execution while being disposed");
 		}
 
+		_runningMessage.Dispose();
 		DisposeLeftPanelInterop();
 		GC.SuppressFinalize(this);
 	}

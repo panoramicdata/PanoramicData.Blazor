@@ -26,6 +26,9 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 	/// </summary>
 	public PDStudioRunOutcome? LastRunOutcome { get; private set; }
 
+	/// <summary>Gets or sets how long an SQL query takes, in milliseconds.</summary>
+	public int QueryMilliseconds { get; set; } = 300;
+
 	public IEnumerable<string> GetSupportedLanguages()
 		=> ["ncalc", "html", "sql", "mssql", "javascript", "json", "plaintext"];
 
@@ -493,8 +496,9 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 			return null;
 		}
 
-		await Task.Delay(300, cancellationToken);
-		var resultSet = SqlResultSet(code);
+		var started = TimeProvider.System.GetTimestamp();
+		await Task.Delay(QueryMilliseconds, cancellationToken);
+		var resultSet = SqlResultSet(code, TimeProvider.System.GetElapsedTime(started));
 		if (code.Contains("SELECT *", StringComparison.OrdinalIgnoreCase))
 		{
 			LastRunOutcome = new PDStudioRunOutcome(PDStudioTabBadgeKind.Warning, $"{resultSet.RowCountText} returned, with a warning: SELECT * returns every column");
@@ -503,11 +507,11 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 		return resultSet;
 	}
 
-	private static PDStudioResultSet SqlResultSet(string code)
+	private static PDStudioResultSet SqlResultSet(string code, TimeSpan duration)
 	{
 		if (code.Contains("FROM Readings", StringComparison.OrdinalIgnoreCase))
 		{
-			return Readings();
+			return Readings(duration);
 		}
 
 		if (code.Contains("SUM", StringComparison.OrdinalIgnoreCase) || code.Contains("GROUP BY", StringComparison.OrdinalIgnoreCase))
@@ -516,7 +520,7 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 			{
 				Columns = [new("name", "text"), new("total_spent", "numeric")],
 				Rows = [["John Doe", 1234.56m], ["Jane Smith", 987.65m], ["Bob Johnson", 543.21m]],
-				Duration = TimeSpan.FromMilliseconds(42)
+				Duration = duration
 			};
 		}
 
@@ -528,14 +532,14 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 				["John Doe", "London", "john@example.com", new DateTime(2024, 3, 1)],
 				["Jane Smith", "London", null, new DateTime(2025, 7, 15)]
 			],
-			Duration = TimeSpan.FromMilliseconds(23)
+			Duration = duration
 		};
 	}
 	private static readonly string[] _readingSites = ["Head Office", "Leeds", "Warehouse 2", "Bristol"];
 
 	// 10,000 rows, the most SQL Studio's Row limit allows, for PDStudioOptions.VirtualizeResultRows; one site name far
 	// down is the longest, to show the columns are sized for every row and not only those drawn.
-	private static PDStudioResultSet Readings() => new()
+	private static PDStudioResultSet Readings(TimeSpan duration) => new()
 	{
 		Columns = [new("id", "integer"), new("device", "text"), new("site", "text"), new("reading", "numeric"), new("recorded", "timestamp")],
 		Rows =
@@ -549,7 +553,7 @@ public class DemoStudioService(ILogger<DemoStudioService> logger) : IPDStudioRes
 				new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc).AddMinutes(i * 7)
 			})
 		],
-		Duration = TimeSpan.FromMilliseconds(380)
+		Duration = duration
 	};
 
 	private static string GenerateSqlOutput(string sql)

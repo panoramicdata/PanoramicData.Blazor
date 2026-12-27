@@ -36,6 +36,8 @@ public partial class PDStudioTabsDemo
 	private DemoMaxTabWidth _maxTabWidth;
 	private bool _roundedMenus;
 	private bool _endsOnRealResult;
+	private int _runCount;
+	private PDStudio? _studio;
 	private PDStudioCursorPosition? _cursor;
 
 	[Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
@@ -44,7 +46,7 @@ public partial class PDStudioTabsDemo
 
 	[Inject] private ILogger<PDStudioTabsDemo> Logger { get; set; } = null!;
 
-	private IPDStudioService StudioService
+	private DemoStudioService StudioService
 		=> _studioService ??= new DemoStudioService(ServiceProvider.GetRequiredService<ILogger<DemoStudioService>>());
 
 	private PDStudioOptions StudioOptions { get; } = new()
@@ -65,6 +67,12 @@ public partial class PDStudioTabsDemo
 	private PDConfirm? _closeConfirm;
 
 	// @ref targets
+	private PDStudio? Studio
+	{
+		get => _studio;
+		set => _studio = value;
+	}
+
 	private PDContextMenu? TabMenu
 	{
 		get => _tabMenu;
@@ -114,6 +122,43 @@ public partial class PDStudioTabsDemo
 		get => _endsOnRealResult;
 		set => _endsOnRealResult = value;
 	}
+
+	// A quick query goes straight from the old rows to the new; a longer one shows its message for at least half a second
+	private bool SteadiesRunningMessage
+	{
+		get => StudioOptions.RunningMessageDelayMs > 0;
+		set
+		{
+			StudioOptions.RunningMessageDelayMs = value ? 300 : 0;
+			StudioOptions.RunningMessageMinimumMs = value ? 500 : 0;
+		}
+	}
+
+	private bool ShowsRunningText
+	{
+		get => StudioOptions.ResultsRunningText is not null;
+		set => StudioOptions.ResultsRunningText = value ? "Running the query" : null;
+	}
+
+	private int QueryMilliseconds
+	{
+		get => StudioService.QueryMilliseconds;
+		set => StudioService.QueryMilliseconds = value;
+	}
+
+	// The host's own tab, which keeps the studio's time by asking it whether the running message shows
+	private IReadOnlyList<PDStudioOutputTab> OutputTabs => [new("summary", "Summary", SummaryTab, "fas fa-chart-column", "A tab of the page's own, which follows the studio's running message")];
+
+	private void OnExecutionStateChanged(bool isExecuting)
+	{
+		if (!isExecuting)
+		{
+			_runCount++;
+		}
+	}
+
+	private void OnRunningMessageShownChanged(bool isShown)
+		=> AddEvent("RunningMessageShownChanged", isShown ? "The running message shows" : "The running message has gone");
 
 	// Messages lines go to the server log at Information at most, so a run's errors raise no alert there
 	private bool CapsServerLog

@@ -226,6 +226,26 @@ public class PDStudioOptions
 	public string ResultsPlaceholderText { get; set; } = "Execute code to see results here";
 
 	/// <summary>
+	/// Gets or sets the text shown in the results while code runs and has returned nothing yet, such as "Running the query";
+	/// null, the default, keeps <see cref="ResultsPlaceholderText"/>.
+	/// </summary>
+	public string? ResultsRunningText { get; set; }
+
+	/// <summary>
+	/// Gets or sets how long, in milliseconds, code runs before the studio shows that it is running, such as 300, so that a
+	/// quick run does not flash its running message: until then the previous results and status stay, and a run that ends
+	/// sooner goes straight from them to its own. Cancel works at once. 0, the default, shows the message at once. A host's
+	/// own tab keeps the same time with <see cref="PDStudio.IsRunningMessageShown"/>.
+	/// </summary>
+	public int RunningMessageDelayMs { get; set; }
+
+	/// <summary>
+	/// Gets or sets how long, in milliseconds, the running message stays once it shows, such as 500, even when the run ends
+	/// sooner: its results show after that. 0, the default, lets the results show as soon as they arrive.
+	/// </summary>
+	public int RunningMessageMinimumMs { get; set; }
+
+	/// <summary>
 	/// Gets or sets whether the results grid draws only the rows in view, and a few either side, rather than every row, so a
 	/// large result shows quickly, including on switching back to its document. Rows are then one line high, and selecting
 	/// text copies only the rows drawn. Off, the default, draws every row.

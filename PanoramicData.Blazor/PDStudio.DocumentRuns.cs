@@ -51,21 +51,22 @@ public partial class PDStudio
 	{
 		get
 		{
-			if (!IsRunOfAnotherDocument)
+			if (!IsMessageOfAnotherDocument)
 			{
-				return ShownOutput.ExecutionStatus;
+				return ShownOutput.ShownView.ExecutionStatus;
 			}
 
-			return RunningTitle is { } title ? $"{title}: {RunOutput.ExecutionStatus}" : RunOutput.ExecutionStatus;
+			var status = RunOutput.ShownView.ExecutionStatus;
+			return RunningTitle is { } title ? $"{title}: {status}" : status;
 		}
 	}
 
-	private string? RunningStatusToolTip => IsRunningElsewhere && FindDocument(_runKey)?.Title is { } title
+	private string? RunningStatusToolTip => IsMessageOfAnotherDocument && FindDocument(_runKey)?.Title is { } title
 		? PDStudioDocumentList.Format(Options.GoToRunningDocumentToolTip, title)
 		: null;
 
 	// Only while the running document is still there to go to
-	private EventCallback RunningStatusClick => IsRunningElsewhere && FindDocument(_runKey) is not null
+	private EventCallback RunningStatusClick => IsMessageOfAnotherDocument && FindDocument(_runKey) is not null
 		? EventCallback.Factory.Create(this, ShowRunningDocumentAsync)
 		: default;
 
@@ -76,9 +77,9 @@ public partial class PDStudio
 			var badges = new Dictionary<string, PDStudioTabBadge>(StringComparer.Ordinal);
 			foreach (var (key, output) in _outputs)
 			{
-				if (output.LastRunKind is { } kind)
+				if (ShownRunKindOf(output) is { } kind)
 				{
-					badges[key] = ResultBadgeOf(kind, output.IsChangedSinceRun);
+					badges[key] = ResultBadgeOf(kind, output.ShownView.IsChangedSinceRun);
 				}
 			}
 
@@ -118,16 +119,22 @@ public partial class PDStudio
 	// A run belongs to the document shown as it starts, clears that document's last result and starts its messages' count
 	private void StartRun()
 	{
+		var lastRun = RunOutput;
 		_runKey = ShownDocumentKey;
 		_runTitle = ShownDocument?.Title;
 		var output = RunOutput;
+		StartRunningMessage(lastRun, output);
 		output.LastRunKind = null;
 		output.IsChangedSinceRun = false;
 		output.StartRunMessages();
 	}
 
 	// The first way a run is seen to end is the one it keeps: a service's Error, then its call returning, stays an error
-	private void EndRun(PDStudioTabBadgeKind kind) => RunOutput.LastRunKind ??= kind;
+	private void EndRun(PDStudioTabBadgeKind kind)
+	{
+		HoldRunningMessage();
+		RunOutput.LastRunKind ??= kind;
+	}
 
 	private void MarkChangedSinceRun(string key)
 	{
