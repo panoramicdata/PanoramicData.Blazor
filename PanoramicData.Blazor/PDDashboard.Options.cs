@@ -11,6 +11,9 @@ public partial class PDDashboard
 	private readonly ToolbarButton _resetButton = new() { Key = "overrides-reset", Text = "Reset to Defaults" };
 	private readonly List<ToolbarItem> _settingsButtons;
 	private readonly List<ToolbarItem> _overridesButtons;
+	private readonly NameField _nameField;
+	private readonly NameField _tabNameField;
+	private readonly List<SettingField> _settingFields;
 	private PDDashboardOptions _appOptions = new();
 
 	/// <summary>

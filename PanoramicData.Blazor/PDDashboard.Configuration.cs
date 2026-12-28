@@ -9,11 +9,8 @@ public partial class PDDashboard
 	private PDModal? _settingsDialog;
 	private bool _isConfiguringDashboard;
 	private PDDashboardTab? _configTab;
-	private readonly NameField _nameField;
-	private readonly NameField _tabNameField;
 	private readonly NumberField _columnCountField = new("columns", "Columns", "Columns", 1, 24);
 	private readonly NumberField _rowHeightField = new("row-height", "Row Height (px)", "Row Height", 40, 500);
-	private readonly List<SettingField> _settingFields;
 	private Dictionary<string, string> _configProperties = [];
 	private string _newPropertyKey = string.Empty;
 	private string _newPropertyValue = string.Empty;
