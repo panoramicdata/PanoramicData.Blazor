@@ -84,16 +84,6 @@
 
 /* ── MaxLines: "+N" for the tags that do not fit ───────────────────────── */
 
-/* Until the script has measured the box, one line of what there is, rather than every line for a moment */
-.pd-taginput-control.pd-taginput--limited:not([data-measured]) {
-	flex-wrap: nowrap;
-	overflow: hidden;
-}
-
-.pd-taginput--limited:not([data-measured]) .pd-taginput-tag {
-	flex-shrink: 0;
-}
-
 /* A first tag too long for the line is cut short with an ellipsis */
 .pd-taginput-control.pd-taginput--one-line {
 	flex-wrap: nowrap;
@@ -102,6 +92,16 @@
 .pd-taginput--one-line .pd-taginput-tag {
 	min-width: 0;
 	overflow: hidden;
+}
+
+/* Until the script has measured the box, one line of what there is, rather than every line for a moment */
+.pd-taginput-control.pd-taginput--limited:not([data-measured]) {
+	flex-wrap: nowrap;
+	overflow: hidden;
+}
+
+.pd-taginput--limited:not([data-measured]) .pd-taginput-tag {
+	flex-shrink: 0;
 }
 
 .pd-taginput-control.pd-taginput--limited[data-measuring] {
