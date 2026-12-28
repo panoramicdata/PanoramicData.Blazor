@@ -65,8 +65,8 @@
 	<p class="text-muted">
 		A box grows a line at a time as its tags fill it, and once its last line is full the typing space takes a line of its
 		own. With <code>MaxLines</code> it stops at that many: it shows the tags that fit, counts the rest in a button such as
-		<strong>+5</strong>, and keeps the typing space beside them. While every tag fits, it looks no different. Both boxes
-		here hold the same tags.
+		<strong>+5</strong>, and keeps the typing space beside them until nothing more can be added. While every tag fits, it
+		looks no different. Both boxes here hold the same tags.
 	</p>
 	<ul class="text-muted">
 		<li>Press the count for a list of every tag, each with its own remove button.</li>
@@ -92,6 +92,14 @@
 				<option value="@DemoBoxWidth.Wide">900 px</option>
 			</select>
 		</div>
+		<div>
+			<label class="form-label mb-1" for="tagDemoMoreLook">Count Button</label>
+			<select id="tagDemoMoreLook" class="form-select form-select-sm" @bind="MoreLook">
+				<option value="@DemoMoreLook.Plain">Its Own Grey</option>
+				<option value="@DemoMoreLook.Secondary">btn-secondary (MoreButtonCssClass)</option>
+				<option value="@DemoMoreLook.Outline">Outline (--pd-taginput-more-*)</option>
+			</select>
+		</div>
 		<div class="form-check">
 			<input id="tagDemoReadOnly" class="form-check-input" type="checkbox" @bind="AreColumnsReadOnly" />
 			<label class="form-check-label" for="tagDemoReadOnly">Read-Only (IsReadOnly)</label>
@@ -113,6 +121,8 @@
 						AllowFreeText="false"
 						IsReadOnly="@AreColumnsReadOnly"
 						MaxLines="@ColumnMaxLines"
+						CssClass="@MoreLookCssClass"
+						MoreButtonCssClass="@MoreButtonCssClass"
 						MoreButtonToolTip="Show all {0} columns" />
 		</div>
 	</div>

@@ -19,3 +19,9 @@
 	width: 900px;
 	max-width: 100%;
 }
+
+/* The count drawn as an outline, by its CSS variables */
+.pd-taginput-demo-columns ::deep .pd-taginput-demo-outline {
+	--pd-taginput-more-bg: transparent;
+	--pd-taginput-more-border-color: var(--bs-secondary-color);
+}

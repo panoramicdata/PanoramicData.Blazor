@@ -111,12 +111,10 @@
 	display: none;
 }
 
+/* The size of a tag, whatever its look */
 .pd-taginput-more {
 	flex-shrink: 0;
 	padding: var(--pd-taginput-more-padding, 0.1rem 0.4rem);
-	background: var(--pd-taginput-more-bg, transparent);
-	color: var(--pd-taginput-more-color, inherit);
-	border: 1px solid var(--pd-taginput-more-border-color, var(--bs-secondary-color, var(--bs-secondary, #6c757d)));
 	border-radius: var(--pd-taginput-tag-border-radius, 0.25rem);
 	font-size: var(--pd-taginput-tag-font-size, 0.875em);
 	font-weight: 600;
@@ -133,8 +131,15 @@
 	content: "+" attr(data-count);
 }
 
-.pd-taginput-more:hover,
-.pd-taginput-more[aria-expanded="true"] {
+/* Its own look, unless MoreButtonCssClass gives it another: a grey seen through, so it suits any background */
+.pd-taginput-more-plain {
+	background: var(--pd-taginput-more-bg, rgba(128, 128, 128, 0.25));
+	color: var(--pd-taginput-more-color, inherit);
+	border: 1px solid var(--pd-taginput-more-border-color, transparent);
+}
+
+.pd-taginput-more-plain:hover,
+.pd-taginput-more-plain[aria-expanded="true"] {
 	background: var(--pd-taginput-more-active-bg, var(--bs-primary, #0d6efd));
 	color: var(--pd-taginput-more-active-color, #fff);
 	border-color: var(--pd-taginput-more-active-bg, var(--bs-primary, #0d6efd));
@@ -162,6 +167,11 @@
 	outline: none;
 	color: inherit;
 	font: inherit;
+}
+
+/* MaxLines: with nothing more to add, only the cursor needs room */
+.pd-taginput-input.pd-taginput-input-full {
+	min-width: 1ch;
 }
 
 .pd-taginput-input::placeholder {

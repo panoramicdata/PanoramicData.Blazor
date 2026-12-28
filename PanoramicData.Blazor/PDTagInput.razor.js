@@ -66,6 +66,7 @@ export function limitLines(root, maxLines) {
 		childList: true,
 		subtree: true,
 		characterData: true,
+		attributeFilter: ["class"],
 	});
 	document.addEventListener("pointerdown", onPointerDown, true);
 	document.fonts?.ready.then(update);

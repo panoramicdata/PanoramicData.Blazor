@@ -16,12 +16,14 @@ public partial class PDTagInput
 	/// <summary>
 	/// Gets or sets the most lines the box takes, such as 1. While every tag fits, with the typing space after them, the box
 	/// looks as it does without this; otherwise it shows the tags that fit and counts the rest in a "+N" button, which
-	/// opens a list of every tag to read or remove. 0, the default, lets the box grow with its tags.
+	/// opens a list of every tag to read or remove. No typing space is kept once nothing more can be added. 0, the default,
+	/// lets the box grow with its tags.
 	/// </summary>
 	[Parameter] public int MaxLines { get; set; }
 
 	/// <summary>
-	/// Gets or sets additional CSS classes for the "+N" button of <see cref="MaxLines"/>.
+	/// Gets or sets the CSS class that gives the "+N" button of <see cref="MaxLines"/> its look, such as "btn-secondary", in
+	/// place of its own quiet grey. It keeps the size of a tag. The --pd-taginput-more-* CSS variables recolour the grey.
 	/// </summary>
 	[Parameter] public string MoreButtonCssClass { get; set; } = string.Empty;
 
@@ -39,6 +41,22 @@ public partial class PDTagInput
 
 	private string MoreButtonText
 		=> PDStudioDocumentList.Format(MoreButtonToolTip, _values.Count.ToString(CultureInfo.CurrentCulture));
+
+	private string MoreButtonClasses
+	{
+		get
+		{
+			var look = string.IsNullOrWhiteSpace(MoreButtonCssClass) ? "pd-taginput-more-plain" : $"btn {MoreButtonCssClass}";
+			return ShowsAllTags ? $"pd-taginput-more {look} active" : $"pd-taginput-more {look}";
+		}
+	}
+
+	// Nothing more can be added, so the typing space gives up its room; it stays wide enough for the cursor
+	private string InputCssClass => IsLimited && IsFull ? "pd-taginput-input pd-taginput-input-full" : "pd-taginput-input";
+
+	private bool IsFull
+		=> (MaxTags > 0 && _values.Count >= MaxTags)
+			|| (!AllowFreeText && (Suggestions ?? []).All(ContainsValue));
 
 	private string LimitCssClass => MaxLines switch
 	{

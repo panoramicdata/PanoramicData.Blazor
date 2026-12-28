@@ -34,6 +34,20 @@ public partial class PDTagInputPage
 		Wide
 	}
 
+	/// <summary>How the count of the tags that do not fit is drawn.</summary>
+	private enum DemoMoreLook
+	{
+		Plain,
+		Secondary,
+		Outline
+	}
+
+	private DemoMoreLook MoreLook { get; set; }
+
+	private string MoreButtonCssClass => MoreLook == DemoMoreLook.Secondary ? "btn-secondary" : string.Empty;
+
+	private string MoreLookCssClass => MoreLook == DemoMoreLook.Outline ? "pd-taginput-demo-outline" : string.Empty;
+
 	private List<string> ColumnTags { get; set; } = [.. _columnSuggestions.Take(6)];
 
 	private int ColumnMaxLines { get; set; } = 1;

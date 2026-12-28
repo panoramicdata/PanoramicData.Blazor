@@ -44,7 +44,7 @@
 			@* The script gives it its count, which the stylesheet shows, and hides it while every tag fits *@
 			<button type="button"
 					id="@MoreButtonId"
-					class="pd-taginput-more @MoreButtonCssClass"
+					class="@MoreButtonClasses"
 					title="@MoreButtonText"
 					aria-label="@MoreButtonText"
 					aria-expanded="@(ShowsAllTags ? "true" : "false")"
@@ -56,7 +56,7 @@
 		@if (IsEnabled && !IsReadOnly)
 		{
 			<input type="text"
-				   class="pd-taginput-input"
+				   class="@InputCssClass"
 				   placeholder="@(_values.Count == 0 ? Placeholder : string.Empty)"
 				   aria-invalid="@(_isInvalid ? "true" : null)"
 				   @bind:get="_text"
