@@ -13,8 +13,7 @@ const removeButtonsOf = (list) => [
 ];
 
 // "+N", while it counts something
-const moreOf = (root) =>
-	root.querySelector(".pd-taginput-more[data-count]");
+const moreOf = (root) => root.querySelector(".pd-taginput-more[data-count]");
 
 const call = (box, method, ...args) =>
 	box.dotNetRef.invokeMethodAsync(method, ...args).catch(() => {});
@@ -60,7 +59,7 @@ export function limitLines(root, maxLines) {
 
 	// Both run before the browser paints, so a change is never seen before the box has been measured again
 	const update = () => fitTags(box, control, maxLines);
-	const resize = new ResizeObserver(update);
+	let resize = null;
 	const mutations = new MutationObserver(update);
 	const onPointerDown = (event) => {
 		if (!root.isConnected) {
@@ -69,7 +68,11 @@ export function limitLines(root, maxLines) {
 			closeList(box);
 		}
 	};
-	resize.observe(control);
+	if (typeof ResizeObserver !== "undefined") {
+		resize = new ResizeObserver(update);
+		resize.observe(control);
+	}
+
 	mutations.observe(control, {
 		childList: true,
 		subtree: true,
@@ -79,7 +82,7 @@ export function limitLines(root, maxLines) {
 	document.addEventListener("pointerdown", onPointerDown, true);
 	document.fonts?.ready.then(update);
 	box.stop = () => {
-		resize.disconnect();
+		resize?.disconnect();
 		mutations.disconnect();
 		document.removeEventListener("pointerdown", onPointerDown, true);
 		showTags(control, tagsOf(control).length);
@@ -171,7 +174,10 @@ function countThatFit({ room, gap, tags, more, input }, maxLines) {
 // On one line the first tag gives up width to what follows it, unless too little of it would be left. A lone tag has
 // nothing to count, so it is always shown.
 function firstTagShrunk({ room, gap, tags, more, input }) {
-	const after = [more, ...input].reduce((total, width) => total + gap + width, 0);
+	const after = [more, ...input].reduce(
+		(total, width) => total + gap + width,
+		0,
+	);
 	return tags.length === 1 || room - after >= leastTagWidth ? 1 : 0;
 }
 
@@ -203,17 +209,26 @@ export function focusTag(root, index) {
 		return;
 	}
 
-	const from = document.activeElement;
-	if (from !== document.body && !root.contains(from)) {
+	if (isFocusElsewhere(root)) {
 		closeList(box);
 		return;
 	}
 
-	if (root.contains(from) && !list.contains(from)) {
+	rememberOpener(box, list);
+	(removeButtonsOf(list)[index] ?? list).focus();
+}
+
+// The body has the focus when nothing else does
+function isFocusElsewhere(root) {
+	const from = document.activeElement;
+	return from !== document.body && !root.contains(from);
+}
+
+function rememberOpener(box, list) {
+	const from = document.activeElement;
+	if (box.root.contains(from) && !list.contains(from)) {
 		box.returnTo = from;
 	}
-
-	(removeButtonsOf(list)[index] ?? list).focus();
 }
 
 function closeList(box) {
@@ -227,7 +242,7 @@ function closeList(box) {
 // Back to where the list was opened from: "+N", or the typing space, which is all there is once every tag fits
 function closeListAndReturn(box) {
 	const input = inputOf(box.root);
-	const target = box.returnTo === input ? input : moreOf(box.root) ?? input;
+	const target = box.returnTo === input ? input : (moreOf(box.root) ?? input);
 	box.closing = listOf(box.root);
 	call(box, "CloseAllTags", target !== null && target === input);
 	target?.focus();

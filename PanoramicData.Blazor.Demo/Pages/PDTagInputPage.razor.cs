@@ -42,7 +42,7 @@ public partial class PDTagInputPage
 		Outline
 	}
 
-	private DemoMoreLook MoreLook { get; set; }
+	private DemoMoreLook MoreLook { get; set; } = DemoMoreLook.Plain;
 
 	private string MoreButtonCssClass => MoreLook == DemoMoreLook.Secondary ? "btn-secondary" : string.Empty;
 
