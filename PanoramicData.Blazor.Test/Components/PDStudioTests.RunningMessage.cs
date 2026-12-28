@@ -351,7 +351,7 @@ public partial class PDStudioTests
 		public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
 		{
 			var wait = new Wait(this, () => callback(state));
-			wait.Change(dueTime, period);
+			wait.Start(dueTime);
 			return wait;
 		}
 
@@ -371,7 +371,7 @@ public partial class PDStudioTests
 
 			public void End() => end();
 
-			public bool Change(TimeSpan dueTime, TimeSpan period)
+			public void Start(TimeSpan dueTime)
 			{
 				clock._waits.Remove(this);
 				if (dueTime != Timeout.InfiniteTimeSpan)
@@ -379,7 +379,11 @@ public partial class PDStudioTests
 					DueAt = clock._now + dueTime;
 					clock._waits.Add(this);
 				}
+			}
 
+			public bool Change(TimeSpan dueTime, TimeSpan period)
+			{
+				Start(dueTime);
 				return period == Timeout.InfiniteTimeSpan;
 			}
 
