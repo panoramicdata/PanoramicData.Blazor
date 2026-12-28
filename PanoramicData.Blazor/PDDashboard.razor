@@ -22,7 +22,14 @@
 					}
 					@if (DisplayModeHeader == DisplayModeHeaderContent.Both && !string.IsNullOrWhiteSpace(Name) && ActiveTabIndex >= 0 && ActiveTabIndex < Tabs.Count)
 					{
-						<span class="pd-dashboard-display-separator"> — </span>
+						@if (string.IsNullOrEmpty(look.DisplaySeparatorIconCssClass))
+						{
+							<span class="pd-dashboard-display-separator"> — </span>
+						}
+						else
+						{
+							<span class="pd-dashboard-display-separator pd-dashboard-display-separator-icon" aria-hidden="true"><span class="@look.DisplaySeparatorIconCssClass"></span></span>
+						}
 					}
 					@if ((DisplayModeHeader == DisplayModeHeaderContent.TabName || DisplayModeHeader == DisplayModeHeaderContent.Both) && ActiveTabIndex >= 0 && ActiveTabIndex < Tabs.Count)
 					{
@@ -223,12 +230,14 @@
 
 		@if (EffectiveIsEditable || _isConfiguringDashboard)
 		{
+			_applyButton.IsEnabled = !_isConfiguringDashboard || CanApplySettings;
 			<PDModal @ref="SettingsDialog"
 					 BodyCssClass="pd-dashboard-config-body"
 					 ButtonClick="OnSettingsButtonAsync"
 					 ButtonSize="look.DialogButtonSize"
 					 Buttons="_settingsButtons"
 					 CssClass="pd-dashboard-settings-dialog"
+					 Header="@HeaderOf("Dashboard Settings", () => HideDialogAsync(SettingsDialog))"
 					 Hidden="OnSettingsHidden"
 					 HideOnBackgroundClick="true"
 					 ShowClose="true"
@@ -236,22 +245,24 @@
 					 Title="Dashboard Settings">
 				@if (_isConfiguringDashboard)
 				{
-					<div class="pd-dashboard-config-field">
-						<label>Dashboard Name</label>
-						<input type="text" class="form-control form-control-sm" @bind="_configName" />
-					</div>
-					<div class="pd-dashboard-config-field">
-						<label>Tab Name</label>
-						<input type="text" class="form-control form-control-sm" @bind="_configTabName" />
-					</div>
-					<div class="pd-dashboard-config-field">
-						<label>Columns</label>
-						<input type="number" class="form-control form-control-sm" @bind="_configColumnCount" min="1" max="24" />
-					</div>
-					<div class="pd-dashboard-config-field">
-						<label>Row Height (px)</label>
-						<input type="number" class="form-control form-control-sm" @bind="_configRowHeight" min="40" max="500" />
-					</div>
+					@foreach (var field in _settingFields)
+					{
+						var number = field as NumberField;
+						var inputId = $"{Id}-{field.Key}";
+						var errorId = $"{inputId}-error";
+						var error = field.Error;
+						<div class="pd-dashboard-config-field" @key="field">
+							<label for="@inputId">@field.Label</label>
+							<input id="@inputId" type="@(number is null ? "text" : "number")" class="form-control form-control-sm"
+								   min="@number?.Minimum" max="@number?.Maximum"
+								   aria-invalid="@(error is null ? null : "true")" aria-describedby="@(error is null ? null : errorId)"
+								   @bind="field.Text" @bind:event="oninput" />
+							@if (error is not null)
+							{
+								<div id="@errorId" class="pd-dashboard-config-error small mt-1 user-select-none">@error</div>
+							}
+						</div>
+					}
 					<div class="pd-dashboard-config-separator"><span>Properties</span></div>
 					@foreach (var kvp in _configProperties.ToList())
 					{
@@ -287,6 +298,7 @@
 					 ButtonSize="look.DialogButtonSize"
 					 Buttons="_overridesButtons"
 					 CssClass="pd-dashboard-overrides-dialog"
+					 Header="@HeaderOf("View Property Overrides", () => HideDialogAsync(OverridesDialog))"
 					 Hidden="OnOverridesHidden"
 					 HideOnBackgroundClick="true"
 					 ShowClose="true"

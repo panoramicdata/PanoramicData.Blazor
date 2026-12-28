@@ -81,6 +81,11 @@ public record PDDashboardOptions
 	/// <summary>Gets or sets the icon CSS class of the button that resumes tab rotation.</summary>
 	public string ResumeRotationIconCssClass { get; set; } = "fas fa-play";
 
+	/// <summary>
+	/// Gets or sets the icon CSS class between the dashboard's name and the tab's in the display mode header. Empty shows a dash.
+	/// </summary>
+	public string DisplaySeparatorIconCssClass { get; set; } = string.Empty;
+
 	/// <summary>Gets or sets the CSS class of the settings dialog's Apply button.</summary>
 	public string ApplyCssClass { get; set; } = "btn-primary";
 

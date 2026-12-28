@@ -54,6 +54,14 @@
 							<option value="Both">Both</option>
 						</select>
 					</label>
+					<label class="@((!DisplayMode) ? "demo-off" : "")">
+						<span>DisplaySeparatorIconCssClass</span>
+						<select class="form-select form-select-sm" @bind="DashboardOptions.DisplaySeparatorIconCssClass" disabled="@(!DisplayMode)">
+							<option value="">(a dash)</option>
+							<option value="fas fa-chevron-right">fas fa-chevron-right</option>
+							<option value="fas fa-circle">fas fa-circle</option>
+						</select>
+					</label>
 					<label class="@((IsEditing) ? "demo-off" : "")">
 						<span>IsRotationEnabled</span>
 						<input type="checkbox" class="form-check-input" @bind="IsRotationEnabled" disabled="@(IsEditing)" />
@@ -70,7 +78,15 @@
 			</div>
 			<div>
 				<fieldset class="demo-settings">
-					<legend>Buttons and Icons</legend>
+					<legend>Dialogs, Buttons and Icons</legend>
+					<label>
+						<span>RequireNames</span>
+						<input type="checkbox" class="form-check-input" @bind="RequireNames" />
+					</label>
+					<label>
+						<span>DialogHeader: your own</span>
+						<input type="checkbox" class="form-check-input" @bind="HasOwnDialogHeader" />
+					</label>
 					<label>
 						<span>DialogButtonSize</span>
 						<select class="form-select form-select-sm" @bind="DashboardOptions.DialogButtonSize">
@@ -117,6 +133,7 @@
 						<select class="form-select form-select-sm" @bind="LookCssClass">
 							<option value="">(none)</option>
 							<option value="dashboard-accent">dashboard-accent: colours</option>
+							<option value="dashboard-page-bar">dashboard-page-bar: Display Mode</option>
 						</select>
 					</label>
 				</fieldset>
@@ -136,6 +153,8 @@
 						 IsRotationEnabled="IsRotationEnabled"
 						 RotationIntervalSeconds="RotationIntervalSeconds"
 						 AllowViewModePropertyEdit="AllowViewModePropertyEdit"
+						 RequireNames="RequireNames"
+						 DialogHeader="@(HasOwnDialogHeader ? OwnDialogHeader : null)"
 						 Options="DashboardOptions"
 						 WidgetOptions="WidgetOptions"
 						 Properties="_dashboardProperties"
@@ -152,3 +171,16 @@
 
 	</ChildContent>
 </DemoSourceView>
+
+@code
+{
+	/// <summary>A dialog header of the page's own, which shows an icon and closes the dialog itself.</summary>
+	private RenderFragment<PDDashboardDialogHeaderContext> OwnDialogHeader => context =>
+		@<div class="d-flex align-items-center gap-2 w-100 user-select-none">
+			<span class="fas fa-fw fa-sliders-h text-primary"></span>
+			<strong class="me-auto">@context.Title</strong>
+			<button type="button" class="btn btn-sm btn-secondary" title="Close" @onclick="context.Close">
+				<span class="fas fa-fw fa-times"></span>
+			</button>
+		</div>;
+}

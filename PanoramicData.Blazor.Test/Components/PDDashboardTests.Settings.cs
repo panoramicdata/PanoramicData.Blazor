@@ -34,10 +34,10 @@ public partial class PDDashboardTests
 		await dashboard.Find(".pd-dashboard-settings-btn").ClickAsync(new MouseEventArgs());
 		var inputs = dashboard.FindAll(".pd-dashboard-config-field input");
 		inputs[0].GetAttribute("value").Should().Be("Ops");
-		await inputs[0].ChangeAsync(new ChangeEventArgs { Value = "  Support  " });
-		await dashboard.FindAll(".pd-dashboard-config-field input")[1].ChangeAsync(new ChangeEventArgs { Value = "Main" });
-		await dashboard.FindAll(".pd-dashboard-config-field input")[2].ChangeAsync(new ChangeEventArgs { Value = "8" });
-		await dashboard.FindAll(".pd-dashboard-config-field input")[3].ChangeAsync(new ChangeEventArgs { Value = "60" });
+		await inputs[0].InputAsync(new ChangeEventArgs { Value = "  Support  " });
+		await dashboard.FindAll(".pd-dashboard-config-field input")[1].InputAsync(new ChangeEventArgs { Value = "Main" });
+		await dashboard.FindAll(".pd-dashboard-config-field input")[2].InputAsync(new ChangeEventArgs { Value = "8" });
+		await dashboard.FindAll(".pd-dashboard-config-field input")[3].InputAsync(new ChangeEventArgs { Value = "60" });
 
 		var rows = dashboard.FindAll(".pd-dashboard-config-property-row");
 		await rows[0].QuerySelectorAll("input")[1].InputAsync(new ChangeEventArgs { Value = "us" });
@@ -66,12 +66,12 @@ public partial class PDDashboardTests
 		var dashboard = RenderDashboard(tabs, p => p.Add(x => x.IsEditable, true).Add(x => x.Name, "Ops"));
 
 		await dashboard.Find(".pd-dashboard-settings-btn").ClickAsync(new MouseEventArgs());
-		await dashboard.FindAll(".pd-dashboard-config-field input")[1].ChangeAsync(new ChangeEventArgs { Value = "Changed" });
+		await dashboard.FindAll(".pd-dashboard-config-field input")[1].InputAsync(new ChangeEventArgs { Value = "Changed" });
 		await DialogButton(dashboard, "settings-cancel").ClickAsync(new MouseEventArgs());
 		tabs[0].Name.Should().Be("One");
 
 		await dashboard.Find(".pd-dashboard-settings-btn").ClickAsync(new MouseEventArgs());
-		await dashboard.FindAll(".pd-dashboard-config-field input")[0].ChangeAsync(new ChangeEventArgs { Value = " " });
+		await dashboard.FindAll(".pd-dashboard-config-field input")[0].InputAsync(new ChangeEventArgs { Value = " " });
 		await dashboard.FindAll(".pd-dashboard-config-property-row")[^1].QuerySelector("button")!.ClickAsync(new MouseEventArgs());
 		await DialogButton(dashboard, "settings-apply").ClickAsync(new MouseEventArgs());
 
@@ -169,7 +169,7 @@ public partial class PDDashboardTests
 		var tabs = TwoTabs();
 		var dashboard = RenderDashboard(tabs, p => p.Add(x => x.IsEditable, true));
 		await dashboard.Find(".pd-dashboard-settings-btn").ClickAsync(new MouseEventArgs());
-		await dashboard.FindAll(".pd-dashboard-config-field input")[1].ChangeAsync(new ChangeEventArgs { Value = "Changed" });
+		await dashboard.FindAll(".pd-dashboard-config-field input")[1].InputAsync(new ChangeEventArgs { Value = "Changed" });
 
 		var dialog = Dialog(dashboard, "Dashboard Settings");
 		await dialog.InvokeAsync(dialog.Instance.OnModalHidden);
@@ -187,7 +187,7 @@ public partial class PDDashboardTests
 		var tabs = TwoTabs();
 		var dashboard = RenderDashboard(tabs, p => p.Add(x => x.IsEditable, true));
 		await dashboard.Find(".pd-dashboard-settings-btn").ClickAsync(new MouseEventArgs());
-		await dashboard.FindAll(".pd-dashboard-config-field input")[1].ChangeAsync(new ChangeEventArgs { Value = "Renamed" });
+		await dashboard.FindAll(".pd-dashboard-config-field input")[1].InputAsync(new ChangeEventArgs { Value = "Renamed" });
 
 		await dashboard.InvokeAsync(() => dashboard.Instance.GoToTabAsync(1));
 		await DialogButton(dashboard, "settings-apply").ClickAsync(new MouseEventArgs());

@@ -601,6 +601,8 @@ This component has no public parameters.
 | DisplayModeHeader | DisplayModeHeaderContent | Gets or sets what to display in the header row when in display mode. |
 | Options | PDDashboardOptions? | Gets or sets how this dashboard's buttons and dialogs look. Unset uses the app-wide options. |
 | WidgetOptions | PDWidgetOptions? | Gets or sets how the buttons of this dashboard's widgets look. An individual widget can override it via its own Options. |
+| RequireNames | bool | Gets or sets whether the settings dialog asks for a dashboard name and a tab name. Off by default, when either can be left blank. |
+| DialogHeader | RenderFragment<PDDashboardDialogHeaderContext>? | Gets or sets the host's own header for the settings and property overrides dialogs, in place of the title and the close cross. |
 | AllowViewModePropertyEdit | bool | Gets or sets whether users in regular view (not display mode or edit mode) can override property values for their session. |
 | ShowEditButton | bool | Gets or sets whether to show the built-in edit mode toggle button. Only shown when <see cref="IsEditable"/> is not forced on externally. Default true. |
 | Properties | Dictionary<string, string>? | Gets or sets dashboard-level properties as string key/value pairs. These are cascaded to all widgets and can be overridden at the widget level. |
