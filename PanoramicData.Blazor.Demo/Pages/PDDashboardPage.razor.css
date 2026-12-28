@@ -65,3 +65,14 @@
 	--pd-dashboard-bar-btn-hover-color: var(--bs-body-color);
 	--pd-widget-header-btn-hover-color: var(--bs-body-color);
 }
+
+/* The "dashboard-page-bar" choice: the display mode header as part of the page, rather than a dark bar */
+.dashboard-page-bar {
+	--pd-dashboard-display-bg: var(--bs-tertiary-bg);
+	--pd-dashboard-display-color: var(--bs-body-color);
+	--pd-dashboard-display-border: 1px solid var(--bs-border-color);
+	--pd-dashboard-display-user-select: none;
+	--pd-dashboard-display-btn-border-color: var(--bs-border-color);
+	--pd-dashboard-display-btn-hover-bg: var(--bs-secondary-bg);
+	--pd-dashboard-display-btn-hover-border-color: var(--bs-border-color);
+}

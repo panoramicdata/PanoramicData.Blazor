@@ -9,10 +9,11 @@ public partial class PDDashboard
 	private PDModal? _settingsDialog;
 	private bool _isConfiguringDashboard;
 	private PDDashboardTab? _configTab;
-	private string _configName = string.Empty;
-	private string _configTabName = string.Empty;
-	private int _configColumnCount;
-	private int _configRowHeight;
+	private readonly NameField _nameField;
+	private readonly NameField _tabNameField;
+	private readonly NumberField _columnCountField = new("columns", "Columns", "Columns", 1, 24);
+	private readonly NumberField _rowHeightField = new("row-height", "Row Height (px)", "Row Height", 40, 500);
+	private readonly List<SettingField> _settingFields;
 	private Dictionary<string, string> _configProperties = [];
 	private string _newPropertyKey = string.Empty;
 	private string _newPropertyValue = string.Empty;
@@ -24,6 +25,25 @@ public partial class PDDashboard
 		set => _settingsDialog = value;
 	}
 
+	/// <summary>
+	/// Gets or sets whether the settings dialog asks for a dashboard name and a tab name. Off by default, when either can be
+	/// left blank.
+	/// </summary>
+	[Parameter]
+	public bool RequireNames { get; set; }
+
+	/// <summary>
+	/// Gets or sets the host's own header for the settings and property overrides dialogs, in place of the title and the
+	/// close cross.
+	/// </summary>
+	[Parameter]
+	public RenderFragment<PDDashboardDialogHeaderContext>? DialogHeader { get; set; }
+
+	private bool CanApplySettings => _settingFields.TrueForAll(setting => setting.Error is null);
+
+	private RenderFragment? HeaderOf(string title, Func<Task> close)
+		=> DialogHeader?.Invoke(new(title, EventCallback.Factory.Create(this, close)));
+
 	private async Task OpenDashboardConfigAsync()
 	{
 		if (ActiveTab is not { } activeTab)
@@ -33,10 +53,10 @@ public partial class PDDashboard
 
 		// Rotation can change the active tab while the dialog is open
 		_configTab = activeTab;
-		_configName = Name ?? string.Empty;
-		_configTabName = activeTab.Name;
-		_configColumnCount = activeTab.ColumnCount ?? ColumnCount;
-		_configRowHeight = activeTab.TileRowHeightPx ?? TileRowHeightPx;
+		_nameField.Text = Name ?? string.Empty;
+		_tabNameField.Text = activeTab.Name;
+		_columnCountField.Open(activeTab.ColumnCount ?? ColumnCount);
+		_rowHeightField.Open(activeTab.TileRowHeightPx ?? TileRowHeightPx);
 		_configProperties = Properties is not null
 			? new Dictionary<string, string>(Properties)
 			: [];
@@ -62,14 +82,19 @@ public partial class PDDashboard
 
 	private async Task ApplyDashboardConfigAsync()
 	{
-		if (_configTab is not null)
+		if (!CanApplySettings)
 		{
-			_configTab.Name = _configTabName;
-			_configTab.ColumnCount = _configColumnCount;
-			_configTab.TileRowHeightPx = _configRowHeight;
+			return;
 		}
 
-		Name = string.IsNullOrWhiteSpace(_configName) ? null : _configName.Trim();
+		if (_configTab is not null)
+		{
+			_configTab.Name = _tabNameField.Text;
+			_configTab.ColumnCount = _columnCountField.Value;
+			_configTab.TileRowHeightPx = _rowHeightField.Value;
+		}
+
+		Name = string.IsNullOrWhiteSpace(_nameField.Text) ? null : _nameField.Text.Trim();
 		Properties = _configProperties.Count > 0 ? new Dictionary<string, string>(_configProperties) : null;
 
 		await HideDialogAsync(SettingsDialog).ConfigureAwait(true);

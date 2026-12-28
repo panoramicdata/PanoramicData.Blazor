@@ -29,6 +29,10 @@ public partial class PDDashboardPage
 	/// <summary>How the buttons of every widget on the dashboard look: changed by the page's settings.</summary>
 	protected PDWidgetOptions WidgetOptions { get; } = new();
 
+	protected bool RequireNames { get; set; }
+
+	protected bool HasOwnDialogHeader { get; set; }
+
 	protected bool IsEditing { get; set; }
 
 	protected string LookCssClass { get; set; } = string.Empty;

@@ -54,6 +54,45 @@ test.describe("PDDashboard dialogs", () => {
 		await expect(page.locator(".pd-dashboard-name-text")).toHaveText("Support Dashboard");
 	});
 
+	test("a number out of range is reported as it is typed, and cannot be applied until it is put right", async ({ page }) => {
+		const dialog = await openSettings(page);
+		const columns = dialog.getByLabel("Columns");
+		const apply = dialog.getByRole("button", { name: "Apply" });
+		const error = dialog.getByText("Columns must be a whole number from 1 to 24.");
+		await expect(error).toHaveCount(0);
+
+		await columns.press("End");
+		await columns.pressSequentially("0");
+		await expect(error).toBeVisible();
+		await expect(apply).toBeDisabled();
+
+		// Emptied to type another number: the box stays as it was left, and the message stays until it can be used
+		await columns.press("Backspace");
+		await columns.press("Backspace");
+		await expect(columns).toHaveValue("");
+		await expect(error).toBeVisible();
+
+		await columns.pressSequentially("6");
+		await expect(error).toHaveCount(0);
+		await apply.click();
+		await expect(dialog).toBeHidden();
+		await expect(page.locator(".pd-dashboard-grid")).toHaveCSS("grid-template-columns", /^(\S+ ){5}\S+$/);
+	});
+
+	test("the page's own header closes the dialog", async ({ page }) => {
+		await page.goto("/pddashboard");
+		await page.getByLabel("DialogHeader: your own").check();
+		await page.getByTitle("Edit dashboard").click();
+		await page.getByTitle("Dashboard settings").click();
+		const dialog = page.locator(".pd-dashboard-settings-dialog");
+		await expect(dialog).toBeVisible();
+		await expect(dialog.locator(".btn-close")).toHaveCount(0);
+
+		await dialog.getByTitle("Close").click();
+
+		await expect(dialog).toBeHidden();
+	});
+
 	test("the options restyle the dialog's buttons and icons", async ({ page }) => {
 		await page.goto("/pddashboard");
 		await page.getByLabel("DialogButtonSize").selectOption("Small");

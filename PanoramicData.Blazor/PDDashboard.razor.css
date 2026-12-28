@@ -227,6 +227,10 @@
 	color: var(--bs-secondary-color, #6c757d);
 }
 
+.pd-dashboard-config-error {
+	color: var(--pd-dashboard-error-color, var(--bs-danger, #dc3545));
+}
+
 /* Dashboard name header row (normal view) */
 .pd-dashboard-name-row {
 	flex-shrink: 0;
@@ -244,9 +248,11 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 0.5rem 0.75rem;
-	background: var(--bs-dark, #212529);
-	color: var(--bs-light, #f8f9fa);
+	padding: var(--pd-dashboard-display-padding, 0.5rem 0.75rem);
+	border-bottom: var(--pd-dashboard-display-border, 0);
+	background: var(--pd-dashboard-display-bg, var(--bs-dark, #212529));
+	color: var(--pd-dashboard-display-color, var(--bs-light, #f8f9fa));
+	user-select: var(--pd-dashboard-display-user-select, auto);
 	gap: 0.5rem;
 }
 
@@ -262,6 +268,12 @@
 
 .pd-dashboard-display-separator {
 	opacity: 0.5;
+}
+
+.pd-dashboard-display-separator-icon {
+	margin: 0 0.5rem;
+	font-size: 0.7em;
+	vertical-align: middle;
 }
 
 .pd-dashboard-display-tabname {
@@ -281,18 +293,18 @@
 	width: 1.75rem;
 	height: 1.75rem;
 	padding: 0;
-	border: 1px solid rgba(255, 255, 255, 0.3);
+	border: 1px solid var(--pd-dashboard-display-btn-border-color, rgba(255, 255, 255, 0.3));
 	border-radius: 0.25rem;
 	background: transparent;
-	color: var(--bs-light, #f8f9fa);
+	color: inherit;
 	font-size: 0.75rem;
 	cursor: pointer;
 	transition: background 0.15s, border-color 0.15s;
 }
 
 .pd-dashboard-display-nav:hover {
-	background: rgba(255, 255, 255, 0.15);
-	border-color: rgba(255, 255, 255, 0.5);
+	background: var(--pd-dashboard-display-btn-hover-bg, rgba(255, 255, 255, 0.15));
+	border-color: var(--pd-dashboard-display-btn-hover-border-color, rgba(255, 255, 255, 0.5));
 }
 
 /* Key/value property rows in config dialog */

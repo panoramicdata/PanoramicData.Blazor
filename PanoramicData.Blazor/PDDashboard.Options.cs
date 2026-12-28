@@ -14,12 +14,15 @@ public partial class PDDashboard
 	private PDDashboardOptions _appOptions = new();
 
 	/// <summary>
-	/// Initializes a new instance of <see cref="PDDashboard"/> with the buttons of its dialogs.
+	/// Initializes a new instance of <see cref="PDDashboard"/> with the buttons and settings of its dialogs.
 	/// </summary>
 	public PDDashboard()
 	{
 		_settingsButtons = [_applyButton, _cancelButton];
 		_overridesButtons = [_resetButton, _doneButton];
+		_nameField = new("name", "Dashboard Name", "The dashboard needs a name.", () => RequireNames);
+		_tabNameField = new("tab-name", "Tab Name", "The tab needs a name.", () => RequireNames);
+		_settingFields = [_nameField, _tabNameField, _columnCountField, _rowHeightField];
 	}
 
 	[Inject] private IServiceProvider ServiceProvider { get; set; } = null!;
