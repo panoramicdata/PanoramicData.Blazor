@@ -107,6 +107,11 @@ public partial class PDTagInput
 	// The next tag takes the focus, so several can be removed in a row
 	private async Task RemoveListedTagAsync(int index)
 	{
+		if (index >= _values.Count)
+		{
+			return;
+		}
+
 		await RemoveTagAsync(_values[index]).ConfigureAwait(true);
 		if (_values.Count > 0)
 		{

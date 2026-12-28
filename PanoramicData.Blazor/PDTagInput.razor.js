@@ -24,9 +24,17 @@ export function initialize(root, dotNetRef) {
 		return;
 	}
 
-	const box = { root, dotNetRef, hidden: 0, returnTo: null, stop: null };
+	const box = {
+		root,
+		dotNetRef,
+		hidden: 0,
+		returnTo: null,
+		closing: null,
+		stop: null,
+	};
 	boxes.set(root, box);
 	root.addEventListener("keydown", (event) => onKeyDown(box, event));
+	root.addEventListener("click", (event) => onClick(root, event));
 	root.addEventListener("focusout", (event) => {
 		if (event.relatedTarget && !root.contains(event.relatedTarget)) {
 			closeList(box);
@@ -186,15 +194,21 @@ function linesOf(widths, room, gap) {
 
 // ── The list of every tag ──────────────────────────────────────────────────
 
-// Gives the focus to a tag in the list, or to the list itself when its tags cannot be removed
+// Gives the focus to a tag in the list, or to the list itself when its tags cannot be removed. The server asks for this,
+// so by now the list may be closing, or the focus have gone elsewhere, and neither is undone.
 export function focusTag(root, index) {
 	const box = root && boxes.get(root);
 	const list = box && listOf(root);
-	if (!list) {
+	if (!list || list === box.closing) {
 		return;
 	}
 
 	const from = document.activeElement;
+	if (from !== document.body && !root.contains(from)) {
+		closeList(box);
+		return;
+	}
+
 	if (root.contains(from) && !list.contains(from)) {
 		box.returnTo = from;
 	}
@@ -203,7 +217,9 @@ export function focusTag(root, index) {
 }
 
 function closeList(box) {
-	if (listOf(box.root)) {
+	const list = listOf(box.root);
+	if (list && list !== box.closing) {
+		box.closing = list;
 		call(box, "CloseAllTags", false);
 	}
 }
@@ -212,6 +228,7 @@ function closeList(box) {
 function closeListAndReturn(box) {
 	const input = inputOf(box.root);
 	const target = box.returnTo === input ? input : moreOf(box.root) ?? input;
+	box.closing = listOf(box.root);
 	call(box, "CloseAllTags", target !== null && target === input);
 	target?.focus();
 }
@@ -246,6 +263,19 @@ function onEscape(box, event) {
 	} else if (box.root.querySelector(".pd-taginput-dropdown")) {
 		event.stopPropagation();
 		call(box, "CloseSuggestions");
+	}
+}
+
+// The last tag in the list takes the focus with it when it goes, so the one before has it first
+function onClick(root, event) {
+	const list = listOf(root);
+	if (!list?.contains(event.target)) {
+		return;
+	}
+
+	const buttons = removeButtonsOf(list);
+	if (buttons.length > 1 && buttons.at(-1).contains(event.target)) {
+		buttons.at(-2).focus();
 	}
 }
 

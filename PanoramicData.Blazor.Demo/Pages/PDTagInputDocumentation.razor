@@ -14,6 +14,7 @@
 			<li><strong>Suggestions</strong> — optional autocomplete dropdown, excluding already-added tags</li>
 			<li><strong>Validation</strong> — max length, max count, duplicates, suggestions-only mode; rejections raise <code>TagRejected</code></li>
 			<li><strong>Keyboard</strong> — Enter/comma to commit, Backspace to remove, arrows to navigate suggestions, Escape to dismiss</li>
+			<li><strong>Many tags</strong>: <code>MaxLines</code> stops the box growing, counting the tags that do not fit; see <a href="#many-tags">Many Tags</a></li>
 			<li><strong>Paste-friendly</strong> — pasted comma-separated text is split into tags</li>
 			<li><strong>Theming</strong> — full CSS variable support via <code>--pd-taginput-*</code>, light/dark aware out of the box</li>
 		</ul>
@@ -54,6 +55,9 @@
 				<tr><td><code>CaseSensitive</code></td><td><code>bool</code></td><td>false</td><td>Case sensitivity for duplicate detection and suggestion matching</td></tr>
 				<tr><td><code>MaxTagLength</code></td><td><code>int</code></td><td>0</td><td>Maximum length of a single tag; zero means unlimited</td></tr>
 				<tr><td><code>MaxTags</code></td><td><code>int</code></td><td>0</td><td>Maximum number of tags; zero means unlimited</td></tr>
+				<tr><td><code>MaxLines</code></td><td><code>int</code></td><td>0</td><td>The most lines the box takes, the tags that do not fit being counted in a button; zero lets it grow with its tags. See <a href="#many-tags">Many Tags</a></td></tr>
+				<tr><td><code>MoreButtonCssClass</code></td><td><code>string</code></td><td>""</td><td>Gives that button the look of a class such as <code>btn-secondary</code>, in place of its own grey</td></tr>
+				<tr><td><code>MoreButtonToolTip</code></td><td><code>string</code></td><td>Show all {0} tags</td><td>That button's tooltip, which a screen reader reads as its name; {0} is the number of tags</td></tr>
 				<tr><td><code>IsEnabled</code></td><td><code>bool</code></td><td>true</td><td>When false the input is hidden and tags cannot be changed</td></tr>
 				<tr><td><code>IsReadOnly</code></td><td><code>bool</code></td><td>false</td><td>Tags are displayed but cannot be added or removed</td></tr>
 				<tr><td><code>Placeholder</code></td><td><code>string</code></td><td>Add tag...</td><td>Placeholder text shown when no tags are present</td></tr>
@@ -64,6 +68,46 @@
 				<tr><td><code>CssClass</code></td><td><code>string</code></td><td>""</td><td>Additional CSS classes on the root element</td></tr>
 			</tbody>
 		</table>
+	</section>
+
+	<section id="many-tags">
+		<h2 class="doc-section">Many Tags</h2>
+		<p>
+			A box grows a line at a time as its tags fill it, so a few long names can make a narrow one very tall, and once its
+			last line is full the typing space takes a line of its own. Set <code>MaxLines</code> and the box stops at that many lines. While every
+			tag fits, with the typing space after them, it looks no different. Otherwise it shows the tags that fit and counts the
+			rest in a button, such as <strong>+5</strong>, which opens a list of every tag, each with its own remove button. It is 0
+			by default, so a box that does not set it behaves as it always has.
+		</p>
+
+		<DocExample Title="A Box of One Line"
+					AnchorId="one-line-taginput"
+					Code="@_manyTagsCode"
+					Language="razor"
+					DemoStyle="min-height: 260px;">
+			<DemoContent>
+				<div class="pd-taginput-documentation-narrow">
+					<PDTagInput @bind-Values="ManyTags"
+								Suggestions="_columns"
+								AllowFreeText="false"
+								MaxLines="1"
+								MoreButtonToolTip="Show all {0} columns" />
+				</div>
+			</DemoContent>
+			<Description>
+				<p>
+					What shows depends on the room there is, so a wider box shows more tags and a smaller count. On one line, a first
+					tag too long for it is cut short with an ellipsis, and the list shows it in full.
+				</p>
+			</Description>
+		</DocExample>
+
+		<ul>
+			<li>Adding a tag works as it does without <code>MaxLines</code>, and the typing space stays beside the tags. Once nothing more can be added, at <code>MaxTags</code> or with every suggestion used and no free text, it gives up its room to them.</li>
+			<li>A box that is read-only or disabled lists its tags too, with nothing to remove them.</li>
+			<li>The list uses <code>TagTemplate</code>, as the tags do.</li>
+			<li>The browser measures the box, again as its width or its tags change. A box whose script cannot load shows every tag.</li>
+		</ul>
 	</section>
 
 	<section id="events">
@@ -108,6 +152,20 @@
 				<tr><td><kbd>Escape</kbd></td><td>Close the suggestions dropdown</td></tr>
 			</tbody>
 		</table>
+		<p>With <code>MaxLines</code>, while some tags are hidden:</p>
+		<table class="table table-sm doc-props-table">
+			<thead>
+				<tr><th>Key</th><th>Action</th></tr>
+			</thead>
+			<tbody>
+				<tr><td><kbd>ArrowLeft</kbd></td><td>At the start of the typing space, go to the count; <kbd>ArrowRight</kbd> goes back. <kbd>Tab</kbd> stops at the count too</td></tr>
+				<tr><td><kbd>Enter</kbd>, <kbd>Space</kbd> or <kbd>ArrowDown</kbd></td><td>On the count, open the list of every tag</td></tr>
+				<tr><td><kbd>Backspace</kbd></td><td>When the input is empty, open the list at the last tag, which cannot be seen; a second press removes it</td></tr>
+				<tr><td><kbd>ArrowUp</kbd>, <kbd>ArrowDown</kbd>, <kbd>Home</kbd> and <kbd>End</kbd></td><td>Move through the list</td></tr>
+				<tr><td><kbd>Delete</kbd> or <kbd>Backspace</kbd></td><td>In the list, remove the tag and go to the next; one for each press, however long the key is held</td></tr>
+				<tr><td><kbd>Escape</kbd></td><td>Close the list and go back to where it was opened from</td></tr>
+			</tbody>
+		</table>
 	</section>
 
 	<section id="css-variables">
@@ -142,7 +200,13 @@
 				<tr><td><code>--pd-taginput-tag-font-size</code></td><td>0.875em</td><td>Chip font size</td></tr>
 				<tr><td><code>--pd-taginput-tag-padding</code></td><td>0.1rem 0.4rem</td><td>Chip padding</td></tr>
 				<tr><td><code>--pd-taginput-remove-hover-bg</code></td><td>rgba(0,0,0,.15)</td><td>Remove button hover background</td></tr>
-				<tr><td><code>--pd-taginput-dropdown-bg</code></td><td>--bs-body-bg</td><td>Dropdown background</td></tr>
+				<tr><td><code>--pd-taginput-more-bg</code></td><td>a see-through grey</td><td>Background of the count of hidden tags (<code>MaxLines</code>)</td></tr>
+				<tr><td><code>--pd-taginput-more-color</code></td><td>the control's text colour</td><td>Text colour of the count</td></tr>
+				<tr><td><code>--pd-taginput-more-border-color</code></td><td>transparent</td><td>Border colour of the count</td></tr>
+				<tr><td><code>--pd-taginput-more-active-bg</code></td><td>--bs-primary</td><td>Background of the count under the pointer, and while its list is open</td></tr>
+				<tr><td><code>--pd-taginput-more-active-color</code></td><td>#fff</td><td>Text colour of the count then</td></tr>
+				<tr><td><code>--pd-taginput-more-padding</code></td><td>0.1rem 0.4rem</td><td>Padding of the count, whatever its look</td></tr>
+				<tr><td><code>--pd-taginput-dropdown-bg</code></td><td>--bs-body-bg</td><td>Dropdown background; the list of every tag takes the dropdown's colours, border, shadow and height</td></tr>
 				<tr><td><code>--pd-taginput-dropdown-color</code></td><td>--bs-body-color</td><td>Dropdown text colour</td></tr>
 				<tr><td><code>--pd-taginput-dropdown-border-color</code></td><td>--bs-border-color</td><td>Dropdown border colour</td></tr>
 				<tr><td><code>--pd-taginput-dropdown-hover-bg</code></td><td>--bs-tertiary-bg</td><td>Dropdown item hover background</td></tr>

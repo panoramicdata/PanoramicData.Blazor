@@ -101,6 +101,7 @@
 
 .pd-taginput--one-line .pd-taginput-tag {
 	min-width: 0;
+	overflow: hidden;
 }
 
 .pd-taginput-control.pd-taginput--limited[data-measuring] {
