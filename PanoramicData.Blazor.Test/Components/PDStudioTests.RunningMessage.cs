@@ -350,6 +350,11 @@ public partial class PDStudioTests
 
 		public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
 		{
+			if (period != Timeout.InfiniteTimeSpan)
+			{
+				throw new NotSupportedException("This clock only ends waits; it does not repeat them.");
+			}
+
 			var wait = new Wait(this, () => callback(state));
 			wait.Start(dueTime);
 			return wait;
