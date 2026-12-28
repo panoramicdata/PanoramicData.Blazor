@@ -82,6 +82,37 @@ public partial class PDStudioTabsDocumentation
 		}
 		""";
 
+	private string RunningMessageCode { get; } = """
+		<PDStudio @ref="Studio"
+		          StudioService="@_service"
+		          Options="@_options"
+		          OutputTabs="@OutputTabs" ... />
+
+		@code {
+		    private readonly PDStudioOptions _options = new()
+		    {
+		        RunningMessageDelayMs = 300,
+		        RunningMessageMinimumMs = 500
+		    };
+
+		    private PDStudio? Studio { get; set; }
+
+		    private IReadOnlyList<PDStudioOutputTab> OutputTabs => [new("summary", "Summary", SummaryTab)];
+
+		    private RenderFragment SummaryTab =>
+		        @<div>
+		            @if (Studio is { IsRunningMessageShown: true })
+		            {
+		                <text>Running the query</text>
+		            }
+		            else if (Studio?.ResultSet is { } results)
+		            {
+		                @results.RowCountText
+		            }
+		        </div>;
+		}
+		""";
+
 	private void ChooseLookDocument(string key) => LookChosenKey = key;
 
 	private void CloseLookDocument(string key)

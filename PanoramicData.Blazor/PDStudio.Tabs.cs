@@ -57,7 +57,7 @@ public partial class PDStudio
 	{
 		get
 		{
-			var messages = ShownOutput.LatestRunMessages.ToList();
+			var messages = ShownOutput.PreviousView?.RunMessages ?? [.. ShownOutput.LatestRunMessages];
 			var errorCount = messages.Count(m => m.Level >= LogLevel.Error);
 			var warningCount = messages.Count(m => m.Level == LogLevel.Warning);
 			if (errorCount + warningCount == 0)

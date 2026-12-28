@@ -48,6 +48,7 @@
 				<tr><td><code>DocumentCodeChanged</code></td><td><code>EventCallback&lt;PDStudioDocumentCodeChangedEventArgs&gt;</code></td><td>A document's code changed, shown or not; <code>CodeChanged</code> is raised as well for the document shown</td></tr>
 				<tr><td><code>CursorPositionChanged</code></td><td><code>EventCallback&lt;PDStudioCursorPosition?&gt;</code></td><td>Where the code editor's cursor is in the document shown; see <a href="#cursor-position">Cursor Position</a>. Unbound by default</td></tr>
 				<tr><td><code>RunOutcome</code></td><td><code>Func&lt;PDStudioRunOutcome?&gt;?</code></td><td>Says how a run ended, asked once its service returns, so its messages end on the host's line rather than a green one; see <a href="#runs">Runs</a>. Null by default</td></tr>
+				<tr><td><code>RunningMessageShownChanged</code></td><td><code>EventCallback&lt;bool&gt;</code></td><td>The running message has shown or gone, for the document shown; see <a href="#running-message">The Running Message</a>. Unbound by default</td></tr>
 			</tbody>
 		</table>
 
@@ -59,6 +60,7 @@
 				<tr><td><code>UsesDocuments</code></td><td>Whether the studio shows documents as tabs</td></tr>
 				<tr><td><code>ShownDocumentKey</code></td><td>The document showing: the chosen one, else the first</td></tr>
 				<tr><td><code>ExecutingDocumentKey</code></td><td>The document running, or null</td></tr>
+				<tr><td><code>IsRunningMessageShown</code></td><td>Whether the running message shows for the document shown, so that a tab of your own can keep the Results tab's time; see <a href="#running-message">The Running Message</a></td></tr>
 				<tr><td><code>GetDocumentCode(key)</code></td><td>A document's code as typed or set, else the code it was given</td></tr>
 				<tr><td><code>SetDocumentCodeAsync(key, code)</code></td><td>Replaces a document's code, shown or not, such as with a file the host has opened</td></tr>
 				<tr><td><code>Code</code>, <code>SetCodeAsync</code>, <code>ResultSet</code>, <code>Messages</code></td><td>Mean the document shown</td></tr>
@@ -173,6 +175,46 @@
 				<p>
 					The host's service knows how its run went; <code>RunOutcome</code> turns that into the run's last line. The
 					tabs demo does the same with its own service: tick <strong>End Each Run on Its Real Result</strong> there.
+				</p>
+			</Description>
+		</DocExample>
+	</section>
+
+	<section id="running-message">
+		<h2 class="doc-section">The Running Message</h2>
+		<p>
+			While code runs the studio empties the results, turns the status bar's spinner, pulses the document's tab and, with
+			<code>IsEditingEnabledDuringExecution</code> off, covers the editor. For a query that takes 20 milliseconds that is
+			a flash between two sets of rows. Set <code>RunningMessageDelayMs</code> and a run shows none of it until it has
+			gone on that long: the last results, status and result dot stay, and a run that ends sooner goes straight from them
+			to its own. Set <code>RunningMessageMinimumMs</code> and a message that does show stays at least that long, so it
+			can be read, and the results show after it. 300 and 500 suit most studios. Both are 0 by default, so a studio that
+			sets neither behaves as it always has.
+		</p>
+		<table class="table table-sm doc-props-table">
+			<thead>
+				<tr><th>Name</th><th>Type</th><th>Description</th></tr>
+			</thead>
+			<tbody>
+				<tr><td><code>PDStudioOptions.RunningMessageDelayMs</code></td><td><code>int</code></td><td>How long, in milliseconds, code runs before the message shows. Until then only Execute changes, to Cancel, which works at once; an editor that cannot be edited while code runs cannot be from the start, though its cover is not seen yet. Output the service sends as it goes shows with the message. 0, the default, shows the message as the run starts</td></tr>
+				<tr><td><code>PDStudioOptions.RunningMessageMinimumMs</code></td><td><code>int</code></td><td>How long, in milliseconds, the message stays once it shows, however the run ends: with results, an error or a cancel. A document run again meanwhile goes on showing it. 0, the default, lets the results show as soon as they arrive</td></tr>
+				<tr><td><code>PDStudioOptions.ResultsRunningText</code></td><td><code>string?</code></td><td>What the empty results say while the message shows, such as "Running the query". Null, the default, keeps <code>ResultsPlaceholderText</code></td></tr>
+				<tr><td><code>PDStudio.IsRunningMessageShown</code></td><td><code>bool</code></td><td>Whether the message shows now, for the document shown. Another document shows none while one runs, though its status bar names the run</td></tr>
+				<tr><td><code>PDStudio.RunningMessageShownChanged</code></td><td><code>EventCallback&lt;bool&gt;</code></td><td>Raised as <code>IsRunningMessageShown</code> changes, so never for a quick run. Only a host that shows a message outside the studio needs it</td></tr>
+			</tbody>
+		</table>
+		<p>
+			A tab of your own keeps the same time by asking the studio. Show its message while
+			<code>IsRunningMessageShown</code> is true and draw <code>ResultSet</code> otherwise: <code>ResultSet</code> stays the
+			last run's until the message shows or the run ends, and the studio draws your tab again at each change. By the time
+			<code>OnExecutionStateChanged</code> says that the run has ended, <code>ResultSet</code> is the new one, though the
+			message may still show.
+		</p>
+		<DocExample Title="A Tab of Your Own that Keeps the Same Time" AnchorId="running-message-tab" Code="@RunningMessageCode" Language="razor">
+			<Description>
+				<p>
+					The tabs demo's <strong>Summary</strong> tab does this. Set <strong>A Query Takes</strong> to 20 ms, run a
+					query twice, then tick <strong>Steady Running Message</strong> and run it again.
 				</p>
 			</Description>
 		</DocExample>

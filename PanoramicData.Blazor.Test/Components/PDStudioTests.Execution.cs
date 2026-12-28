@@ -169,15 +169,21 @@ public partial class PDStudioTests
 		private PDStudioResultSet? _resultSet;
 		public PDStudioResultSet? ResultSet { get => _resultSet; set => _resultSet = value; }
 
-		public Task<PDStudioResultSet?> ExecuteResultSetAsync(string code, string language, int timeoutSeconds, CancellationToken cancellationToken)
+		public async Task<PDStudioResultSet?> ExecuteResultSetAsync(string code, string language, int timeoutSeconds, CancellationToken cancellationToken)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
-			if (ResultSet is not null)
+			if (ResultSet is not { } resultSet)
 			{
-				Calls.Add((code, language, timeoutSeconds));
+				return null;
 			}
 
-			return Failure is not null && ResultSet is not null ? throw Failure : Task.FromResult(ResultSet);
+			Calls.Add((code, language, timeoutSeconds));
+			if (Hold is { } hold)
+			{
+				await hold.Task.WaitAsync(cancellationToken);
+			}
+
+			return Failure is null ? resultSet : throw Failure;
 		}
 
 		public Exception? Failure { get; set; }

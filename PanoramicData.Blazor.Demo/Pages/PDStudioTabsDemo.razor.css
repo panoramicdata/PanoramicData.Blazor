@@ -71,6 +71,21 @@
 	font-family: Consolas, "Cascadia Mono", monospace;
 }
 
+/* The page's own output tab */
+.pd-studio-tabs-demo-container ::deep .pd-studio-tabs-demo-summary {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	user-select: none;
+}
+
+.pd-studio-tabs-demo-container ::deep .pd-studio-tabs-demo-summary-count {
+	font-size: 1.75rem;
+	font-weight: 600;
+}
+
 /* On the footer's right, as a code editor's status bar shows it */
 .pd-studio-tabs-demo-cursor {
 	margin-left: auto;

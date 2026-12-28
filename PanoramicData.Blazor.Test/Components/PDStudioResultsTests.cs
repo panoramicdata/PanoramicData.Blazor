@@ -73,6 +73,24 @@ public partial class PDStudioResultsTests : BunitContext
 	}
 
 	/// <summary>
+	/// Verifies that the running text replaces the placeholder only while code runs, and that a blank one never does.
+	/// </summary>
+	[Theory]
+	[InlineData("Running the query", true, "Running the query")]
+	[InlineData("Running the query", false, "Nothing has run")]
+	[InlineData(" ", true, "Nothing has run")]
+	[InlineData(null, true, "Nothing has run")]
+	public void RunningText_ReplacesThePlaceholder_WhileCodeRuns(string? runningText, bool isExecuting, string expected)
+	{
+		var component = Render<PDStudioResults>(parameters => parameters
+			.Add(p => p.PlaceholderText, "Nothing has run")
+			.Add(p => p.RunningText, runningText)
+			.Add(p => p.IsExecuting, isExecuting));
+
+		component.Find(".pd-studio-results-placeholder").TextContent.Trim().Should().Be(expected);
+	}
+
+	/// <summary>
 	/// Verifies that content is shown in a sandboxed frame, wrapped in an HTML document.
 	/// </summary>
 	[Fact]
