@@ -82,6 +82,76 @@
 	background: var(--pd-taginput-remove-hover-bg, rgba(0, 0, 0, 0.15));
 }
 
+/* ── MaxLines: "+N" for the tags that do not fit ───────────────────────── */
+
+/* Until the script has measured the box, one line of what there is, rather than every line for a moment */
+.pd-taginput-control.pd-taginput--limited:not([data-measured]) {
+	flex-wrap: nowrap;
+	overflow: hidden;
+}
+
+.pd-taginput--limited:not([data-measured]) .pd-taginput-tag {
+	flex-shrink: 0;
+}
+
+/* A first tag too long for the line is cut short with an ellipsis */
+.pd-taginput-control.pd-taginput--one-line {
+	flex-wrap: nowrap;
+}
+
+.pd-taginput--one-line .pd-taginput-tag {
+	min-width: 0;
+}
+
+.pd-taginput-control.pd-taginput--limited[data-measuring] {
+	flex-wrap: wrap;
+}
+
+.pd-taginput-tag[data-hidden] {
+	display: none;
+}
+
+.pd-taginput-more {
+	flex-shrink: 0;
+	padding: var(--pd-taginput-more-padding, 0.1rem 0.4rem);
+	background: var(--pd-taginput-more-bg, transparent);
+	color: var(--pd-taginput-more-color, inherit);
+	border: 1px solid var(--pd-taginput-more-border-color, var(--bs-secondary-color, var(--bs-secondary, #6c757d)));
+	border-radius: var(--pd-taginput-tag-border-radius, 0.25rem);
+	font-size: var(--pd-taginput-tag-font-size, 0.875em);
+	font-weight: 600;
+	line-height: 1.4;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.pd-taginput-more:not([data-count]) {
+	display: none;
+}
+
+.pd-taginput-more::after {
+	content: "+" attr(data-count);
+}
+
+.pd-taginput-more:hover,
+.pd-taginput-more[aria-expanded="true"] {
+	background: var(--pd-taginput-more-active-bg, var(--bs-primary, #0d6efd));
+	color: var(--pd-taginput-more-active-color, #fff);
+	border-color: var(--pd-taginput-more-active-bg, var(--bs-primary, #0d6efd));
+}
+
+/* As the box looks with the focus, which is in the list */
+.pd-taginput-control:has(.pd-taginput-more[aria-expanded="true"]) {
+	border-color: var(--pd-taginput-focus-border-color, #86b7fe);
+	box-shadow: var(--pd-taginput-focus-shadow, 0 0 0 0.25rem rgba(13, 110, 253, 0.25));
+}
+
+.pd-taginput-more:focus-visible,
+.pd-taginput-all .pd-taginput-remove:focus-visible {
+	outline: 2px solid var(--pd-taginput-focus-border-color, #86b7fe);
+	outline-offset: 1px;
+}
+
 /* ── Inline text input ─────────────────────────────────────────────────── */
 .pd-taginput-input {
 	flex: 1;
@@ -99,8 +169,9 @@
 	opacity: 1;
 }
 
-/* ── Suggestions dropdown ──────────────────────────────────────────────── */
-.pd-taginput-dropdown {
+/* ── Suggestions dropdown, and the list of every tag that "+N" opens ────── */
+.pd-taginput-dropdown,
+.pd-taginput-all {
 	position: absolute;
 	top: 100%;
 	left: 0;
@@ -126,7 +197,29 @@
 	white-space: nowrap;
 }
 
-.pd-taginput-dropdown li:hover {
+/* A name cut short in the box is read in full here, on more than one line if it must be */
+.pd-taginput-all {
+	outline: none;
+	font-size: var(--pd-taginput-tag-font-size, 0.875em);
+	user-select: none;
+}
+
+.pd-taginput-all li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+}
+
+.pd-taginput-all-label {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.pd-taginput-dropdown li:hover,
+.pd-taginput-all li:hover,
+.pd-taginput-all li:focus-within {
 	background: var(--pd-taginput-dropdown-hover-bg, var(--bs-tertiary-bg, #f8f9fa));
 }
 

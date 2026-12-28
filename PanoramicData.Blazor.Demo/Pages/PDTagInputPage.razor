@@ -2,7 +2,7 @@
 
 <h1>PDTagInput</h1>
 
-<DemoSourceView SourceFiles="Pages/PDTagInputPage.razor, Pages/PDTagInputPage.razor.cs">
+<DemoSourceView SourceFiles="Pages/PDTagInputPage.razor, Pages/PDTagInputPage.razor.cs, Pages/PDTagInputPage.razor.css">
 <DocumentationContent>
 <PDTagInputDocumentation />
 </DocumentationContent>
@@ -59,6 +59,63 @@
 				MaxTagLength="10"
 				Placeholder="Max 5 tags, 10 chars each..."
 				TagRejected="OnTagRejected" />
+
+	<hr />
+	<h4>Many Tags</h4>
+	<p class="text-muted">
+		A box grows a line at a time as its tags fill it, and once its last line is full the typing space takes a line of its
+		own. With <code>MaxLines</code> it stops at that many: it shows the tags that fit, counts the rest in a button such as
+		<strong>+5</strong>, and keeps the typing space beside them. While every tag fits, it looks no different. Both boxes
+		here hold the same tags.
+	</p>
+	<ul class="text-muted">
+		<li>Press the count for a list of every tag, each with its own remove button.</li>
+		<li>From the typing space, <kbd>ArrowLeft</kbd> goes to the count. <kbd>Backspace</kbd> in an empty one opens the list at the last tag, and a second press removes it.</li>
+		<li>In the list, <kbd>ArrowUp</kbd> and <kbd>ArrowDown</kbd> move, <kbd>Delete</kbd> or <kbd>Backspace</kbd> removes, and <kbd>Escape</kbd> goes back.</li>
+	</ul>
+
+	<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+		<div>
+			<label class="form-label mb-1" for="tagDemoMaxLines">Most Lines (MaxLines)</label>
+			<select id="tagDemoMaxLines" class="form-select form-select-sm" @bind="ColumnMaxLines">
+				<option value="1">1</option>
+				<option value="2">2</option>
+				<option value="3">3</option>
+				<option value="0">0, no limit</option>
+			</select>
+		</div>
+		<div>
+			<label class="form-label mb-1" for="tagDemoWidth">Box Width</label>
+			<select id="tagDemoWidth" class="form-select form-select-sm" @bind="ColumnBoxWidth">
+				<option value="@DemoBoxWidth.Narrow">250 px</option>
+				<option value="@DemoBoxWidth.Medium">450 px</option>
+				<option value="@DemoBoxWidth.Wide">900 px</option>
+			</select>
+		</div>
+		<div class="form-check">
+			<input id="tagDemoReadOnly" class="form-check-input" type="checkbox" @bind="AreColumnsReadOnly" />
+			<label class="form-check-label" for="tagDemoReadOnly">Read-Only (IsReadOnly)</label>
+		</div>
+	</div>
+
+	<div class="pd-taginput-demo-columns">
+		<div class="@ColumnBoxCssClass">
+			<label class="form-label small">As It Is Without MaxLines</label>
+			<PDTagInput @bind-Values="ColumnTags"
+						Suggestions="_columnSuggestions"
+						AllowFreeText="false"
+						IsReadOnly="@AreColumnsReadOnly" />
+		</div>
+		<div class="@ColumnBoxCssClass">
+			<label class="form-label small">With MaxLines</label>
+			<PDTagInput @bind-Values="ColumnTags"
+						Suggestions="_columnSuggestions"
+						AllowFreeText="false"
+						IsReadOnly="@AreColumnsReadOnly"
+						MaxLines="@ColumnMaxLines"
+						MoreButtonToolTip="Show all {0} columns" />
+		</div>
+	</div>
 
 	<hr />
 	<h4>Typed Text and Messages</h4>

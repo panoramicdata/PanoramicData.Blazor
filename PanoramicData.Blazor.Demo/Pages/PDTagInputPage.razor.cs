@@ -12,6 +12,43 @@ public partial class PDTagInputPage
 		"Demo"
 	];
 
+	private static readonly string[] _columnSuggestions =
+	[
+		"PerClientBandwidthLimitDown",
+		"PerClientBandwidthLimitUp",
+		"MinimumBitrateSetting",
+		"ClientCountTotal",
+		"ChannelUtilization",
+		"SignalToNoiseRatio",
+		"AccessPointUptime",
+		"ClientsOnline",
+		"NoiseFloor",
+		"PacketLossPercent"
+	];
+
+	/// <summary>The width of the boxes that show MaxLines.</summary>
+	private enum DemoBoxWidth
+	{
+		Narrow,
+		Medium,
+		Wide
+	}
+
+	private List<string> ColumnTags { get; set; } = [.. _columnSuggestions.Take(6)];
+
+	private int ColumnMaxLines { get; set; } = 1;
+
+	private DemoBoxWidth ColumnBoxWidth { get; set; } = DemoBoxWidth.Narrow;
+
+	private bool AreColumnsReadOnly { get; set; }
+
+	private string ColumnBoxCssClass => ColumnBoxWidth switch
+	{
+		DemoBoxWidth.Narrow => "pd-taginput-demo-narrow",
+		DemoBoxWidth.Medium => "pd-taginput-demo-medium",
+		_ => "pd-taginput-demo-wide"
+	};
+
 	protected List<string> BasicTags { get; set; } = [];
 	protected List<string> SuggestionTags { get; set; } = ["Production"];
 	protected List<string> RestrictedTags { get; set; } = [];

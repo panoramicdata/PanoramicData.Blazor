@@ -1,7 +1,20 @@
 @{
 	var stateClasses = (IsEnabled ? string.Empty : " pd-taginput--disabled")
 		+ (IsReadOnly ? " pd-taginput--readonly" : string.Empty)
-		+ (_isInvalid ? " pd-taginput--invalid" : string.Empty);
+		+ (_isInvalid ? " pd-taginput--invalid" : string.Empty)
+		+ LimitCssClass;
+
+	RenderFragment RemoveButton(string tag, Func<Task> remove) =>
+		@<button type="button"
+				 class="pd-taginput-remove"
+				 aria-label="@($"Remove {tag}")"
+				 tabindex="-1"
+				 @onclick="remove"
+				 @onclick:stopPropagation>
+			<svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+				<path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+			</svg>
+		</button>;
 }
 
 <div id="@Id" class="pd-taginput @CssClass" @attributes="AdditionalAttributes" @ref="RootRef">
@@ -21,18 +34,23 @@
 				}
 				@if (IsEnabled && !IsReadOnly)
 				{
-					<button type="button"
-							class="pd-taginput-remove"
-							aria-label="@($"Remove {tag}")"
-							tabindex="-1"
-							@onclick="() => RemoveTagAsync(tag)"
-							@onclick:stopPropagation>
-						<svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-							<path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-						</svg>
-					</button>
+					@RemoveButton(tag, () => RemoveTagAsync(tag))
 				}
 			</span>
+		}
+
+		@if (IsLimited)
+		{
+			@* The script gives it its count, which the stylesheet shows, and hides it while every tag fits *@
+			<button type="button"
+					id="@MoreButtonId"
+					class="pd-taginput-more @MoreButtonCssClass"
+					title="@MoreButtonText"
+					aria-label="@MoreButtonText"
+					aria-expanded="@(ShowsAllTags ? "true" : "false")"
+					@onclick="ToggleAllTags"
+					@onclick:stopPropagation>
+			</button>
 		}
 
 		@if (IsEnabled && !IsReadOnly)
@@ -50,6 +68,33 @@
 				   @ref="InputRef" />
 		}
 	</div>
+
+	@if (ShowsAllTags)
+	{
+		<ul class="pd-taginput-all" tabindex="-1" aria-labelledby="@MoreButtonId">
+			@for (var i = 0; i < _values.Count; i++)
+			{
+				var tag = _values[i];
+				var index = i;
+				<li>
+					<span class="pd-taginput-all-label">
+						@if (TagTemplate is not null)
+						{
+							@TagTemplate(tag)
+						}
+						else
+						{
+							@tag
+						}
+					</span>
+					@if (IsEnabled && !IsReadOnly)
+					{
+						@RemoveButton(tag, () => RemoveListedTagAsync(index))
+					}
+				</li>
+			}
+		</ul>
+	}
 
 	@if (_showDropdown && _filteredSuggestions.Count > 0)
 	{
