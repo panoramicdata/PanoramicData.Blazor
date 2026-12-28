@@ -1760,12 +1760,14 @@ No code-behind file found for this component.
 | Options | PDStudioOptions | Gets or sets the configuration options. |
 | OnCodeExecuted | EventCallback<string> | Event callback for when code is executed. |
 | OnExecutionStateChanged | EventCallback<bool> | Event callback for when execution state changes. |
+| RunningMessageShownChanged | EventCallback<bool> | Raised with IsRunningMessageShown whenever it changes, for a host that shows a running message outside the studio. |
 | OnLoggingVisibilityChanged | EventCallback<bool> | Event callback for when logging visibility changes. |
 | DataProvider | IDataProviderService<GraphData>? | Gets or sets the data provider for the graph data. |
 | EditorToolbarContent | RenderFragment? | Custom content for the editor toolbar. |
 | ActiveTabChanged | EventCallback<string> | Raised with the key of the tab showing, once it first shows and whenever it changes, whether by a click, SelectTab(string), or because the tab that was showing has gone. A host can use it to render a costly tab's content only while that tab shows. |
 | *UpdateEditorOptionsAsync(EditorUpdateOptions)* | Method | Changes the code editor's options while the studio is open, such as its tab size or whether it suggests as you type. Options given before the editor has started are applied once it has. |
 | *OutputTabs[].Badge* | PDStudioTabBadge? | A badge shown after a host tab's title: a short text such as a count, or a dot when it has none, coloured by its Kind (Neutral, Info, Success, Warning, Error) with an optional CssClass and ToolTip. To change it, give the studio the tab again with `with { Badge = ... }`. |
+| *IsRunningMessageShown* | bool | Whether the running message shows for the document shown, so that a host's own tab keeps the same time as the Results tab with PDStudioOptions.RunningMessageDelayMs and RunningMessageMinimumMs. |
 | ExecuteMenuItems | List<MenuItem>? | Gets or sets a menu joined to Execute as a split button, such as options for the run; null or empty for none. |
 | ExecuteMenuClick | EventCallback<string> | Raised with the key of the item chosen on ExecuteMenuItems. |
 | ExecuteMenuToolTip | string? | Gets or sets the tooltip of the menu joined to Execute, such as the options it holds; null for none. |
@@ -1787,6 +1789,7 @@ No code-behind file found for this component.
 | Content | string | Gets or sets the HTML content to display in the results iframe. |
 | IsExecuting | bool | Gets or sets whether execution is currently in progress. |
 | ExecutionStatus | string | Gets or sets the current execution status message. |
+| RunningText | string? | Gets or sets the text shown in place of PlaceholderText while code runs and has no results yet; null or blank keeps PlaceholderText. |
 | ShowStatusBar | bool | Gets or sets whether to show the status bar. |
 | ContentChanged | EventCallback<string> | Event callback when content changes. |
 
