@@ -204,11 +204,20 @@ public partial class PDTagInput : ComponentBase, IDisposable, IAsyncDisposable
 	/// <inheritdoc />
 	protected override async Task OnAfterRenderAsync(bool firstRender)
 	{
-		if (!firstRender)
+		if (firstRender)
 		{
-			return;
+			await LoadScriptAsync().ConfigureAwait(true);
 		}
 
+		if (_module is not null)
+		{
+			await LimitLinesAsync().ConfigureAwait(true);
+			await FocusListedTagAsync().ConfigureAwait(true);
+		}
+	}
+
+	private async Task LoadScriptAsync()
+	{
 		try
 		{
 			_objRef = DotNetObjectReference.Create(this);
@@ -217,7 +226,8 @@ public partial class PDTagInput : ComponentBase, IDisposable, IAsyncDisposable
 		}
 		catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
 		{
-			// Without the script only one thing is lost: Escape at an open list also reaches any dialog around the box
+			// Without the script Escape at an open list also reaches any dialog around the box, and MaxLines cannot be kept
+			ShowEveryTag();
 		}
 	}
 
@@ -247,6 +257,7 @@ public partial class PDTagInput : ComponentBase, IDisposable, IAsyncDisposable
 		// The typed text and the open list belonged to the tags just replaced
 		_text = string.Empty;
 		_showDropdown = false;
+		_showAllTags = false;
 		_activeIndex = -1;
 	}
 
@@ -475,10 +486,19 @@ public partial class PDTagInput : ComponentBase, IDisposable, IAsyncDisposable
 
 	private async Task OnBackspaceKeyAsync()
 	{
-		if (_text.Length == 0 && _values.Count > 0)
+		if (_text.Length > 0 || _values.Count == 0)
 		{
-			await RemoveTagAsync(_values[^1]).ConfigureAwait(true);
+			return;
 		}
+
+		// A tag that cannot be seen is shown first, for a second press to remove
+		if (IsLimited && _hiddenTagCount > 0)
+		{
+			OpenAllTags(_values.Count - 1);
+			return;
+		}
+
+		await RemoveTagAsync(_values[^1]).ConfigureAwait(true);
 	}
 
 	private void OnArrowUpKey()
@@ -508,8 +528,10 @@ public partial class PDTagInput : ComponentBase, IDisposable, IAsyncDisposable
 	private void OnFocus()
 	{
 		_blurToken?.Cancel();
+		_showAllTags = false;
 		ApplyFilter();
-		_showDropdown = _filteredSuggestions.Count > 0;
+		_showDropdown = _filteredSuggestions.Count > 0 && !_keepsSuggestionsClosed;
+		_keepsSuggestionsClosed = false;
 	}
 
 	private async Task OnBlurAsync()

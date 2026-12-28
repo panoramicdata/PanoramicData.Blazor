@@ -1,0 +1,27 @@
+/* The boxes of the Many Tags demo, with room below them for an open list */
+.pd-taginput-demo-columns {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 1.5rem;
+	min-height: 15rem;
+}
+
+.pd-taginput-demo-narrow {
+	width: 250px;
+}
+
+.pd-taginput-demo-medium {
+	width: 450px;
+}
+
+.pd-taginput-demo-wide {
+	width: 900px;
+	max-width: 100%;
+}
+
+/* The count drawn as an outline, by its CSS variables */
+.pd-taginput-demo-columns ::deep .pd-taginput-demo-outline {
+	--pd-taginput-more-bg: transparent;
+	--pd-taginput-more-border-color: var(--bs-secondary-color);
+}

@@ -12,4 +12,26 @@ public partial class PDTagInputDocumentation
 		    private List<string> _tags = ["Production"];
 		}
 		""";
+
+	private static readonly string[] _columns =
+	[
+		"PerClientBandwidthLimitDown",
+		"PerClientBandwidthLimitUp",
+		"MinimumBitrateSetting",
+		"ClientCountTotal",
+		"ChannelUtilization",
+		"SignalToNoiseRatio",
+		"AccessPointUptime",
+		"PacketLossPercent"
+	];
+
+	private List<string> ManyTags { get; set; } = [.. _columns.Take(6)];
+
+	private const string _manyTagsCode = """
+		<PDTagInput @bind-Values="Columns"
+		            Suggestions="_columnNames"
+		            AllowFreeText="false"
+		            MaxLines="1"
+		            MoreButtonToolTip="Show all {0} columns" />
+		""";
 }

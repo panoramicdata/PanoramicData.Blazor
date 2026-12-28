@@ -1,0 +1,4 @@
+/* A narrow box, such as one in a toolbar, that a few long names fill */
+.pd-taginput-documentation-narrow {
+	width: 250px;
+}

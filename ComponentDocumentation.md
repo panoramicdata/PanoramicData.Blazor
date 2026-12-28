@@ -1946,6 +1946,9 @@ No code-behind file found for this component.
 | CaseSensitive | bool | Gets or sets whether duplicate detection and suggestion matching are case sensitive. Defaults to false. |
 | MaxTagLength | int | Gets or sets the maximum permitted length of a single tag. Zero means unlimited. |
 | MaxTags | int | Gets or sets the maximum number of tags. Zero means unlimited. |
+| MaxLines | int | Gets or sets the most lines the box takes, the tags that do not fit being counted in a "+N" button that opens a list of every tag. Zero, the default, lets the box grow with its tags. |
+| MoreButtonCssClass | string | Gets or sets the CSS class that gives the "+N" button its look, such as "btn-secondary", in place of its own quiet grey. |
+| MoreButtonToolTip | string | Gets or sets the tooltip of the "+N" button: a format given the number of tags. Defaults to "Show all {0} tags". |
 | IsEnabled | bool | Gets or sets whether the component is enabled. When false the input is hidden and tags cannot be added or removed. |
 | IsReadOnly | bool | Gets or sets whether the component is read-only. Tags are displayed but cannot be added or removed. |
 | Placeholder | string | Gets or sets the placeholder text shown in the input when no tags are present. |
