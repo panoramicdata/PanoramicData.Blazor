@@ -52,7 +52,7 @@ public partial class PDCalendar<TItem>
 			(isShadedWeekend, "pdcal-weekend"),
 			(IsDateDisabled(date), "pdcal-day-disabled"),
 			(date == _date, "pdcal-focused"),
-			(true, DayCssClassSelector?.Invoke(date)));
+			(true, Ask(nameof(DayCssClassSelector), () => DayCssClassSelector?.Invoke(date), null)));
 	}
 
 	/// <summary>
@@ -83,16 +83,16 @@ public partial class PDCalendar<TItem>
 			(IsItemDisabled(segment.Item), "pdcal-item-disabled"),
 			(segment.ContinuesBefore, "pdcal-item-continues-before"),
 			(segment.ContinuesAfter, "pdcal-item-continues-after"),
-			(true, CssClassSelector?.Invoke(segment.Item)));
+			(true, Ask(nameof(CssClassSelector), () => CssClassSelector?.Invoke(segment.Item), null)));
 	}
 
 	private string GetItemTitle(TItem item)
 	{
-		return TitleSelector?.Invoke(item) ?? item?.ToString() ?? string.Empty;
+		return Ask(nameof(TitleSelector), () => TitleSelector?.Invoke(item) ?? item?.ToString(), null) ?? string.Empty;
 	}
 
 	private string FormatTime(DateTimeOffset instant)
-		=> TimeZoneInfo.ConvertTime(instant, TimeZone).ToString(TimeFormat, CultureInfo.CurrentCulture);
+		=> TimeZoneInfo.ConvertTime(instant, Zone).ToString(_timeFormat, CultureInfo.CurrentCulture);
 
 	/// <summary>
 	/// Describes the times of a segment within its day, noting where the item carries on from or to another day.
@@ -120,20 +120,21 @@ public partial class PDCalendar<TItem>
 	/// </summary>
 	private string GetTooltip(CalendarSegment<TItem> segment)
 	{
-		var tooltip = TooltipSelector?.Invoke(segment.Item);
+		var tooltip = Ask(nameof(TooltipSelector), () => TooltipSelector?.Invoke(segment.Item), null);
 		if (!string.IsNullOrWhiteSpace(tooltip))
 		{
 			return tooltip;
 		}
 
-		var start = TimeZoneInfo.ConvertTime(StartSelector!(segment.Item), TimeZone);
-		var end = TimeZoneInfo.ConvertTime(EndSelector!(segment.Item), TimeZone);
 		var range = segment.IsMultiDay
-			? $"{start.ToString("d MMM", CultureInfo.CurrentCulture)} {start.ToString(TimeFormat, CultureInfo.CurrentCulture)} to {end.ToString("d MMM", CultureInfo.CurrentCulture)} {end.ToString(TimeFormat, CultureInfo.CurrentCulture)}"
-			: GetTimeText(segment);
+			? Ask(nameof(StartSelector), () => $"{FormatDateAndTime(StartSelector!(segment.Item))} to {FormatDateAndTime(EndSelector!(segment.Item))}", null)
+			: null;
 
-		return $"{GetItemTitle(segment.Item)}, {range}";
+		return $"{GetItemTitle(segment.Item)}, {range ?? GetTimeText(segment)}";
 	}
+
+	private string FormatDateAndTime(DateTimeOffset instant)
+		=> $"{TimeZoneInfo.ConvertTime(instant, Zone).ToString("d MMM", CultureInfo.CurrentCulture)} {FormatTime(instant)}";
 
 	private static string GetMoreLabel(DateOnly date, int count)
 		=> $"Show all {count} items on {LongDate(date)}";
@@ -151,7 +152,7 @@ public partial class PDCalendar<TItem>
 			.Select(dayIndex => axis.GetSlot(dayIndex, rowIndex))
 			.First(candidate => candidate is not null)!;
 
-		var time = slot.LocalStart.ToString(TimeFormat, CultureInfo.CurrentCulture);
+		var time = slot.LocalStart.ToString(_timeFormat, CultureInfo.CurrentCulture);
 		return axis.Rows[rowIndex].IsAmbiguous ? $"{time} {FormatOffset(slot.Offset)}" : time;
 	}
 
@@ -186,7 +187,7 @@ public partial class PDCalendar<TItem>
 	/// </summary>
 	private string? GetDayLengthNote(DateOnly date)
 	{
-		var length = CalendarMath.GetDayLength(date, TimeZone);
+		var length = CalendarMath.GetDayLength(date, Zone);
 		return length == CalendarDefaults.StandardDay ? null : $"{F(length.TotalHours)} hours";
 	}
 
@@ -209,8 +210,8 @@ public partial class PDCalendar<TItem>
 			return null;
 		}
 
-		var top = axis.GetOffset(dayIndex, segment.Start, SlotHeight);
-		var height = Math.Max(axis.GetOffset(dayIndex, segment.End, SlotHeight) - top, MinItemHeight);
+		var top = axis.GetOffset(dayIndex, segment.Start, HourHeight);
+		var height = Math.Max(axis.GetOffset(dayIndex, segment.End, HourHeight) - top, LeastItemHeight);
 		var width = 100d / segment.ColumnCount;
 		var left = segment.Column * width;
 
@@ -229,16 +230,16 @@ public partial class PDCalendar<TItem>
 			return null;
 		}
 
-		var now = Clock.GetUtcNow();
+		var now = ActiveClock.GetUtcNow();
 		var axis = _axis!;
-		if (CalendarMath.GetDate(now, TimeZone) != axis.Dates[dayIndex] || axis.FindRow(dayIndex, now) < 0)
+		if (CalendarMath.GetDate(now, Zone) != axis.Dates[dayIndex] || axis.FindRow(dayIndex, now) < 0)
 		{
 			return null;
 		}
 
-		return axis.GetOffset(dayIndex, now, SlotHeight);
+		return axis.GetOffset(dayIndex, now, HourHeight);
 	}
 
 	private string CanvasStyle
-		=> string.Create(CultureInfo.InvariantCulture, $"--pdcal-slot-height:{SlotHeight:0.##}px;height:{_axis!.Rows.Count * SlotHeight:0.##}px");
+		=> string.Create(CultureInfo.InvariantCulture, $"--pdcal-slot-height:{HourHeight:0.##}px;height:{_axis!.Rows.Count * HourHeight:0.##}px");
 }

@@ -193,6 +193,7 @@ This component has no public parameters.
 | EmptyText | string | Gets or sets the text shown by the agenda view when there are no items. |
 | AriaLabel | string | Gets or sets the accessible label of the calendar. |
 | CssClass | string? | Gets or sets extra CSS classes for the outermost element. |
+| ExceptionHandler | EventCallback<Exception> | Gets or sets a delegate called with a failure in the host's own code: a selector, the item template or an event. The rest of the calendar is still shown, and each kind of failure is passed on once. Without a delegate, such a failure is thrown. |
 
 ---
 

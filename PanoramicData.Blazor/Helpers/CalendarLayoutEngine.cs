@@ -48,7 +48,7 @@ public static class CalendarLayoutEngine
 		var range = new DayBounds(dates[0], days.Min(day => day.Start), days.Max(day => day.End));
 		var byDay = days.Select(_ => new List<CalendarSegment<TItem>>()).ToList();
 
-		foreach (var item in items)
+		foreach (var item in items.Where(item => item is not null))
 		{
 			AddSegments(item, startSelector(item), endSelector(item), range, days, byDay);
 		}

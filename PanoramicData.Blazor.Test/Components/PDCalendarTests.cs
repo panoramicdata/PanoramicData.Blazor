@@ -49,7 +49,9 @@ public partial class PDCalendarTests : BunitContext
 		Action<ComponentParameterCollectionBuilder<PDCalendar<Show>>>? configure = null,
 		IEnumerable<Show>? items = null,
 		DateOnly? date = null,
-		CalendarView view = CalendarView.Month)
+		CalendarView view = CalendarView.Month,
+		string? zone = null,
+		DayOfWeek firstDay = DayOfWeek.Monday)
 		=> Render<PDCalendar<Show>>(parameters =>
 		{
 			parameters
@@ -57,7 +59,8 @@ public partial class PDCalendarTests : BunitContext
 				.Add(p => p.StartSelector, s => s.Start)
 				.Add(p => p.EndSelector, s => s.End)
 				.Add(p => p.TitleSelector, s => s.Title)
-				.Add(p => p.TimeZone, CalendarTestZones.London)
+				.Add(p => p.TimeZone, zone is null ? CalendarTestZones.London : TimeZoneInfo.FindSystemTimeZoneById(zone))
+				.Add(p => p.FirstDayOfWeek, firstDay)
 				.Add(p => p.Clock, _clock)
 				.Add(p => p.Date, date ?? _oct15)
 				.Add(p => p.View, view)
