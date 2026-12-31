@@ -26,7 +26,7 @@ test.describe("PDCalendar: the demo page's settings", () => {
 	test("the settings start closed on one line, and each group opens and closes on its own", async ({ page }) => {
 		await page.setViewportSize({ width: 1920, height: 950 });
 		await openPage(page);
-		const names = ["Calendar", "Buttons", "Wording"];
+		const names = ["Calendar", "Content", "Buttons", "Wording"];
 		const tops = new Set<number>();
 		for (const name of names) {
 			await expect(toggle(page, name)).toHaveAttribute("aria-expanded", "false");
@@ -44,6 +44,75 @@ test.describe("PDCalendar: the demo page's settings", () => {
 		await toggle(page, "Buttons").click();
 		await expect(group(page, "Wording")).toBeVisible();
 		await expect(group(page, "Buttons")).toBeHidden();
+	});
+
+	test("the host's own content is drawn, with the items still beside their hours", async ({ page }) => {
+		await openPage(page);
+		const breakfast = page.locator(".pdcal-week-column").first().locator(".pdcal-item", { hasText: "Breakfast" }).first();
+		const gap = async () => {
+			const six = await page.locator(".pdcal-week-body .pdcal-week-row").nth(6).locator(".pdcal-slot").first().boundingBox();
+			return Math.abs(((await breakfast.boundingBox())?.y ?? 0) - (six?.y ?? 99));
+		};
+		expect(await gap()).toBeLessThan(2);
+		const plainHeight = (await page.locator(".pdcal-week-header").first().boundingBox())?.height ?? 0;
+
+		await (await openGroup(page, "Content")).getByRole("button", { name: "All of the Examples" }).click();
+
+		await expect(page.locator(".pdcal-week-day-header").first()).toContainText(/\d+ shows/);
+		await expect(page.locator(".pdcal-week-items")).toContainText("into the next day");
+		await expect(page.locator(".pdcal-slot").nth(50)).toContainText(/\d/);
+		expect((await page.locator(".pdcal-week-header").first().boundingBox())?.height).toBeGreaterThan(plainHeight + 10);
+		expect(await gap()).toBeLessThan(2);
+	});
+
+	test("an hour takes the host's colour, at the weekend too", async ({ page }) => {
+		await openPage(page);
+
+		await (await openGroup(page, "Content")).getByLabel("SlotCssClassSelector").check();
+
+		// 03:00 has one show every night, on Monday and on Saturday alike.
+		const three = page.locator(".pdcal-week-body .pdcal-week-row").nth(3).locator(".pdcal-slot");
+		await expect(three.nth(0)).toHaveCSS("background-color", "rgba(255, 193, 7, 0.12)");
+		await expect(three.nth(5)).toHaveCSS("background-color", "rgba(255, 193, 7, 0.12)");
+	});
+
+	test("the labels of the grid are not selected as text, and the title is", async ({ page }) => {
+		await openPage(page);
+		await (await openGroup(page, "Content")).getByRole("button", { name: "All of the Examples" }).click();
+		await expect(page.locator(".pdcal-week-day-header").first()).toContainText("shows");
+		const selected = async (selector: string) => {
+			await page.evaluate(() => getSelection()?.removeAllRanges());
+			await page.locator(selector).first().dblclick();
+			return page.evaluate(() => getSelection()?.toString().trim());
+		};
+
+		for (const label of [".pdcal-weekday-name", ".pdcal-week-day-header .badge", ".pdcal-hour-label >> text=08:00"]) {
+			expect(await selected(label), label).toBe("");
+		}
+		expect(await selected(".pdcal-title")).not.toBe("");
+
+		await page.locator(".pdcal-view-button", { hasText: "Month" }).first().click();
+		await expect(page.locator(".pdcal-month")).toBeVisible();
+		for (const label of [".pdcal-weekday", ".pdcal-month .pdcal-day-number"]) {
+			expect(await selected(label), label).toBe("");
+		}
+	});
+
+	test("content that fails on one day leaves the rest, and the page, as they were", async ({ page }) => {
+		await openPage(page);
+		const content = await openGroup(page, "Content");
+		await content.getByRole("button", { name: "All of the Examples" }).click();
+		await expect(page.locator(".pdcal-week-day-header").nth(2)).toContainText("shows");
+
+		await content.getByLabel("Fail on Wednesdays").check();
+
+		await expect(page.locator(".pdcal-week-day-header").nth(2)).not.toContainText("shows");
+		await expect(page.locator(".pdcal-week-day-header").nth(2)).toContainText("Wed");
+		await expect(page.locator(".pdcal-week-day-header").nth(3)).toContainText("shows");
+		await expect(page.locator(".pdcal-week-column").nth(2).locator(".pdcal-item-title").first()).toBeVisible();
+		await page.locator(".pdcal-next").first().click();
+		await expect(page.locator(".pdcal-week-day-header").nth(3)).toContainText("shows");
+		await expect(page.locator("#blazor-error-ui")).toBeHidden();
 	});
 
 	test("a button's class and icon are those chosen, until it is put back as it comes", async ({ page }) => {

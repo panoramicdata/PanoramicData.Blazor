@@ -160,16 +160,18 @@
 					@foreach (var day in _dates)
 					{
 						var date = day;
-						var note = GetDayLengthNote(date);
 						<div class="@GetDayClass(date) pdcal-week-day-header"
 							 role="columnheader"
-							 aria-label="@(note is null ? LongDate(date) : $"{LongDate(date)}, {note}")"
+							 aria-label="@(DayHeaderTemplate is null ? GetDayHeaderLabel(date) : null)"
 							 aria-current="@(date == _today ? "date" : null)">
-							<span class="pdcal-weekday-name">@date.ToString("ddd", CultureInfo.CurrentCulture)</span>
-							<span class="pdcal-day-number">@date.Day</span>
-							@if (note is not null)
+							@if (DayHeaderTemplate is null)
 							{
-								<span class="pdcal-day-length badge text-bg-warning">@note</span>
+								@RenderDayHeader(date)
+							}
+							else
+							{
+								<span class="visually-hidden">@GetDayHeaderLabel(date)</span>
+								@RenderTemplate(nameof(DayHeaderTemplate), DayHeaderTemplate, new(date, date == _today, RenderDayHeader(date)), RenderDayHeader(date))
 							}
 						</div>
 					}
@@ -189,10 +191,10 @@
 								<div class="@GetSlotClass(date, slot, rowIndex)"
 									 id="@SlotId(date, rowIndex)"
 									 role="gridcell"
-									 aria-label="@GetSlotLabel(date, slot)"
+									 aria-label="@(slot is null || SlotTemplate is null ? GetSlotLabel(date, slot) : null)"
 									 aria-selected="@(date == _date && rowIndex == _focusedRow ? "true" : "false")"
 									 aria-disabled="@(slot is null || IsDateDisabled(date) ? "true" : null)"
-									 @onclick="() => OnSlotClickAsync(date, slot, rowIndex)"></div>
+									 @onclick="() => OnSlotClickAsync(date, slot, rowIndex)">@RenderSlot(date, slot)</div>
 							}
 						</div>
 					}
@@ -277,22 +279,51 @@
 		 @onclick:stopPropagation="true"
 		 @ondblclick="() => OnItemDoubleClickAsync(segment.Item)"
 		 @onkeydown:stopPropagation="true">
-		@if (ItemTemplate is null)
+		@if (SegmentTemplate is not null)
+		{
+			@RenderTemplate(nameof(SegmentTemplate), SegmentTemplate, new(segment, _view, GetTimeText(segment), RenderItemText(segment)), RenderItemText(segment))
+		}
+		else if (ItemTemplate is not null)
+		{
+			@RenderTemplate(nameof(ItemTemplate), ItemTemplate, segment.Item, RenderItemText(segment))
+		}
+		else
 		{
 			@RenderItemText(segment)
 		}
-		else if (ExceptionHandler.HasDelegate)
+	</button>;
+
+	/// <summary>
+	/// Draws the host's content. Where that fails, and the host asks for failures, the fallback is drawn in its place.
+	/// </summary>
+	private RenderFragment RenderTemplate<TContext>(string name, RenderFragment<TContext> template, TContext context, RenderFragment? fallback) => @<text>
+		@if (ExceptionHandler.HasDelegate)
 		{
-			<PDCalendarItemBoundary Failed="OnTemplateFailedAsync">
-				<ChildContent>@ItemTemplate(segment.Item)</ChildContent>
-				<ErrorContent>@RenderItemText(segment)</ErrorContent>
+			<PDCalendarItemBoundary Failed="ex => OnTemplateFailedAsync(name, ex)">
+				<ChildContent>@template(context)</ChildContent>
+				<ErrorContent>@fallback</ErrorContent>
 			</PDCalendarItemBoundary>
 		}
 		else
 		{
-			@ItemTemplate(segment.Item)
+			@template(context)
 		}
-	</button>;
+	</text>;
+
+	// The host may add to the heading, so its own words are then hidden from a screen reader, which is given the day in full.
+	private RenderFragment RenderDayHeader(DateOnly date) => @<text>
+		<span class="pdcal-weekday-name" aria-hidden="@HiddenByTemplate">@date.ToString("ddd", CultureInfo.CurrentCulture)</span>
+		<span class="pdcal-day-number" aria-hidden="@HiddenByTemplate">@date.Day</span>
+		@if (GetDayLengthNote(date) is { } note)
+		{
+			<span class="pdcal-day-length badge text-bg-warning" aria-hidden="@HiddenByTemplate">@note</span>
+		}
+	</text>;
+
+	private RenderFragment? RenderSlot(DateOnly date, CalendarHourSlot? slot) => slot is null || SlotTemplate is null ? null : @<text>
+		<span class="visually-hidden">@GetSlotLabel(date, slot)</span>
+		@RenderTemplate(nameof(SlotTemplate), SlotTemplate, slot, null)
+	</text>;
 
 	private static RenderFragment RenderIconOrText(string? iconCssClass, string text) => @<text>
 		@if (string.IsNullOrWhiteSpace(iconCssClass))

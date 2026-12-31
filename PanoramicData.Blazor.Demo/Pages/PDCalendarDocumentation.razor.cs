@@ -19,6 +19,23 @@ public partial class PDCalendarDocumentation
 
 	private static DateTimeOffset At(int day, int hour, int minute = 0) => new(2026, 10, day, hour, minute, 0, TimeSpan.FromHours(1));
 
+	private const string _contentCode = """
+		<PDCalendar SlotCssClassSelector="slot => IsBusy(slot.Start) ? "busy" : null" ...>
+		    <DayHeaderTemplate Context="day">
+		        @day.DefaultContent
+		        <span class="badge text-bg-light">@Count(day.Date)</span>
+		    </DayHeaderTemplate>
+		    <SegmentTemplate Context="part">
+		        <strong>@part.Item.Title</strong>
+		        <span>@part.TimeText</span>
+		        @if (part.Segment.ContinuesAfter)
+		        {
+		            <span>into the next day</span>
+		        }
+		    </SegmentTemplate>
+		</PDCalendar>
+		""";
+
 	private const string _optionsCode = """
 		<PDCalendar Options="_options" ... />
 

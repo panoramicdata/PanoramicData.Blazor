@@ -38,6 +38,22 @@ public class PDCalendarStyleTests
 		=> ComponentStylesheet.AllRules(Stylesheet).Should().ContainSingle(rule => rule.Selector == ".pdcal-week:focus .pdcal-slot.pdcal-focused::after")
 			.Which.Declarations.Should().Contain("z-index: 2;").And.Contain("pointer-events: none;");
 
+	/// <summary>The host can set the height of the headings, which the items and the scrolling both follow.</summary>
+	[Fact]
+	public void TheHeightOfTheHeadings_CanBeSet()
+	{
+		ComponentStylesheet.Declarations(Stylesheet, ".pdcal-week-scroll").Should().Contain("--pdcal-header-height: var(--pd-calendar-header-height, 3.25rem);");
+		ComponentStylesheet.Declarations(Stylesheet, ".pdcal-week-items").Should().Contain("inset: var(--pdcal-header-height) 0 0 var(--pdcal-axis-width);");
+	}
+
+	/// <summary>The host can set the colour of an hour, at the weekend too, and what it draws there cannot make the hour taller.</summary>
+	[Fact]
+	public void AnHour_CanBeColoured_AndKeepsItsHeight()
+	{
+		ComponentStylesheet.Declarations(Stylesheet, ".pdcal-slot").Should().Contain("background-color: var(--pd-calendar-slot-bg, transparent);").And.Contain("overflow: hidden;");
+		ComponentStylesheet.Declarations(Stylesheet, ".pdcal-slot.pdcal-weekend").Should().Contain("background-color: var(--pd-calendar-slot-bg, var(--pd-calendar-weekend));");
+	}
+
 	/// <summary>No rule asks for the operating system's theme, which can differ from the page's.</summary>
 	[Fact]
 	public void DefaultColours_DoNotAskTheOperatingSystem()

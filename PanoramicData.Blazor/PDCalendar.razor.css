@@ -57,6 +57,15 @@
 	margin-left: auto;
 }
 
+/* The labels of the grid, which a double click or a drag would otherwise select as text */
+.pdcal-weekday,
+.pdcal-week-header,
+.pdcal-week-body,
+.pdcal-month .pdcal-day-number {
+	-webkit-user-select: none; /* Safari */
+	user-select: none;
+}
+
 /* Items, shared by every view */
 
 .pdcal-item {
@@ -244,7 +253,7 @@
 
 .pdcal-week-scroll {
 	--pdcal-axis-width: 4.75rem;
-	--pdcal-header-height: 3.25rem;
+	--pdcal-header-height: var(--pd-calendar-header-height, 3.25rem);
 
 	overflow-y: auto;
 
@@ -323,8 +332,16 @@
 .pdcal-slot {
 	border-left: 1px solid var(--pd-calendar-grid-line);
 	border-top: 1px solid var(--pd-calendar-grid-line);
+	background-color: var(--pd-calendar-slot-bg, transparent);
+
+	/* What the host draws in an hour is cut off rather than making it taller, which would part the hours from the items */
+	overflow: hidden;
 	cursor: pointer;
 	transition: background-color 0.12s ease-in-out;
+}
+
+.pdcal-slot.pdcal-weekend {
+	background-color: var(--pd-calendar-slot-bg, var(--pd-calendar-weekend));
 }
 
 /* The highlighted hour is outlined over the items that cover it, and lets a click through to them */

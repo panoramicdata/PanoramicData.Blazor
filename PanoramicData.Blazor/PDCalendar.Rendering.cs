@@ -167,7 +167,16 @@ public partial class PDCalendar<TItem>
 			(slot is null, "pdcal-slot-none"),
 			(isShadedWeekend, "pdcal-weekend"),
 			(IsDateDisabled(date), "pdcal-day-disabled"),
-			(isFocused, "pdcal-focused"));
+			(isFocused, "pdcal-focused"),
+			(true, slot is null ? null : Ask(nameof(SlotCssClassSelector), () => SlotCssClassSelector?.Invoke(slot), null)));
+	}
+
+	private string? HiddenByTemplate => DayHeaderTemplate is null ? null : "true";
+
+	private string GetDayHeaderLabel(DateOnly date)
+	{
+		var note = GetDayLengthNote(date);
+		return note is null ? LongDate(date) : $"{LongDate(date)}, {note}";
 	}
 
 	/// <summary>

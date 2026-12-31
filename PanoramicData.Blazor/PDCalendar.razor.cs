@@ -77,6 +77,28 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	/// <summary>Gets or sets an optional template for the content of an item, replacing the default title and time.</summary>
 	[Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }
 
+	/// <summary>
+	/// Gets or sets the template for the content of an item, given the part of it that is being drawn. An item that crosses
+	/// midnight has a part on each day. Used rather than <see cref="ItemTemplate"/> when both are set.
+	/// </summary>
+	[Parameter] public RenderFragment<CalendarItemContext<TItem>>? SegmentTemplate { get; set; }
+
+	/// <summary>
+	/// Gets or sets the template for the heading of each day in the week view. The heading's height is the CSS variable
+	/// <c>--pd-calendar-header-height</c>, 3.25rem unless set.
+	/// </summary>
+	[Parameter] public RenderFragment<CalendarDayContext>? DayHeaderTemplate { get; set; }
+
+	/// <summary>
+	/// Gets or sets the template for the content of each hour of each day in the week view, drawn behind the items. What does not fit in the hour is cut off.
+	/// </summary>
+	[Parameter] public RenderFragment<CalendarHourSlot>? SlotTemplate { get; set; }
+
+	/// <summary>
+	/// Gets or sets the function returning extra CSS classes for each hour of each day in the week view, for example to set <c>--pd-calendar-slot-bg</c>.
+	/// </summary>
+	[Parameter] public Func<CalendarHourSlot, string?>? SlotCssClassSelector { get; set; }
+
 	/// <summary>Gets or sets the time zone that decides which day and hour an item falls in. The default is the local time zone.</summary>
 	[Parameter] public TimeZoneInfo TimeZone { get; set; } = TimeZoneInfo.Local;
 

@@ -76,6 +76,7 @@
 				<tr><td><code>TooltipSelector</code></td><td><code>Func&lt;TItem, string?&gt;?</code></td><td>Hover text; defaults to the title and times.</td></tr>
 				<tr><td><code>IsDisabledSelector</code></td><td><code>Func&lt;TItem, bool&gt;?</code></td><td>A disabled item is shown but cannot be selected.</td></tr>
 				<tr><td><code>ItemTemplate</code></td><td><code>RenderFragment&lt;TItem&gt;?</code></td><td>Custom item content.</td></tr>
+				<tr><td><code>SegmentTemplate</code></td><td><code>RenderFragment&lt;CalendarItemContext&lt;TItem&gt;&gt;?</code></td><td>Custom item content, given the part being drawn (see <a href="#your-own-content">Your own content</a>). Used rather than <code>ItemTemplate</code> when both are set.</td></tr>
 				<tr><td><code>TimeZone</code></td><td><code>TimeZoneInfo</code></td><td>Decides days and hours. Defaults to <code>TimeZoneInfo.Local</code>.</td></tr>
 				<tr><td><code>Clock</code></td><td><code>TimeProvider</code></td><td>The source of today and now; replace it in tests. Defaults to <code>TimeProvider.System</code>.</td></tr>
 			</tbody>
@@ -109,6 +110,8 @@
 				<tr><td><code>NowIndicator</code></td><td>true</td><td>A line at the current time in the week view, moved every minute.</td></tr>
 				<tr><td><code>ShadeWeekends</code>, <code>WeekendDays</code></td><td>true, Sat and Sun</td><td>Weekend shading.</td></tr>
 				<tr><td><code>DayCssClassSelector</code></td><td>null</td><td>Extra classes for a day.</td></tr>
+				<tr><td><code>DayHeaderTemplate</code></td><td>null</td><td>The heading of each day in the week view.</td></tr>
+				<tr><td><code>SlotTemplate</code>, <code>SlotCssClassSelector</code></td><td>null</td><td>The content of each hour of each day in the week view, and extra classes for it.</td></tr>
 				<tr><td><code>TimeFormat</code></td><td>HH:mm</td><td>The format of times.</td></tr>
 				<tr><td><code>ShowToolbar</code>, <code>ShowNavigation</code>, <code>ShowToday</code>, <code>ShowTitle</code>, <code>ShowViewSwitcher</code></td><td>true</td><td>Hide the toolbar or any part of it.</td></tr>
 				<tr><td><code>EmptyText</code>, <code>AriaLabel</code>, <code>CssClass</code></td><td></td><td>Text for an empty agenda, the accessible name and extra root classes.</td></tr>
@@ -164,6 +167,21 @@
 		</p>
 	</section>
 
+	<section id="your-own-content">
+		<h2 class="doc-section">Your own content</h2>
+		<ul>
+			<li><code>DayHeaderTemplate</code> draws each day's heading in the week view. Its <code>DefaultContent</code> is the calendar's own heading, to add to. Set the CSS variable <code>--pd-calendar-header-height</code> when it needs more room.</li>
+			<li><code>SegmentTemplate</code> draws an item, given its <code>Segment</code>: when it starts and ends that day, and whether it carries on from the day before or into the next. It is also given the <code>View</code>, the times as the calendar writes them, and the <code>DefaultContent</code>.</li>
+			<li><code>SlotTemplate</code> draws in an hour of a day in the week view, behind the items. What does not fit is cut off.</li>
+			<li><code>SlotCssClassSelector</code> gives an hour a CSS class. Set <code>--pd-calendar-slot-bg</code> in it to colour the hour.</li>
+		</ul>
+		<pre><code>@_contentCode</code></pre>
+		<p>
+			With an <code>ExceptionHandler</code>, a template that fails is passed to it, and only the place it failed in is
+			drawn as it would be without it.
+		</p>
+	</section>
+
 	<section id="buttons-and-wording">
 		<h2 class="doc-section">Buttons and wording</h2>
 		<p>
@@ -186,7 +204,8 @@
 		<p>
 			The calendar uses Bootstrap's buttons and colours, is light or dark as the page is (from
 			<code>data-bs-theme</code> or its <code>color-scheme</code>), and exposes CSS variables such as <code>--pd-calendar-item-bg</code>, <code>--pd-calendar-item-fg</code>,
-			<code>--pd-calendar-weekend</code>, <code>--pd-calendar-accent</code> and <code>--pd-calendar-now</code>. Set
+			<code>--pd-calendar-weekend</code>, <code>--pd-calendar-accent</code>, <code>--pd-calendar-now</code>,
+			<code>--pd-calendar-slot-bg</code> and <code>--pd-calendar-header-height</code>. Set
 			the item variables in a class returned from <code>CssClassSelector</code> to colour items by category.
 		</p>
 	</section>

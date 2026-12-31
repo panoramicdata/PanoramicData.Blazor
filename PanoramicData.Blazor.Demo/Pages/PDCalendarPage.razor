@@ -22,9 +22,27 @@
 	.calendar-demo .demo-cal-clock-change .pdcal-day-number {
 		text-decoration: underline dotted;
 	}
+
+	/* Hour colours come from SlotCssClassSelector: each class only sets the calendar's hour colour variable. */
+	.calendar-demo .demo-cal-busy-1 {
+		--pd-calendar-slot-bg: rgba(255, 193, 7, 0.12);
+	}
+
+	.calendar-demo .demo-cal-busy-2 {
+		--pd-calendar-slot-bg: rgba(253, 126, 20, 0.22);
+	}
+
+	.calendar-demo .demo-cal-busy-3 {
+		--pd-calendar-slot-bg: rgba(220, 53, 69, 0.28);
+	}
+
+	/* Room for a third line in each day's heading */
+	.calendar-demo.demo-cal-tall-headings {
+		--pd-calendar-header-height: 4.75rem;
+	}
 </style>
 
-<DemoSourceView SourceFiles="Pages/PDCalendarPage.razor, Pages/PDCalendarPage.razor.cs, Pages/PDCalendarPage.Settings.cs, Pages/PDCalendarPage.razor.css">
+<DemoSourceView SourceFiles="Pages/PDCalendarPage.razor, Pages/PDCalendarPage.razor.cs, Pages/PDCalendarPage.Content.cs, Pages/PDCalendarPage.Settings.cs, Pages/PDCalendarPage.razor.css">
 	<DocumentationContent>
 		<PDCalendarDocumentation />
 	</DocumentationContent>
@@ -109,6 +127,40 @@
 				</div>
 			</fieldset>
 
+			<fieldset class="demo-settings" id="calendar-settings-content" aria-label="Content settings" hidden="@(!_openGroups.Contains("Content"))">
+				<div class="calendar-settings-buttons">
+					<strong>Content</strong>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="() => UseContent(false)">As It Comes</button>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="() => UseContent(true)">All of the Examples</button>
+				</div>
+				<div class="calendar-settings-fields">
+					<label>
+						<span>DayHeaderTemplate</span>
+						<select class="form-select form-select-sm" @bind="DayHeading">
+							<option value="">(none)</option>
+							<option value="add">Add a count</option>
+							<option value="replace">Replace it</option>
+						</select>
+					</label>
+					<label>
+						<span>SegmentTemplate: a fuller layout</span>
+						<input type="checkbox" class="form-check-input" @bind="HasOwnItems" />
+					</label>
+					<label>
+						<span>SlotCssClassSelector: shaded by how busy</span>
+						<input type="checkbox" class="form-check-input" @bind="HasBusyHours" />
+					</label>
+					<label>
+						<span>SlotTemplate: the number of shows</span>
+						<input type="checkbox" class="form-check-input" @bind="HasHourCounts" />
+					</label>
+					<label>
+						<span>Fail on Wednesdays, to see it cope</span>
+						<input type="checkbox" class="form-check-input" @bind="FailsOnWednesdays" />
+					</label>
+				</div>
+			</fieldset>
+
 			<fieldset class="demo-settings" id="calendar-settings-buttons" aria-label="Buttons settings" hidden="@(!_openGroups.Contains("Buttons"))">
 				<div class="calendar-settings-buttons">
 					<strong>Buttons</strong>
@@ -157,7 +209,7 @@
 			</fieldset>
 		</div>
 
-		<div class="calendar-demo">
+		<div class="calendar-demo @(DayHeading == "add" ? "demo-cal-tall-headings" : "")">
 			<PDCalendar TItem="Broadcast"
 						Items="_items"
 						StartSelector="b => b.Start"
@@ -187,6 +239,10 @@
 						OnSlotSelected="OnSlotSelected"
 						ExceptionHandler="OnException"
 						Options="Options"
+						DayHeaderTemplate="@(DayHeading.Length == 0 ? null : DayHeader)"
+						SegmentTemplate="@(HasOwnItems ? ItemPart : null)"
+						SlotTemplate="@(HasHourCounts ? HourCount : null)"
+						SlotCssClassSelector="@(HasBusyHours ? GetBusyCssClass : null)"
 						AriaLabel="Radio schedule" />
 		</div>
 
@@ -232,6 +288,45 @@
 </DemoSourceView>
 
 @code {
+	private RenderFragment<CalendarDayContext> DayHeader => day =>
+		@<text>
+			@{ FailOnWednesdays(day.Date); }
+			@if (DayHeading == "add")
+			{
+				@day.DefaultContent
+				<span class="badge rounded-pill text-bg-light border mt-1">@CountShows(day.Date) shows</span>
+			}
+			else
+			{
+				<strong class="@(day.IsToday ? "text-primary" : "")">@day.Date.ToString("ddd d MMM")</strong>
+			}
+		</text>;
+
+	private RenderFragment<CalendarItemContext<Broadcast>> ItemPart => part =>
+		@<text>
+			@{ FailOnWednesdays(part.Segment.Date); }
+			@if (part.Segment.ContinuesBefore)
+			{
+				<span class="text-nowrap"><i class="fas fa-arrow-up" aria-hidden="true"></i> @(part.View == CalendarView.Month ? "" : "from the day before")</span>
+			}
+			<strong>@part.Item.Title</strong>
+			<span class="text-nowrap">@part.TimeText</span>
+			@if (part.View != CalendarView.Month)
+			{
+				<span class="fst-italic">@part.Item.Station</span>
+			}
+			@if (part.Segment.ContinuesAfter)
+			{
+				<span class="text-nowrap mt-auto"><i class="fas fa-arrow-down" aria-hidden="true"></i> @(part.View == CalendarView.Month ? "" : "into the next day")</span>
+			}
+		</text>;
+
+	private RenderFragment<CalendarHourSlot> HourCount => slot =>
+		@<text>
+			@{ FailOnWednesdays(DateOnly.FromDateTime(slot.LocalStart.DateTime)); }
+			<span class="d-block text-end small text-muted pe-1">@CountShows(slot)</span>
+		</text>;
+
 	private RenderFragment RenderWording(Setting setting) => @<label>
 		<span>@setting.Name</span>
 		<input type="text" class="form-control form-control-sm" @bind:get="setting.Get(Options)" @bind:set="value => setting.Set(Options, value ?? string.Empty)" />

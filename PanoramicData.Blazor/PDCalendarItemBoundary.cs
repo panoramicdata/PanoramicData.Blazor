@@ -1,14 +1,14 @@
 namespace PanoramicData.Blazor;
 
 /// <summary>
-/// Shows a calendar item without its template when the template fails, and tries the template again each time the
+/// Shows a part of a calendar without its template when the template fails, and tries the template again each time the
 /// calendar is drawn.
 /// </summary>
 public sealed class PDCalendarItemBoundary : ErrorBoundary
 {
 	private Exception? _failure;
 
-	/// <summary>Gets or sets what is told of a failure, once the item has been drawn without its template.</summary>
+	/// <summary>Gets or sets what is told of a failure, once the part has been drawn without its template.</summary>
 	[Parameter] public Func<Exception, Task>? Failed { get; set; }
 
 	/// <inheritdoc />
