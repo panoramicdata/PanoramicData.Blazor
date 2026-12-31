@@ -26,7 +26,7 @@ test.describe("PDCalendar: the demo page's settings", () => {
 	test("the settings start closed on one line, and each group opens and closes on its own", async ({ page }) => {
 		await page.setViewportSize({ width: 1920, height: 950 });
 		await openPage(page);
-		const names = ["Calendar", "Content", "All Day", "Overlaps", "Buttons", "Wording"];
+		const names = ["Calendar", "Content", "All Day", "Overlaps", "Buttons", "Wording", "Highlight", "Colours and Sizes", "Loading"];
 		const tops = new Set<number>();
 		for (const name of names) {
 			await expect(toggle(page, name)).toHaveAttribute("aria-expanded", "false");
@@ -260,6 +260,34 @@ test.describe("PDCalendar: the demo page's settings", () => {
 		await page.locator(".pdcal-next").first().click();
 		await expect(page.locator(".pdcal-week-day-header").nth(3)).toContainText("shows");
 		await expect(page.locator("#blazor-error-ui")).toBeHidden();
+	});
+
+	test("the highlight, the colours and the spinner are those chosen, until they are put back", async ({ page }) => {
+		await openPage(page);
+		const highlight = await openGroup(page, "Highlight");
+		await highlight.getByLabel("selected-color").selectOption("crimson");
+		const item = page.locator(".pdcal-week-items .pdcal-item", { hasText: "Mornings" }).first();
+		await item.click();
+		await expect(item).toHaveCSS("outline-color", "rgb(220, 20, 60)");
+		await highlight.getByRole("button", { name: "As It Comes" }).click();
+		await expect(item).toHaveCSS("outline-color", "rgb(13, 110, 253)");
+
+		const look = await openGroup(page, "Colours and Sizes");
+		await look.getByRole("button", { name: "Outlined Items" }).click();
+		await expect(item).toHaveCSS("border-top-width", "1px");
+		await expect(item).toHaveAttribute("style", /calc\(.* - 4px\)/);
+		await look.getByRole("button", { name: "As It Comes" }).click();
+		await expect(item).not.toHaveAttribute("style", /calc/);
+
+		const loading = await openGroup(page, "Loading");
+		await loading.getByLabel("keep it loading").check();
+		await loading.getByLabel("loading-color").selectOption("seagreen");
+		const spinner = page.locator(".pdcal .overlay-content").first();
+		await expect(spinner.locator("i")).toHaveCSS("color", "rgb(46, 139, 87)");
+		await loading.getByLabel("LoadingTemplate").check();
+		await expect(spinner).toContainText("Tuning in to the schedule");
+		await loading.getByLabel("keep it loading").uncheck();
+		await expect(spinner).toHaveCount(0);
 	});
 
 	test("a button's class and icon are those chosen, until it is put back as it comes", async ({ page }) => {

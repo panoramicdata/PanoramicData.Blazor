@@ -54,6 +54,9 @@ public record PDCalendarOptions
 	/// <summary>Gets or sets the CSS class of the text beside a button's icon. Use "visually-hidden" to show only the icon.</summary>
 	public string ButtonTextCssClass { get; set; } = "ms-1";
 
+	/// <summary>Gets or sets the icon CSS class of the spinner shown while items are loading.</summary>
+	public string LoadingIconCssClass { get; set; } = "fas fa-4x fa-spin fa-circle-notch";
+
 	// Wording that is shown
 
 	/// <summary>Gets or sets the text of the button that goes to today, also shown beside today in the agenda.</summary>

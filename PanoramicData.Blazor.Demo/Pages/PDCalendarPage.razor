@@ -47,7 +47,7 @@
 	}
 </style>
 
-<DemoSourceView SourceFiles="Pages/PDCalendarPage.razor, Pages/PDCalendarPage.razor.cs, Pages/PDCalendarPage.Content.cs, Pages/PDCalendarPage.Settings.cs, Pages/PDCalendarPage.razor.css">
+<DemoSourceView SourceFiles="Pages/PDCalendarPage.razor, Pages/PDCalendarPage.razor.cs, Pages/PDCalendarPage.Content.cs, Pages/PDCalendarPage.Look.cs, Pages/PDCalendarPage.Settings.cs, Pages/PDCalendarPage.razor.css">
 	<DocumentationContent>
 		<PDCalendarDocumentation />
 	</DocumentationContent>
@@ -233,15 +233,7 @@
 				<div class="calendar-settings-fields">
 					@foreach (var setting in _buttonSettings)
 					{
-						<label>
-							<span>@setting.Name</span>
-							<select class="form-select form-select-sm" title="@setting.Get(Options)" @bind:get="setting.Get(Options)" @bind:set="value => setting.Set(Options, value ?? string.Empty)">
-								@foreach (var choice in setting.Choices)
-								{
-									<option value="@choice">@(choice.Length == 0 ? "(none)" : choice)</option>
-								}
-							</select>
-						</label>
+						@RenderChoice(setting)
 					}
 				</div>
 			</fieldset>
@@ -268,9 +260,67 @@
 					</div>
 				</details>
 			</fieldset>
+
+			<fieldset class="demo-settings" id="calendar-settings-highlight" aria-label="Highlight settings" hidden="@(!_openGroups.Contains("Highlight"))">
+				<div class="calendar-settings-buttons">
+					<strong>Highlight</strong>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="() => ResetVariables(_highlightVariables)">As It Comes</button>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="UseBoldHighlight">Bold</button>
+					<span class="small text-muted">Click an empty hour to see the highlight, or an item to see it selected.</span>
+				</div>
+				<div class="calendar-settings-fields">
+					@foreach (var variable in _highlightVariables)
+					{
+						@RenderVariable(variable)
+					}
+				</div>
+			</fieldset>
+
+			<fieldset class="demo-settings" id="calendar-settings-colours-and-sizes" aria-label="Colours and Sizes settings" hidden="@(!_openGroups.Contains("Colours and Sizes"))">
+				<div class="calendar-settings-buttons">
+					<strong>Colours and Sizes</strong>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="ResetLook">As It Comes</button>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="UseOutlinedItems">Outlined Items</button>
+				</div>
+				<div class="calendar-settings-fields">
+					@foreach (var variable in _lookVariables)
+					{
+						@RenderVariable(variable)
+					}
+					<label>
+						<span>ItemGap</span>
+						<input type="number" class="form-control form-control-sm" min="0" max="20" @bind="ItemGap" />
+					</label>
+				</div>
+			</fieldset>
+
+			<fieldset class="demo-settings" id="calendar-settings-loading" aria-label="Loading settings" hidden="@(!_openGroups.Contains("Loading"))">
+				<div class="calendar-settings-buttons">
+					<strong>Loading</strong>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="ResetLoading">As It Comes</button>
+				</div>
+				<div class="calendar-settings-fields">
+					<label>
+						<span>IsLoading: keep it loading</span>
+						<input type="checkbox" class="form-check-input" @bind="KeepsLoading" />
+					</label>
+					@foreach (var setting in _loadingSettings)
+					{
+						@RenderChoice(setting)
+					}
+					@foreach (var variable in _loadingVariables)
+					{
+						@RenderVariable(variable)
+					}
+					<label>
+						<span>LoadingTemplate: words and a bar</span>
+						<input type="checkbox" class="form-check-input" @bind="HasOwnLoading" />
+					</label>
+				</div>
+			</fieldset>
 		</div>
 
-		<div class="calendar-demo @(DayHeading == "add" ? "demo-cal-tall-headings" : "")">
+		<div class="calendar-demo @(DayHeading == "add" ? "demo-cal-tall-headings" : "")" style="@VariableStyle">
 			<PDCalendar TItem="Broadcast"
 						Items="_items"
 						StartSelector="b => b.Start"
@@ -293,7 +343,9 @@
 						MaxDate="MaxDate"
 						DayCssClassSelector="GetDayCssClass"
 						ScrollToHour="6"
-						IsLoading="_isLoading"
+						IsLoading="_isLoading || KeepsLoading"
+						LoadingTemplate="@(HasOwnLoading ? Loading : null)"
+						ItemGap="ItemGap"
 						OnVisibleRangeChanged="OnVisibleRangeChangedAsync"
 						OnItemSelected="OnItemSelected"
 						OnItemDoubleClick="OnItemDoubleClick"
@@ -406,6 +458,33 @@
 			@{ FailOnWednesdays(DateOnly.FromDateTime(slot.LocalStart.DateTime)); }
 			<span class="d-block text-end small text-muted pe-1">@CountShows(slot)</span>
 		</text>;
+
+	private RenderFragment Loading =>
+		@<div class="bg-body text-body border rounded shadow p-3 text-center">
+			<div class="mb-2">Tuning in to the schedule</div>
+			<div class="progress"><div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div></div>
+		</div>;
+
+	private RenderFragment RenderChoice(Setting setting) => @<label>
+		<span>@setting.Name</span>
+		<select class="form-select form-select-sm" title="@setting.Get(Options)" @bind:get="setting.Get(Options)" @bind:set="value => setting.Set(Options, value ?? string.Empty)">
+			@foreach (var choice in setting.Choices)
+			{
+				<option value="@choice">@(choice.Length == 0 ? "(none)" : choice)</option>
+			}
+		</select>
+	</label>;
+
+	private RenderFragment RenderVariable(CssVariable variable) => @<label>
+		<span title="--pd-calendar-@variable.Name">@variable.Name</span>
+		<select class="form-select form-select-sm" @bind:get="_variables.GetValueOrDefault(variable.Name, string.Empty)" @bind:set="value => SetVariable(variable.Name, value)">
+			<option value="">(as it comes)</option>
+			@foreach (var choice in variable.Choices)
+			{
+				<option value="@choice">@choice</option>
+			}
+		</select>
+	</label>;
 
 	private RenderFragment RenderWording(Setting setting) => @<label>
 		<span>@setting.Name</span>

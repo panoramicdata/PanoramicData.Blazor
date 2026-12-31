@@ -19,6 +19,15 @@ public partial class PDCalendarDocumentation
 
 	private static DateTimeOffset At(int day, int hour, int minute = 0) => new(2026, 10, day, hour, minute, 0, TimeSpan.FromHours(1));
 
+	private const string _stylingCode = """
+		.schedule-page {
+		    --pd-calendar-accent: rebeccapurple;
+		    --pd-calendar-highlight-style: dashed;
+		    --pd-calendar-item-border: 1px solid currentColor;
+		    --pd-calendar-loading-color: white;
+		}
+		""";
+
 	private const string _contentCode = """
 		<PDCalendar SlotCssClassSelector="slot => IsBusy(slot.Start) ? "busy" : null" ...>
 		    <DayHeaderTemplate Context="day">

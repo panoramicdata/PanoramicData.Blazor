@@ -212,9 +212,16 @@ public partial class PDCalendar<TItem>
 		}
 
 		var top = axis.GetOffset(dayIndex, start, HourHeight);
-		var height = Math.Max(axis.GetOffset(dayIndex, end, HourHeight) - top, LeastItemHeight);
+		var gap = CalendarDefaults.GetUsableHeight(ItemGap, 0);
+		var height = Math.Max(Math.Max(axis.GetOffset(dayIndex, end, HourHeight) - top, LeastItemHeight) - gap, gap > 0 ? 1 : 0);
 		var width = 100d / columnCount;
 		var left = column * width;
+		if (gap > 0)
+		{
+			return string.Create(
+				CultureInfo.InvariantCulture,
+				$"top:{top:0.##}px;height:{height:0.##}px;left:calc({left:0.###}% + {gap / 2:0.##}px);width:calc({width:0.###}% - {gap:0.##}px)");
+		}
 
 		return string.Create(
 			CultureInfo.InvariantCulture,

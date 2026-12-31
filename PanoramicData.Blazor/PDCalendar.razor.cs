@@ -168,6 +168,9 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	/// <summary>Gets or sets a value indicating whether items are loading, which shows the busy overlay.</summary>
 	[Parameter] public bool IsLoading { get; set; }
 
+	/// <summary>Gets or sets what is shown over the calendar while items are loading, in place of the spinner.</summary>
+	[Parameter] public RenderFragment? LoadingTemplate { get; set; }
+
 	/// <summary>Gets or sets a value indicating whether the week view draws a line at the current time, refreshed every minute.</summary>
 	[Parameter] public bool NowIndicator { get; set; } = true;
 
@@ -204,10 +207,13 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	/// <summary>Gets or sets the smallest height in pixels at which an item is drawn in the week view, so that short items stay clickable.</summary>
 	[Parameter] public double MinItemHeight { get; set; } = CalendarDefaults.MinItemHeight;
 
+	/// <summary>Gets or sets the space in pixels left between items in the week view, and between them and the lines of their day.</summary>
+	[Parameter] public double ItemGap { get; set; }
+
 	/// <summary>Gets or sets the CSS maximum height of the scrolling area of the week view.</summary>
 	[Parameter] public string ScrollHeight { get; set; } = "36rem";
 
-	/// <summary>Gets or sets the local hour the week view scrolls to when it is shown. When null, no scrolling is done and no JavaScript is loaded.</summary>
+	/// <summary>Gets or sets the local hour the week view scrolls to when it is shown. When null, no scrolling is done.</summary>
 	[Parameter] public int? ScrollToHour { get; set; }
 
 	/// <summary>Gets or sets the .NET format string used for times.</summary>

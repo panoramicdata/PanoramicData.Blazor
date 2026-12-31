@@ -93,6 +93,7 @@
 				<tr><td><code>FirstDayOfWeek</code></td><td><code>DayOfWeek</code></td><td>Defaults to Monday.</td></tr>
 				<tr><td><code>MinDate</code>, <code>MaxDate</code></td><td><code>DateOnly?</code></td><td>Days outside are disabled and navigation stops at them.</td></tr>
 				<tr><td><code>IsLoading</code></td><td><code>bool</code></td><td>Shows the busy overlay.</td></tr>
+				<tr><td><code>LoadingTemplate</code></td><td><code>RenderFragment?</code></td><td>What is shown over the calendar while loading, in place of the spinner.</td></tr>
 			</tbody>
 		</table>
 
@@ -103,6 +104,7 @@
 				<tr><td><code>FirstVisibleHour</code>, <code>LastVisibleHour</code></td><td>0, 24</td><td>The local hours shown by the week view.</td></tr>
 				<tr><td><code>SlotHeight</code></td><td>48</td><td>Pixels per hour in the week view.</td></tr>
 				<tr><td><code>MinItemHeight</code></td><td>22</td><td>The smallest height of a week view item; short items are also kept apart in packing.</td></tr>
+				<tr><td><code>ItemGap</code></td><td>0</td><td>Pixels left between items in the week view, and between them and the lines of their day.</td></tr>
 				<tr><td><code>ScrollHeight</code></td><td>36rem</td><td>The maximum height of the week view before it scrolls.</td></tr>
 				<tr><td><code>ScrollToHour</code></td><td>null</td><td>Scrolls the week view to an hour when shown.</td></tr>
 				<tr><td><code>MaxItemsPerDay</code></td><td>3</td><td>Items listed in a month day before a "+n more" button, which opens that day's agenda.</td></tr>
@@ -238,13 +240,35 @@
 	</section>
 
 	<section id="styling">
-		<h2 class="doc-section">Styling</h2>
+		<h2 class="doc-section">Colours and sizes</h2>
 		<p>
-			The calendar uses Bootstrap's buttons and colours, is light or dark as the page is (from
-			<code>data-bs-theme</code> or its <code>color-scheme</code>), and exposes CSS variables such as <code>--pd-calendar-item-bg</code>, <code>--pd-calendar-item-fg</code>,
-			<code>--pd-calendar-weekend</code>, <code>--pd-calendar-accent</code>, <code>--pd-calendar-now</code>,
-			<code>--pd-calendar-slot-bg</code> and <code>--pd-calendar-header-height</code>. Set
-			the item variables in a class returned from <code>CssClassSelector</code> to colour items by category.
+			The calendar uses Bootstrap's buttons and colours, and is light or dark as the page is (from
+			<code>data-bs-theme</code> or its <code>color-scheme</code>). Change it with the CSS variables below. Each name starts
+			with <code>--pd-calendar-</code>, and can be set on the calendar, through <code>CssClass</code>, or on anything around it:
+		</p>
+		<pre><code>@_stylingCode</code></pre>
+		<table class="table table-sm">
+			<thead><tr><th>Name, after --pd-calendar-</th><th>Default</th><th>What it changes</th></tr></thead>
+			<tbody>
+				<tr><td><code>accent</code></td><td>The page's primary colour</td><td>The highlight, the selected item and today, unless they are set themselves.</td></tr>
+				<tr><td><code>highlight-color</code>, <code>highlight-width</code>, <code>highlight-style</code>, <code>highlight-bg</code></td><td>accent, 2px, solid, transparent</td><td>The highlighted hour or day.</td></tr>
+				<tr><td><code>selected-color</code>, <code>selected-width</code>, <code>selected-style</code>, <code>selected-bg</code></td><td>accent, 2px, solid, transparent</td><td>The selected item or block.</td></tr>
+				<tr><td><code>today-bg</code>, <code>today-fg</code>, <code>today-radius</code></td><td>accent, white, 0.8rem</td><td>The mark on today's number.</td></tr>
+				<tr><td><code>item-bg</code>, <code>item-fg</code></td><td></td><td>An item. Set them in a class returned from <code>CssClassSelector</code> to colour items by category.</td></tr>
+				<tr><td><code>item-border</code>, <code>item-radius</code></td><td>1px in the page's background colour, 0.2rem</td><td>An item's border and corners. See also the <code>ItemGap</code> parameter.</td></tr>
+				<tr><td><code>overlap-bg</code>, <code>overlap-fg</code>, <code>overlap-edge</code></td><td></td><td>A block that stands for several items.</td></tr>
+				<tr><td><code>slot-bg</code></td><td>transparent</td><td>An hour. Set it in a class returned from <code>SlotCssClassSelector</code>.</td></tr>
+				<tr><td><code>axis-width</code>, <code>header-height</code></td><td>4.75rem (3.25rem on a phone), 3.25rem</td><td>The width of the column of hours and the height of the day headings.</td></tr>
+				<tr><td><code>all-day-row-height</code>, <code>all-day-max-height</code></td><td>1.6rem, 8.3rem</td><td>The rows of the all day strip, and the height past which it scrolls.</td></tr>
+				<tr><td><code>sticky-shadow</code></td><td>A soft shadow</td><td>The shadow that the headings, or the all day strip, cast on the hours that pass under them. Set it to <code>none</code> to remove it.</td></tr>
+				<tr><td><code>loading-color</code>, <code>loading-bg</code></td><td>The page's text colour, rgba(0, 0, 0, 0.25)</td><td>The spinner shown while loading, and the colour behind it.</td></tr>
+				<tr><td><code>weekend</code>, <code>outside</code>, <code>hover</code>, <code>none</code>, <code>now</code>, <code>focus</code></td><td></td><td>Weekends, days outside the month, what the mouse is over, hours that do not exist, the current time and keyboard focus.</td></tr>
+				<tr><td><code>bg</code>, <code>border</code>, <code>grid-line</code>, <code>muted</code></td><td>From the page's theme</td><td>The background, borders, lines and quieter text.</td></tr>
+			</tbody>
+		</table>
+		<p>
+			The spinner's icon is <code>LoadingIconCssClass</code> in <code>PDCalendarOptions</code>. To show something else while
+			loading, set <code>LoadingTemplate</code>.
 		</p>
 	</section>
 

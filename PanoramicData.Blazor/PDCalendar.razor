@@ -64,7 +64,10 @@
 		</div>
 	}
 
-	<PDBusyOverlay IsBusy="IsLoading" CssClass="d-block pdcal-busy">
+	<PDBusyOverlay IsBusy="IsLoading"
+				   CssClass="d-block pdcal-busy"
+				   OverlayCssClass="@CurrentOptions.LoadingIconCssClass"
+				   OverlayContent="@RenderLoading()">
 		<div class="pdcal-body" id="@($"{Id}-body")">
 			@switch (_view)
 			{
@@ -340,6 +343,10 @@
 		: RenderTemplate(nameof(AllDayTemplate), AllDayTemplate, new(bar, RenderBarText(bar)), RenderBarText(bar));
 
 	private RenderFragment RenderBarText(CalendarBar<TItem> bar) => @<span class="pdcal-item-title">@GetItemTitle(bar.Item)</span>;
+
+	private RenderFragment? RenderLoading() => LoadingTemplate is null
+		? null
+		: RenderTemplate(nameof(LoadingTemplate), _ => LoadingTemplate, IsLoading, @<i class="@CurrentOptions.LoadingIconCssClass"></i>);
 
 	private RenderFragment RenderOverlap(CalendarOverlap<TItem> overlap, string style) => @<button type="button"
 		 class="@GetOverlapClass(overlap)"

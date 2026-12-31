@@ -5,7 +5,7 @@ namespace PanoramicData.Blazor.Demo.Pages;
 /// </summary>
 public partial class PDCalendarPage
 {
-	private static readonly string[] _groups = ["Calendar", "Content", "All Day", "Overlaps", "Buttons", "Wording"];
+	private static readonly string[] _groups = ["Calendar", "Content", "All Day", "Overlaps", "Buttons", "Wording", "Highlight", "Colours and Sizes", "Loading"];
 
 	private readonly HashSet<string> _openGroups = [];
 

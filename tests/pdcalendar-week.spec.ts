@@ -53,7 +53,7 @@ async function outlinedSides(page: Page, element: Locator) {
 	const box = await element.boundingBox();
 	const accent = await page.locator(".pdcal").first().evaluate((el) => {
 		const probe = document.createElement("i");
-		probe.style.color = "var(--pd-calendar-accent)";
+		probe.style.color = "var(--pd-calendar-default-accent)";
 		el.append(probe);
 		const colour = getComputedStyle(probe).color;
 		probe.remove();
