@@ -255,6 +255,20 @@ test.describe("PDCalendar: week view", () => {
 		}
 	});
 
+	test("a long name with no spaces wraps, rather than being cut off at the edge", async ({ page }) => {
+		await openWeek(page);
+		const title = page.locator(".pdcal-week-column").first().locator(".pdcal-item", { hasText: "Mornings" }).locator(".pdcal-item-title");
+
+		const [width, room, lines] = await title.evaluate((el) => {
+			el.textContent = "Executive_Capacity_And_Availability_Review_2026";
+			const item = el.parentElement as HTMLElement;
+			return [el.scrollWidth, item.clientWidth, Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))];
+		});
+
+		expect(width).toBeLessThanOrEqual(room);
+		expect(lines).toBeGreaterThan(1);
+	});
+
 	test("a key pressed on an item is left to the browser", async ({ page }) => {
 		await openWeek(page);
 		const item = page.locator(".pdcal-week-items .pdcal-item").first();

@@ -99,6 +99,21 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	/// </summary>
 	[Parameter] public Func<CalendarHourSlot, string?>? SlotCssClassSelector { get; set; }
 
+	/// <summary>
+	/// Gets or sets the most items drawn side by side in the week view. Where more are under way at once, they are drawn as
+	/// one block that can be selected. The default, 0, sets no limit.
+	/// </summary>
+	[Parameter] public int MaxItemsSideBySide { get; set; }
+
+	/// <summary>Gets or sets the template for the content of a block that stands for several items (see <see cref="MaxItemsSideBySide"/>).</summary>
+	[Parameter] public RenderFragment<CalendarOverlapContext<TItem>>? OverlapTemplate { get; set; }
+
+	/// <summary>
+	/// Gets or sets the callback raised when the user selects a block that stands for several items. Without one, the day's
+	/// agenda is opened, when <see cref="AvailableViews"/> has it.
+	/// </summary>
+	[Parameter] public EventCallback<CalendarOverlap<TItem>> OnOverlapSelected { get; set; }
+
 	/// <summary>Gets or sets the time zone that decides which day and hour an item falls in. The default is the local time zone.</summary>
 	[Parameter] public TimeZoneInfo TimeZone { get; set; } = TimeZoneInfo.Local;
 
@@ -298,12 +313,21 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 
 		if (!_initialised || !EqualityComparer<TItem?>.Default.Equals(SelectedItem, _lastSelectedParameter))
 		{
-			_selected = SelectedItem;
+			AdoptSelection();
 		}
 
 		_lastDateParameter = Date;
 		_lastViewParameter = View;
 		_lastSelectedParameter = SelectedItem;
+	}
+
+	private void AdoptSelection()
+	{
+		_selected = SelectedItem;
+		if (SelectedItem is not null)
+		{
+			_selectedOverlap = null;
+		}
 	}
 
 	private void AdoptView()
@@ -555,13 +579,16 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 			var minimumDuration = HourHeight > 0
 				? TimeSpan.FromHours(Math.Min(LeastItemHeight / HourHeight, CalendarDefaults.StandardDay.TotalHours))
 				: TimeSpan.Zero;
-			_segmentsByDate = segments
+			var layouts = segments
 				.GroupBy(segment => segment.Date)
-				.ToDictionary(group => group.Key, group => CalendarLayoutEngine.PackColumns(group, minimumDuration));
+				.ToDictionary(group => group.Key, group => CalendarLayoutEngine.FoldOverlaps(group, minimumDuration, MaxItemsSideBySide));
+			_segmentsByDate = layouts.ToDictionary(day => day.Key, day => day.Value.Segments);
+			_overlapsByDate = layouts.ToDictionary(day => day.Key, day => day.Value.Overlaps);
 		}
 		else
 		{
 			_axis = null;
+			_overlapsByDate = [];
 			_segmentsByDate = segments
 				.GroupBy(segment => segment.Date)
 				.ToDictionary(group => group.Key, group => (IReadOnlyList<CalendarSegment<TItem>>)

@@ -210,10 +210,19 @@
 					<div class="pdcal-week-column" data-date="@date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
 						@foreach (var segment in GetSegments(date))
 						{
-							var style = GetWeekItemStyle(dayIndex, segment);
+							var style = GetWeekItemStyle(dayIndex, segment.Start, segment.End, segment.Column, segment.ColumnCount);
 							if (style is not null)
 							{
 								@RenderItemButton(segment, style)
+							}
+						}
+
+						@foreach (var overlap in GetOverlaps(date))
+						{
+							var style = GetWeekItemStyle(dayIndex, overlap.Start, overlap.End, overlap.Column, overlap.ColumnCount);
+							if (style is not null)
+							{
+								@RenderOverlap(overlap, style)
 							}
 						}
 
@@ -292,6 +301,30 @@
 			@RenderItemText(segment)
 		}
 	</button>;
+
+	private RenderFragment RenderOverlap(CalendarOverlap<TItem> overlap, string style) => @<button type="button"
+		 class="@GetOverlapClass(overlap)"
+		 style="@style"
+		 title="@GetOverlapTooltip(overlap)"
+		 aria-label="@GetOverlapLabel(overlap)"
+		 aria-pressed="@(IsSelected(overlap) ? "true" : "false")"
+		 @onclick="() => OnOverlapClickAsync(overlap)"
+		 @onclick:stopPropagation="true"
+		 @onkeydown:stopPropagation="true">
+		@if (OverlapTemplate is null)
+		{
+			@RenderOverlapText(overlap)
+		}
+		else
+		{
+			@RenderTemplate(nameof(OverlapTemplate), OverlapTemplate, new(overlap, GetOverlapTimeText(overlap), RenderOverlapText(overlap)), RenderOverlapText(overlap))
+		}
+	</button>;
+
+	private RenderFragment RenderOverlapText(CalendarOverlap<TItem> overlap) => @<text>
+		<span class="pdcal-item-title">@GetOverlapText(overlap)</span>
+		<span class="pdcal-item-time">@GetOverlapTimeText(overlap)</span>
+	</text>;
 
 	/// <summary>
 	/// Draws the host's content. Where that fails, and the host asks for failures, the fallback is drawn in its place.

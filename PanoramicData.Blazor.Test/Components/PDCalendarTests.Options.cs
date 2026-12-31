@@ -122,7 +122,7 @@ public partial class PDCalendarTests
 		];
 
 		var found = string.Join('\n', drawn.SelectMany(d => WordsIn(RenderCalendar(
-			p => p.Add(x => x.Options, options).Add(x => x.MaxItemsPerDay, 1).Add(x => x.IsDisabledSelector, s => s.Id == _news.Id),
+			p => p.Add(x => x.Options, options).Add(x => x.MaxItemsPerDay, 1).Add(x => x.MaxItemsSideBySide, 1).Add(x => x.IsDisabledSelector, s => s.Id == _news.Id),
 			d.Shows, d.Date, d.View))));
 
 		_wording.Should().OnlyContain(property => found.Contains($"«{property.Name}|"));

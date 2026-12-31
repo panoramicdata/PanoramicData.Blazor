@@ -16,6 +16,7 @@ public partial class PDCalendar<TItem>
 
 		var changed = !IsSelected(item);
 		_selected = item;
+		_selectedOverlap = null;
 
 		if (changed)
 		{

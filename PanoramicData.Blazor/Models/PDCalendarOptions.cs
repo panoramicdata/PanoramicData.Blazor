@@ -89,6 +89,9 @@ public record PDCalendarOptions
 	/// <summary>Gets or sets the text of the button that shows the rest of a day's items. {0} is how many there are.</summary>
 	public string MoreText { get; set; } = "+{0} more";
 
+	/// <summary>Gets or sets the text of a block that stands for several items. {0} is how many it holds.</summary>
+	public string OverlapText { get; set; } = "{0} items";
+
 	/// <summary>Gets or sets the text of an agenda with no items. A calendar's own <see cref="PDCalendar{TItem}.EmptyText"/> wins over it.</summary>
 	public string NoItemsText { get; set; } = "No items";
 

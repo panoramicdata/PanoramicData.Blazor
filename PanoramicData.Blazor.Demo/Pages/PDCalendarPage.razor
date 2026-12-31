@@ -36,6 +36,11 @@
 		--pd-calendar-slot-bg: rgba(220, 53, 69, 0.28);
 	}
 
+	/* Closer lines, so that the names of the shows fit in a block that lasts little more than an hour */
+	.calendar-demo .pdcal-overlap {
+		line-height: 1.15;
+	}
+
 	/* Room for a third line in each day's heading */
 	.calendar-demo.demo-cal-tall-headings {
 		--pd-calendar-header-height: 4.75rem;
@@ -161,6 +166,41 @@
 				</div>
 			</fieldset>
 
+			<fieldset class="demo-settings" id="calendar-settings-overlaps" aria-label="Overlaps settings" hidden="@(!_openGroups.Contains("Overlaps"))">
+				<div class="calendar-settings-buttons">
+					<strong>Overlaps</strong>
+					<span class="small text-muted">
+						@if (_block is null)
+						{
+							<text>Set a limit, then click a block to see what is in it.</text>
+						}
+						else
+						{
+							<text>Selected: @_block.Segments.Count shows, @_block.MostAtOnce at once: @string.Join(", ", _block.Segments.Select(segment => segment.Item.Title))</text>
+						}
+					</span>
+				</div>
+				<div class="calendar-settings-fields">
+					<label>
+						<span>MaxItemsSideBySide</span>
+						<select class="form-select form-select-sm" @bind="MaxItemsSideBySide" @bind:after="() => _block = null">
+							<option value="0">0 (no limit)</option>
+							<option value="1">1</option>
+							<option value="2">2</option>
+							<option value="3">3</option>
+						</select>
+					</label>
+					<label>
+						<span>OverlapTemplate: names the shows</span>
+						<input type="checkbox" class="form-check-input" @bind="HasOwnBlocks" />
+					</label>
+					<label>
+						<span>OnOverlapSelected (off opens the agenda)</span>
+						<input type="checkbox" class="form-check-input" @bind="HandlesBlocks" />
+					</label>
+				</div>
+			</fieldset>
+
 			<fieldset class="demo-settings" id="calendar-settings-buttons" aria-label="Buttons settings" hidden="@(!_openGroups.Contains("Buttons"))">
 				<div class="calendar-settings-buttons">
 					<strong>Buttons</strong>
@@ -243,6 +283,9 @@
 						SegmentTemplate="@(HasOwnItems ? ItemPart : null)"
 						SlotTemplate="@(HasHourCounts ? HourCount : null)"
 						SlotCssClassSelector="@(HasBusyHours ? GetBusyCssClass : null)"
+						MaxItemsSideBySide="MaxItemsSideBySide"
+						OverlapTemplate="@(HasOwnBlocks ? Block : null)"
+						OnOverlapSelected="BlockSelected"
 						AriaLabel="Radio schedule" />
 		</div>
 
@@ -319,6 +362,13 @@
 			{
 				<span class="text-nowrap mt-auto"><i class="fas fa-arrow-down" aria-hidden="true"></i> @(part.View == CalendarView.Month ? "" : "into the next day")</span>
 			}
+		</text>;
+
+	private RenderFragment<CalendarOverlapContext<Broadcast>> Block => block =>
+		@<text>
+			<strong><i class="fas fa-layer-group" aria-hidden="true"></i> @block.Overlap.MostAtOnce at once</strong>
+			<span>@string.Join(", ", block.Overlap.Segments.Select(segment => segment.Item.Title))</span>
+			<span>@block.TimeText</span>
 		</text>;
 
 	private RenderFragment<CalendarHourSlot> HourCount => slot =>

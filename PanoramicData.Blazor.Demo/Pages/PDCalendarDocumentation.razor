@@ -9,7 +9,7 @@
 		</p>
 		<ul>
 			<li>Three views: a <strong>Month</strong> grid, a <strong>Week</strong> time grid with an hour axis, and an <strong>Agenda</strong> list for narrow screens.</li>
-			<li>Overlapping items in the week view sit side by side, using greedy column packing.</li>
+			<li>Overlapping items in the week view sit side by side, using greedy column packing, or fold into one block past a limit you set.</li>
 			<li>Items spanning midnight, or several days, appear on every day they cover.</li>
 			<li>A <code>TimeZone</code> decides which day and hour an item falls in, and daylight saving days are drawn with their true 23 or 25 hours.</li>
 			<li><code>OnVisibleRangeChanged</code> tells the host what to load, and <code>IsLoading</code> shows the busy overlay meanwhile.</li>
@@ -112,6 +112,8 @@
 				<tr><td><code>DayCssClassSelector</code></td><td>null</td><td>Extra classes for a day.</td></tr>
 				<tr><td><code>DayHeaderTemplate</code></td><td>null</td><td>The heading of each day in the week view.</td></tr>
 				<tr><td><code>SlotTemplate</code>, <code>SlotCssClassSelector</code></td><td>null</td><td>The content of each hour of each day in the week view, and extra classes for it.</td></tr>
+				<tr><td><code>MaxItemsSideBySide</code></td><td>0</td><td>The most items drawn side by side in the week view, 0 for any number (see <a href="#overlaps">Many items at once</a>).</td></tr>
+				<tr><td><code>OverlapTemplate</code></td><td>null</td><td>The content of a block that stands for several items.</td></tr>
 				<tr><td><code>TimeFormat</code></td><td>HH:mm</td><td>The format of times.</td></tr>
 				<tr><td><code>ShowToolbar</code>, <code>ShowNavigation</code>, <code>ShowToday</code>, <code>ShowTitle</code>, <code>ShowViewSwitcher</code></td><td>true</td><td>Hide the toolbar or any part of it.</td></tr>
 				<tr><td><code>EmptyText</code>, <code>AriaLabel</code>, <code>CssClass</code></td><td></td><td>Text for an empty agenda, the accessible name and extra root classes.</td></tr>
@@ -126,6 +128,7 @@
 			<li><code>OnVisibleRangeChanged</code>: <code>(DateTimeOffset From, DateTimeOffset To)</code>, raised on first show and on every change of range.</li>
 			<li><code>OnItemSelected</code>: an item was clicked or activated with Enter. <code>SelectedItemChanged</code> is raised only when the selection changes.</li>
 			<li><code>OnItemDoubleClick</code>: an item was double clicked.</li>
+			<li><code>OnOverlapSelected</code>: a block that stands for several items was selected, giving the items in it. Without a handler, the day's agenda is opened when <code>AvailableViews</code> has it.</li>
 			<li><code>ExceptionHandler</code>: a selector, the item template or an event of yours failed. The rest of the calendar is still shown; without a handler the failure is thrown.</li>
 			<li><code>OnSlotSelected</code>: an empty hour slot (week view) or a day (month and agenda views) was chosen, giving the instant it starts.</li>
 		</ul>
@@ -179,6 +182,22 @@
 		<p>
 			With an <code>ExceptionHandler</code>, a template that fails is passed to it, and only the place it failed in is
 			drawn as it would be without it.
+		</p>
+	</section>
+
+	<section id="overlaps">
+		<h2 class="doc-section">Many items at once</h2>
+		<p>
+			Items under way at the same time are drawn side by side in the week view, so many at once are each too thin to
+			read. Set <code>MaxItemsSideBySide</code> and, where more than that are under way, those are drawn as one block. An
+			item that only overlaps the end of a crowded time is still drawn, beside the block.
+		</p>
+		<p>
+			A block is selected like an item: <code>OnOverlapSelected</code> gives a <code>CalendarOverlap&lt;TItem&gt;</code>
+			with its <code>Segments</code>, its times and <code>MostAtOnce</code>, the most under way at the same moment. The
+			block stays outlined while <code>SelectedItem</code> is one of its items. Draw it with <code>OverlapTemplate</code>,
+			and colour it with the CSS variables <code>--pd-calendar-overlap-bg</code>, <code>--pd-calendar-overlap-fg</code>
+			and <code>--pd-calendar-overlap-edge</code>.
 		</p>
 	</section>
 

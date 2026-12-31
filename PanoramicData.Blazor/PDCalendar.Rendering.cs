@@ -86,14 +86,17 @@ public partial class PDCalendar<TItem>
 	/// Describes the times of a segment within its day, noting where the item carries on from or to another day.
 	/// </summary>
 	private string GetTimeText(CalendarSegment<TItem> segment)
+		=> GetTimeText(segment.Start, segment.End, segment.ContinuesBefore, segment.ContinuesAfter);
+
+	private string GetTimeText(DateTimeOffset start, DateTimeOffset end, bool continuesBefore, bool continuesAfter)
 	{
-		return (segment.ContinuesBefore, segment.ContinuesAfter) switch
+		return (continuesBefore, continuesAfter) switch
 		{
 			(true, true) => Word(o => o.AllDayText),
-			(true, false) => Word(o => o.UntilText, FormatTime(segment.End)),
-			(false, true) => Word(o => o.FromText, FormatTime(segment.Start)),
-			_ when segment.Start == segment.End => FormatTime(segment.Start),
-			_ => Word(o => o.RangeText, FormatTime(segment.Start), FormatTime(segment.End))
+			(true, false) => Word(o => o.UntilText, FormatTime(end)),
+			(false, true) => Word(o => o.FromText, FormatTime(start)),
+			_ when start == end => FormatTime(start),
+			_ => Word(o => o.RangeText, FormatTime(start), FormatTime(end))
 		};
 	}
 
@@ -189,9 +192,9 @@ public partial class PDCalendar<TItem>
 	}
 
 	/// <summary>
-	/// Gets the position of a segment in its week view day column, or null when it lies outside the visible hours.
+	/// Gets the position of an item or a block in its week view day column, or null when it lies outside the visible hours.
 	/// </summary>
-	private string? GetWeekItemStyle(int dayIndex, CalendarSegment<TItem> segment)
+	private string? GetWeekItemStyle(int dayIndex, DateTimeOffset start, DateTimeOffset end, int column, int columnCount)
 	{
 		var axis = _axis!;
 		var bounds = axis.GetBounds(dayIndex);
@@ -201,16 +204,16 @@ public partial class PDCalendar<TItem>
 		}
 
 		var (visibleStart, visibleEnd) = bounds.Value;
-		var visible = segment.Start < visibleEnd && (segment.End > visibleStart || segment.Start >= visibleStart);
+		var visible = start < visibleEnd && (end > visibleStart || start >= visibleStart);
 		if (!visible)
 		{
 			return null;
 		}
 
-		var top = axis.GetOffset(dayIndex, segment.Start, HourHeight);
-		var height = Math.Max(axis.GetOffset(dayIndex, segment.End, HourHeight) - top, LeastItemHeight);
-		var width = 100d / segment.ColumnCount;
-		var left = segment.Column * width;
+		var top = axis.GetOffset(dayIndex, start, HourHeight);
+		var height = Math.Max(axis.GetOffset(dayIndex, end, HourHeight) - top, LeastItemHeight);
+		var width = 100d / columnCount;
+		var left = column * width;
 
 		return string.Create(
 			CultureInfo.InvariantCulture,

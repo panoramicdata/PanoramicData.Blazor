@@ -22,6 +22,26 @@ public partial class PDCalendarPage
 	/// <summary>Gets or sets whether the examples fail on Wednesdays.</summary>
 	protected bool FailsOnWednesdays { get; set; }
 
+	/// <summary>Gets or sets the most shows drawn side by side; 0 for any number.</summary>
+	protected int MaxItemsSideBySide { get; set; }
+
+	/// <summary>Gets or sets whether a block of shows uses the example's template.</summary>
+	protected bool HasOwnBlocks { get; set; }
+
+	/// <summary>Gets or sets whether the page handles a block being selected, rather than leaving the calendar to open the agenda.</summary>
+	protected bool HandlesBlocks { get; set; } = true;
+
+	private CalendarOverlap<Broadcast>? _block;
+
+	private EventCallback<CalendarOverlap<Broadcast>> BlockSelected
+		=> HandlesBlocks ? EventCallback.Factory.Create<CalendarOverlap<Broadcast>>(this, OnOverlapSelected) : default;
+
+	private void OnOverlapSelected(CalendarOverlap<Broadcast> block)
+	{
+		_block = block;
+		EventManager?.Add(new Event("OnOverlapSelected", new EventArgument("Items", block.Segments.Count)));
+	}
+
 	private void UseContent(bool isUsed)
 	{
 		DayHeading = isUsed ? "add" : string.Empty;

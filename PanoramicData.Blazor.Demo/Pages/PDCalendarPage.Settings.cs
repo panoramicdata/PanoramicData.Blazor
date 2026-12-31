@@ -5,7 +5,7 @@ namespace PanoramicData.Blazor.Demo.Pages;
 /// </summary>
 public partial class PDCalendarPage
 {
-	private static readonly string[] _groups = ["Calendar", "Content", "Buttons", "Wording"];
+	private static readonly string[] _groups = ["Calendar", "Content", "Overlaps", "Buttons", "Wording"];
 
 	private readonly HashSet<string> _openGroups = [];
 
@@ -39,6 +39,7 @@ public partial class PDCalendarPage
 		new(nameof(PDCalendarOptions.FromText), o => o.FromText, (o, value) => o.FromText = value) { IsShown = true },
 		new(nameof(PDCalendarOptions.RangeText), o => o.RangeText, (o, value) => o.RangeText = value) { IsShown = true },
 		new(nameof(PDCalendarOptions.DayLengthText), o => o.DayLengthText, (o, value) => o.DayLengthText = value) { IsShown = true },
+		new(nameof(PDCalendarOptions.OverlapText), o => o.OverlapText, (o, value) => o.OverlapText = value) { IsShown = true },
 		new(nameof(PDCalendarOptions.NoItemsText), o => o.NoItemsText, (o, value) => o.NoItemsText = value) { IsShown = true },
 		new(nameof(PDCalendarOptions.PreviousMonthText), o => o.PreviousMonthText, (o, value) => o.PreviousMonthText = value),
 		new(nameof(PDCalendarOptions.PreviousWeekText), o => o.PreviousWeekText, (o, value) => o.PreviousWeekText = value),

@@ -90,7 +90,10 @@ public partial class PDCalendarPage
 	}
 
 	private void OnItemSelected(Broadcast broadcast)
-		=> EventManager?.Add(new Event("OnItemSelected", new EventArgument("Title", broadcast.Title), new EventArgument("Station", broadcast.Station)));
+	{
+		_block = null;
+		EventManager?.Add(new Event("OnItemSelected", new EventArgument("Title", broadcast.Title), new EventArgument("Station", broadcast.Station)));
+	}
 
 	private void OnItemDoubleClick(Broadcast broadcast)
 		=> EventManager?.Add(new Event("OnItemDoubleClick", new EventArgument("Title", broadcast.Title)));

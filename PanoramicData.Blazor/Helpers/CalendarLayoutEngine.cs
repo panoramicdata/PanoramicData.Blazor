@@ -72,11 +72,7 @@ public static class CalendarLayoutEngine
 	{
 		ArgumentNullException.ThrowIfNull(segments);
 
-		var ordered = segments
-			.OrderBy(segment => segment.Start)
-			.ThenByDescending(segment => segment.End)
-			.ToList();
-
+		var ordered = InDrawingOrder(segments);
 		var result = new List<CalendarSegment<TItem>>(ordered.Count);
 		var group = new List<(CalendarSegment<TItem> Segment, int Column)>();
 		var columnEnds = new List<DateTimeOffset>();
@@ -110,6 +106,76 @@ public static class CalendarLayoutEngine
 		FlushGroup(group, columnEnds.Count, result);
 		return result;
 	}
+
+	/// <summary>
+	/// Arranges the segments of one day so that no more than a limit are side by side. Where more are under way at once,
+	/// those are folded into one block; a segment that only overlaps the end of it is still drawn beside it.
+	/// </summary>
+	/// <typeparam name="TItem">The type of the items.</typeparam>
+	/// <param name="segments">The segments of one day column.</param>
+	/// <param name="minimumDuration">The shortest time a segment is treated as lasting, as for <see cref="PackColumns"/>.</param>
+	/// <param name="maxColumns">The most columns. Below 1 sets no limit.</param>
+	/// <returns>The segments drawn on their own and the blocks, each with its column set.</returns>
+	internal static CalendarDayLayout<TItem> FoldOverlaps<TItem>(IEnumerable<CalendarSegment<TItem>> segments, TimeSpan minimumDuration, int maxColumns)
+	{
+		if (maxColumns < 1)
+		{
+			return new(PackColumns(segments, minimumDuration), []);
+		}
+
+		var groups = GroupCrowds(InDrawingOrder(segments), minimumDuration, maxColumns);
+
+		// Each group is packed as if it were one item. Packing keeps the order, so a group and its place have the same index.
+		var spans = InDrawingOrder(groups.Select(group => (Group: group, Span: GetSpan(group))), entry => entry.Span);
+		var places = PackColumns(spans.Select(entry => entry.Span), minimumDuration);
+
+		var drawn = spans.Zip(places, (entry, place) => (entry.Group, Place: place)).ToList();
+		return new(
+			[.. drawn.Where(entry => entry.Group.Count == 1).Select(entry => entry.Place)],
+			[.. drawn.Where(entry => entry.Group.Count > 1).Select(entry => new CalendarOverlap<TItem>(entry.Place.Date, entry.Place.Start, entry.Place.End, entry.Group)
+			{
+				Column = entry.Place.Column,
+				ColumnCount = entry.Place.ColumnCount
+			})]);
+	}
+
+	/// <summary>
+	/// Puts segments into groups: one to a group, or all of those under way when that is more than the limit.
+	/// </summary>
+	private static List<List<CalendarSegment<TItem>>> GroupCrowds<TItem>(List<CalendarSegment<TItem>> ordered, TimeSpan minimumDuration, int limit)
+	{
+		var groups = new List<Crowd<TItem>>();
+		var open = new List<Crowd<TItem>>();
+
+		foreach (var segment in ordered)
+		{
+			open.RemoveAll(crowd => crowd.EndsBy(segment.Start));
+			if (open.Sum(crowd => crowd.UnderWay.Count) >= limit)
+			{
+				var others = open.Skip(1).ToList();
+				open[0].Add(segment, minimumDuration, others);
+				groups.RemoveAll(others.Contains);
+				open.RemoveAll(others.Contains);
+				continue;
+			}
+
+			var own = new Crowd<TItem>();
+			own.Add(segment, minimumDuration, []);
+			groups.Add(own);
+			open.Add(own);
+		}
+
+		return groups.ConvertAll(crowd => InDrawingOrder(crowd.Segments));
+	}
+
+	private static CalendarSegment<TItem> GetSpan<TItem>(List<CalendarSegment<TItem>> group)
+		=> group[0] with { End = group.Max(segment => segment.End) };
+
+	private static List<CalendarSegment<TItem>> InDrawingOrder<TItem>(IEnumerable<CalendarSegment<TItem>> segments)
+		=> InDrawingOrder(segments, segment => segment);
+
+	private static List<T> InDrawingOrder<T, TItem>(IEnumerable<T> entries, Func<T, CalendarSegment<TItem>> getSegment)
+		=> [.. entries.OrderBy(entry => getSegment(entry).Start).ThenByDescending(entry => getSegment(entry).End)];
 
 	private static DateTimeOffset GetEffectiveEnd<TItem>(CalendarSegment<TItem> segment, TimeSpan minimumDuration)
 	{
@@ -150,6 +216,34 @@ public static class CalendarLayoutEngine
 			{
 				byDay[dayIndex].Add(day.Clip(item, start, finish));
 			}
+		}
+	}
+
+	/// <summary>
+	/// Segments that are drawn as one, with the ends of those still under way.
+	/// </summary>
+	private sealed class Crowd<TItem>
+	{
+		public List<CalendarSegment<TItem>> Segments { get; } = [];
+
+		public List<DateTimeOffset> UnderWay { get; } = [];
+
+		public bool EndsBy(DateTimeOffset time)
+		{
+			UnderWay.RemoveAll(end => end <= time);
+			return UnderWay.Count == 0;
+		}
+
+		public void Add(CalendarSegment<TItem> segment, TimeSpan minimumDuration, IEnumerable<Crowd<TItem>> others)
+		{
+			foreach (var other in others)
+			{
+				Segments.AddRange(other.Segments);
+				UnderWay.AddRange(other.UnderWay);
+			}
+
+			Segments.Add(segment);
+			UnderWay.Add(GetEffectiveEnd(segment, minimumDuration));
 		}
 	}
 

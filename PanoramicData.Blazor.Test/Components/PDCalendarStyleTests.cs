@@ -18,6 +18,11 @@ public class PDCalendarStyleTests
 			"order: -1;",
 			"max-height: 100%;");
 
+	/// <summary>What the host draws in an item is cut off where there is no room, rather than each line being squashed.</summary>
+	[Fact]
+	public void TheHostsContent_IsNotSquashed()
+		=> ComponentStylesheet.Declarations(Stylesheet, ".pdcal-week-column .pdcal-item ::deep > :not(.pdcal-item-time)").Should().Contain("flex-shrink: 0;");
+
 	/// <summary>The line for the current time runs behind the items, and its dot stays in front to mark the time.</summary>
 	[Fact]
 	public void TheCurrentTime_IsDrawnBehindTheItems()

@@ -19,6 +19,8 @@
 	--pd-calendar-default-item-bg: light-dark(#dbe7fd, #1d3557);
 	--pd-calendar-default-item-fg: light-dark(#0a3a8a, #dbe7fd);
 	--pd-calendar-default-none: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.07));
+	--pd-calendar-default-overlap-bg: light-dark(#e2e6ea, #3b4249);
+	--pd-calendar-default-overlap-fg: light-dark(#212529, #f8f9fa);
 
 	display: flex;
 	flex-direction: column;
@@ -389,7 +391,22 @@
 	padding: 0.1rem 0.25rem;
 	border: 1px solid var(--pd-calendar-bg);
 	white-space: normal;
+
+	/* A long name with no spaces wraps too, rather than being cut off at the edge */
+	overflow-wrap: anywhere;
 	pointer-events: auto;
+}
+
+/* Where there is no room for all that the host draws, its last lines are cut off rather than every line being squashed */
+.pdcal-week-column .pdcal-item ::deep > :not(.pdcal-item-time) {
+	flex-shrink: 0;
+}
+
+/* A block that stands for several items is not the colour of any one of them, and has a bar down its side */
+.pdcal-week-column .pdcal-overlap {
+	border-left: 4px solid var(--pd-calendar-overlap-edge, var(--pd-calendar-muted));
+	background: var(--pd-calendar-overlap-bg, var(--pd-calendar-default-overlap-bg));
+	color: var(--pd-calendar-overlap-fg, var(--pd-calendar-default-overlap-fg));
 }
 
 .pdcal-week-column .pdcal-item-dot {

@@ -26,7 +26,7 @@ test.describe("PDCalendar: the demo page's settings", () => {
 	test("the settings start closed on one line, and each group opens and closes on its own", async ({ page }) => {
 		await page.setViewportSize({ width: 1920, height: 950 });
 		await openPage(page);
-		const names = ["Calendar", "Content", "Buttons", "Wording"];
+		const names = ["Calendar", "Content", "Overlaps", "Buttons", "Wording"];
 		const tops = new Set<number>();
 		for (const name of names) {
 			await expect(toggle(page, name)).toHaveAttribute("aria-expanded", "false");
@@ -74,6 +74,77 @@ test.describe("PDCalendar: the demo page's settings", () => {
 		const three = page.locator(".pdcal-week-body .pdcal-week-row").nth(3).locator(".pdcal-slot");
 		await expect(three.nth(0)).toHaveCSS("background-color", "rgba(255, 193, 7, 0.12)");
 		await expect(three.nth(5)).toHaveCSS("background-color", "rgba(255, 193, 7, 0.12)");
+	});
+
+	test("shows past the limit are one block, outlined when it is clicked, and the rest stay beside it", async ({ page }) => {
+		await openPage(page);
+		const overlaps = await openGroup(page, "Overlaps");
+		await overlaps.getByLabel("MaxItemsSideBySide").selectOption("2");
+		const monday = page.locator(".pdcal-week-column").first();
+		const block = monday.locator(".pdcal-overlap");
+
+		await expect(block).toHaveCount(1);
+		await expect(block).toContainText("3 items");
+		await expect(monday.locator(".pdcal-item", { hasText: "Lunchtime" })).toHaveCount(0);
+		const afternoons = await monday.locator(".pdcal-item", { hasText: "Afternoons" }).boundingBox();
+		expect(afternoons?.x).toBeGreaterThan(((await block.boundingBox())?.x ?? 0) + 20);
+
+		await block.click();
+
+		await expect(block).toHaveClass(/pdcal-item-selected/);
+		await expect(block).toHaveCSS("outline-style", "solid");
+		await expect(overlaps).toContainText("Selected: 3 shows, 3 at once: Lunchtime, News at Noon, Phone-in");
+
+		await overlaps.getByLabel("MaxItemsSideBySide").selectOption("0");
+		await expect(page.locator(".pdcal-overlap")).toHaveCount(0);
+		await expect(monday.locator(".pdcal-item", { hasText: "Lunchtime" })).toHaveCount(1);
+		await expect(overlaps).not.toContainText("Selected:");
+	});
+
+	test("the names in a block are readable, not squashed to fit", async ({ page }) => {
+		await page.setViewportSize({ width: 3000, height: 1100 });
+		await openPage(page);
+		const overlaps = await openGroup(page, "Overlaps");
+		await overlaps.getByLabel("MaxItemsSideBySide").selectOption("2");
+		await overlaps.getByLabel("OverlapTemplate").check();
+		const block = page.locator(".pdcal-overlap").first();
+		await expect(block).toContainText("3 at once");
+
+		for (const name of ["Lunchtime", "News at Noon", "Phone-in"]) {
+			await expect(block).toContainText(name);
+		}
+		// How far below the block each part ends, or -1 for one that is not even as tall as a line.
+		const cutOff = () =>
+			block.evaluate((el) =>
+				[...el.children].map((line) => {
+					const isSquashed = line.getBoundingClientRect().height < parseFloat(getComputedStyle(line).lineHeight) - 1;
+					return isSquashed ? -1 : Math.max(0, Math.round(line.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom));
+				}),
+			);
+		expect(await cutOff()).toEqual([0, 0, 0]);
+
+		// With less room, only the time at the end is out of sight.
+		await page.setViewportSize({ width: 1920, height: 1050 });
+		await expect.poll(async () => (await cutOff())[0]).toBe(0);
+		const [, names, time] = await cutOff();
+		expect(names).toBe(0);
+		expect(time).toBeGreaterThan(0);
+
+		// A part that hides what does not fit is one the browser would otherwise squash.
+		await page.addStyleTag({ content: ".pdcal-overlap > * { overflow: hidden; }" });
+		expect(await cutOff()).toEqual([0, names, time]);
+	});
+
+	test("a block nobody handles opens the agenda of its day", async ({ page }) => {
+		await openPage(page);
+		const overlaps = await openGroup(page, "Overlaps");
+		await overlaps.getByLabel("MaxItemsSideBySide").selectOption("2");
+		await overlaps.getByLabel("OnOverlapSelected").uncheck();
+
+		await page.locator(".pdcal-overlap").first().click();
+
+		await expect(page.locator(".pdcal").first()).toHaveClass(/pdcal-view-agenda/);
+		await expect(page.locator(".pdcal-agenda-date").first()).toContainText("Monday");
 	});
 
 	test("the labels of the grid are not selected as text, and the title is", async ({ page }) => {
