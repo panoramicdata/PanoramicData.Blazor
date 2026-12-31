@@ -20,4 +20,7 @@ public class PanoramicDataBlazorOptions
 
 	/// <summary>Gets the paging and filtering defaults for every <see cref="PDTree{TItem}"/>.</summary>
 	public PDTreeOptions Tree { get; } = new();
+
+	/// <summary>Gets the look of the buttons of every <see cref="PDCalendar{TItem}"/>, and its wording.</summary>
+	public PDCalendarOptions Calendar { get; } = new();
 }

@@ -20,6 +20,7 @@ public partial class PDCalendarPage
 	private bool _isLoading;
 	private Broadcast? _selected;
 	private string _lastSlot = "none";
+	private (DateTimeOffset From, DateTimeOffset To) _range;
 
 	[CascadingParameter] protected EventManager? EventManager { get; set; }
 
@@ -68,6 +69,7 @@ public partial class PDCalendarPage
 	private async Task OnVisibleRangeChangedAsync((DateTimeOffset From, DateTimeOffset To) range)
 	{
 		var load = ++_loadCount;
+		_range = range;
 		_isLoading = true;
 		EventManager?.Add(new Event(
 			"OnVisibleRangeChanged",
@@ -90,7 +92,10 @@ public partial class PDCalendarPage
 	}
 
 	private void OnItemSelected(Broadcast broadcast)
-		=> EventManager?.Add(new Event("OnItemSelected", new EventArgument("Title", broadcast.Title), new EventArgument("Station", broadcast.Station)));
+	{
+		_block = null;
+		EventManager?.Add(new Event("OnItemSelected", new EventArgument("Title", broadcast.Title), new EventArgument("Station", broadcast.Station)));
+	}
 
 	private void OnItemDoubleClick(Broadcast broadcast)
 		=> EventManager?.Add(new Event("OnItemDoubleClick", new EventArgument("Title", broadcast.Title)));
@@ -123,9 +128,10 @@ public partial class PDCalendarPage
 	/// <summary>
 	/// Builds a deterministic two-station schedule for every day touching a range.
 	/// </summary>
-	private static List<Broadcast> GenerateSchedule(DateTimeOffset from, DateTimeOffset to)
+	private List<Broadcast> GenerateSchedule(DateTimeOffset from, DateTimeOffset to)
 	{
-		var first = CalendarMath.GetDate(from, _london).AddDays(-1);
+		// far enough back for the longest event
+		var first = CalendarMath.GetDate(from, _london).AddDays(-10);
 		var last = CalendarMath.GetDate(to, _london);
 		var broadcasts = new List<Broadcast>();
 
@@ -133,6 +139,7 @@ public partial class PDCalendarPage
 		{
 			broadcasts.AddRange(GetCityFm(date));
 			broadcasts.AddRange(GetCoastRadio(date));
+			broadcasts.AddRange(AllDay.Length == 0 ? [] : GetLongEvents(date));
 		}
 
 		broadcasts.AddRange(GetSpecials());

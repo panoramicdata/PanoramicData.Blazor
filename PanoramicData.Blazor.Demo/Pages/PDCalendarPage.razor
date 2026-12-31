@@ -22,9 +22,32 @@
 	.calendar-demo .demo-cal-clock-change .pdcal-day-number {
 		text-decoration: underline dotted;
 	}
+
+	/* Hour colours come from SlotCssClassSelector: each class only sets the calendar's hour colour variable. */
+	.calendar-demo .demo-cal-busy-1 {
+		--pd-calendar-slot-bg: rgba(255, 193, 7, 0.12);
+	}
+
+	.calendar-demo .demo-cal-busy-2 {
+		--pd-calendar-slot-bg: rgba(253, 126, 20, 0.22);
+	}
+
+	.calendar-demo .demo-cal-busy-3 {
+		--pd-calendar-slot-bg: rgba(220, 53, 69, 0.28);
+	}
+
+	/* Closer lines, so that the names of the shows fit in a block that lasts little more than an hour */
+	.calendar-demo .pdcal-overlap {
+		line-height: 1.15;
+	}
+
+	/* Room for a third line in each day's heading */
+	.calendar-demo.demo-cal-tall-headings {
+		--pd-calendar-header-height: 4.75rem;
+	}
 </style>
 
-<DemoSourceView SourceFiles="Pages/PDCalendarPage.razor, Pages/PDCalendarPage.razor.cs">
+<DemoSourceView SourceFiles="Pages/PDCalendarPage.razor, Pages/PDCalendarPage.razor.cs, Pages/PDCalendarPage.Content.cs, Pages/PDCalendarPage.Look.cs, Pages/PDCalendarPage.Settings.cs, Pages/PDCalendarPage.razor.css">
 	<DocumentationContent>
 		<PDCalendarDocumentation />
 	</DocumentationContent>
@@ -37,58 +60,271 @@
 			<code>Europe/London</code>.
 		</p>
 
-		<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
-			<label class="form-label mb-0">
-				View
-				<select class="form-select form-select-sm" @bind="View">
-					@foreach (var view in _views)
-					{
-						<option value="@view">@view</option>
-					}
-				</select>
-			</label>
-			<label class="form-label mb-0">
-				First day of week
-				<select class="form-select form-select-sm" @bind="FirstDayOfWeek">
-					@foreach (var day in _firstDays)
-					{
-						<option value="@day">@day</option>
-					}
-				</select>
-			</label>
-			<label class="form-label mb-0">
-				Hours
-				<span class="d-flex gap-1">
-					<input type="number" class="form-control form-control-sm" style="width: 4.5rem;" min="0" max="23" @bind="FirstVisibleHour" />
-					<input type="number" class="form-control form-control-sm" style="width: 4.5rem;" min="1" max="24" @bind="LastVisibleHour" />
-				</span>
-			</label>
-			<label class="form-label mb-0">
-				Items per day (month)
-				<input type="number" class="form-control form-control-sm" style="width: 4.5rem;" min="0" max="10" @bind="MaxItemsPerDay" />
-			</label>
-			<div class="form-check">
-				<input class="form-check-input" type="checkbox" id="cal-now" @bind="NowIndicator" />
-				<label class="form-check-label" for="cal-now">Now indicator</label>
-			</div>
-			<div class="form-check">
-				<input class="form-check-input" type="checkbox" id="cal-weekends" @bind="ShadeWeekends" />
-				<label class="form-check-label" for="cal-weekends">Shade weekends</label>
-			</div>
-			<div class="form-check">
-				<input class="form-check-input" type="checkbox" id="cal-bounds" @bind="UseBounds" />
-				<label class="form-check-label" for="cal-bounds">Limit to Sep to Dec 2026</label>
-			</div>
-			<div class="form-check">
-				<input class="form-check-input" type="checkbox" id="cal-slow" @bind="SlowLoading" />
-				<label class="form-check-label" for="cal-slow">Slow loading</label>
-			</div>
-			<button type="button" class="btn btn-sm btn-outline-primary" @onclick="ShowClockChange">
-				Show the clock change week (25 Oct 2026)
-			</button>
+		<div class="calendar-settings-bar">
+			<h2 class="h5 mb-0">Try the Settings</h2>
+			@foreach (var group in _groups)
+			{
+				var isOpen = _openGroups.Contains(group);
+				<button type="button"
+						class="btn btn-sm btn-secondary"
+						aria-expanded="@(isOpen ? "true" : "false")"
+						aria-controls="@($"calendar-settings-{group.ToLowerInvariant().Replace(' ', '-')}")"
+						@onclick="() => ToggleGroup(group)">
+					<i class="fas fa-fw @(isOpen ? "fa-chevron-down" : "fa-chevron-right")" aria-hidden="true"></i>
+					@group
+				</button>
+			}
 		</div>
 
-		<div class="calendar-demo">
+		<div class="demo-settings-grid calendar-settings">
+			<fieldset class="demo-settings" id="calendar-settings-calendar" aria-label="Calendar settings" hidden="@(!_openGroups.Contains("Calendar"))">
+				<div class="calendar-settings-buttons">
+					<strong>Calendar</strong>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="ShowClockChange">Show the Clock Change Week</button>
+				</div>
+				<div class="calendar-settings-fields">
+					<label>
+						<span>View</span>
+						<select class="form-select form-select-sm" @bind="View">
+							@foreach (var view in _views)
+							{
+								<option value="@view">@view</option>
+							}
+						</select>
+					</label>
+					<label>
+						<span>FirstDayOfWeek</span>
+						<select class="form-select form-select-sm" @bind="FirstDayOfWeek">
+							@foreach (var day in _firstDays)
+							{
+								<option value="@day">@day</option>
+							}
+						</select>
+					</label>
+					<label>
+						<span>FirstVisibleHour</span>
+						<input type="number" class="form-control form-control-sm" min="0" max="23" @bind="FirstVisibleHour" />
+					</label>
+					<label>
+						<span>LastVisibleHour</span>
+						<input type="number" class="form-control form-control-sm" min="1" max="24" @bind="LastVisibleHour" />
+					</label>
+					<label>
+						<span>MaxItemsPerDay</span>
+						<input type="number" class="form-control form-control-sm" min="0" max="10" @bind="MaxItemsPerDay" />
+					</label>
+					<label>
+						<span>NowIndicator</span>
+						<input type="checkbox" class="form-check-input" @bind="NowIndicator" />
+					</label>
+					<label>
+						<span>ShadeWeekends</span>
+						<input type="checkbox" class="form-check-input" @bind="ShadeWeekends" />
+					</label>
+					<label>
+						<span>MinDate and MaxDate: Sep to Dec 2026</span>
+						<input type="checkbox" class="form-check-input" @bind="UseBounds" />
+					</label>
+					<label>
+						<span>IsLoading for longer, as on a slow network</span>
+						<input type="checkbox" class="form-check-input" @bind="SlowLoading" />
+					</label>
+				</div>
+			</fieldset>
+
+			<fieldset class="demo-settings" id="calendar-settings-content" aria-label="Content settings" hidden="@(!_openGroups.Contains("Content"))">
+				<div class="calendar-settings-buttons">
+					<strong>Content</strong>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="() => UseContent(false)">As It Comes</button>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="() => UseContent(true)">All of the Examples</button>
+				</div>
+				<div class="calendar-settings-fields">
+					<label>
+						<span>DayHeaderTemplate</span>
+						<select class="form-select form-select-sm" @bind="DayHeading">
+							<option value="">(none)</option>
+							<option value="add">Add a count</option>
+							<option value="replace">Replace it</option>
+						</select>
+					</label>
+					<label>
+						<span>SegmentTemplate: a fuller layout</span>
+						<input type="checkbox" class="form-check-input" @bind="HasOwnItems" />
+					</label>
+					<label>
+						<span>SlotCssClassSelector: shaded by how busy</span>
+						<input type="checkbox" class="form-check-input" @bind="HasBusyHours" />
+					</label>
+					<label>
+						<span>SlotTemplate: the number of shows</span>
+						<input type="checkbox" class="form-check-input" @bind="HasHourCounts" />
+					</label>
+					<label>
+						<span>CornerTemplate: the time zone</span>
+						<input type="checkbox" class="form-check-input" @bind="HasCorner" />
+					</label>
+					<label>
+						<span>Fail on Wednesdays, to see it cope</span>
+						<input type="checkbox" class="form-check-input" @bind="FailsOnWednesdays" />
+					</label>
+				</div>
+			</fieldset>
+
+			<fieldset class="demo-settings" id="calendar-settings-all-day" aria-label="All Day settings" hidden="@(!_openGroups.Contains("All Day"))">
+				<div class="calendar-settings-buttons">
+					<strong>All Day</strong>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="ShowFestival">Show the Harbour Festival</button>
+				</div>
+				<div class="calendar-settings-fields">
+					<label>
+						<span>AllDaySelector</span>
+						<select class="form-select form-select-sm" @bind="AllDay" @bind:after="() => _items = GenerateSchedule(_range.From, _range.To)">
+							<option value="">(none)</option>
+							<option value="long">A day or longer</option>
+							<option value="repeats">Those and repeats</option>
+						</select>
+					</label>
+					<label>
+						<span>AllDayTemplate: the number of days</span>
+						<input type="checkbox" class="form-check-input" @bind="HasOwnBars" />
+					</label>
+				</div>
+			</fieldset>
+
+			<fieldset class="demo-settings" id="calendar-settings-overlaps" aria-label="Overlaps settings" hidden="@(!_openGroups.Contains("Overlaps"))">
+				<div class="calendar-settings-buttons">
+					<strong>Overlaps</strong>
+					<span class="small text-muted">
+						@if (_block is null)
+						{
+							<text>Set a limit, then click a block to see what is in it.</text>
+						}
+						else
+						{
+							<text>Selected: @_block.Segments.Count shows, @_block.MostAtOnce at once: @string.Join(", ", _block.Segments.Select(segment => segment.Item.Title))</text>
+						}
+					</span>
+				</div>
+				<div class="calendar-settings-fields">
+					<label>
+						<span>MaxItemsSideBySide</span>
+						<select class="form-select form-select-sm" @bind="MaxItemsSideBySide" @bind:after="() => _block = null">
+							<option value="0">0 (no limit)</option>
+							<option value="1">1</option>
+							<option value="2">2</option>
+							<option value="3">3</option>
+						</select>
+					</label>
+					<label>
+						<span>OverlapTemplate: names the shows</span>
+						<input type="checkbox" class="form-check-input" @bind="HasOwnBlocks" />
+					</label>
+					<label>
+						<span>OnOverlapSelected (off opens the agenda)</span>
+						<input type="checkbox" class="form-check-input" @bind="HandlesBlocks" />
+					</label>
+				</div>
+			</fieldset>
+
+			<fieldset class="demo-settings" id="calendar-settings-buttons" aria-label="Buttons settings" hidden="@(!_openGroups.Contains("Buttons"))">
+				<div class="calendar-settings-buttons">
+					<strong>Buttons</strong>
+					@foreach (var (name, look) in _looks)
+					{
+						<button type="button" class="btn btn-sm btn-secondary" @onclick="() => Copy(_buttonSettings, look)">@name</button>
+					}
+				</div>
+				<div class="calendar-settings-fields">
+					@foreach (var setting in _buttonSettings)
+					{
+						@RenderChoice(setting)
+					}
+				</div>
+			</fieldset>
+
+			<fieldset class="demo-settings" id="calendar-settings-wording" aria-label="Wording settings" hidden="@(!_openGroups.Contains("Wording"))">
+				<div class="calendar-settings-buttons">
+					<strong>Wording</strong>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="() => Copy(_wordingSettings, new())">As It Comes</button>
+					<span class="small text-muted">Press Enter to see a change. A number, time or day goes where {0} is.</span>
+				</div>
+				<div class="calendar-settings-fields">
+					@foreach (var setting in _wordingSettings.Where(setting => setting.IsShown))
+					{
+						@RenderWording(setting)
+					}
+				</div>
+				<details>
+					<summary>Hover text and screen readers</summary>
+					<div class="calendar-settings-fields">
+						@foreach (var setting in _wordingSettings.Where(setting => !setting.IsShown))
+						{
+							@RenderWording(setting)
+						}
+					</div>
+				</details>
+			</fieldset>
+
+			<fieldset class="demo-settings" id="calendar-settings-highlight" aria-label="Highlight settings" hidden="@(!_openGroups.Contains("Highlight"))">
+				<div class="calendar-settings-buttons">
+					<strong>Highlight</strong>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="() => ResetVariables(_highlightVariables)">As It Comes</button>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="UseBoldHighlight">Bold</button>
+					<span class="small text-muted">Click an empty hour to see the highlight, or an item to see it selected.</span>
+				</div>
+				<div class="calendar-settings-fields">
+					@foreach (var variable in _highlightVariables)
+					{
+						@RenderVariable(variable)
+					}
+				</div>
+			</fieldset>
+
+			<fieldset class="demo-settings" id="calendar-settings-colours-and-sizes" aria-label="Colours and Sizes settings" hidden="@(!_openGroups.Contains("Colours and Sizes"))">
+				<div class="calendar-settings-buttons">
+					<strong>Colours and Sizes</strong>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="ResetLook">As It Comes</button>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="UseOutlinedItems">Outlined Items</button>
+				</div>
+				<div class="calendar-settings-fields">
+					@foreach (var variable in _lookVariables)
+					{
+						@RenderVariable(variable)
+					}
+					<label>
+						<span>ItemGap</span>
+						<input type="number" class="form-control form-control-sm" min="0" max="20" @bind="ItemGap" />
+					</label>
+				</div>
+			</fieldset>
+
+			<fieldset class="demo-settings" id="calendar-settings-loading" aria-label="Loading settings" hidden="@(!_openGroups.Contains("Loading"))">
+				<div class="calendar-settings-buttons">
+					<strong>Loading</strong>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="ResetLoading">As It Comes</button>
+				</div>
+				<div class="calendar-settings-fields">
+					<label>
+						<span>IsLoading: keep it loading</span>
+						<input type="checkbox" class="form-check-input" @bind="KeepsLoading" />
+					</label>
+					@foreach (var setting in _loadingSettings)
+					{
+						@RenderChoice(setting)
+					}
+					@foreach (var variable in _loadingVariables)
+					{
+						@RenderVariable(variable)
+					}
+					<label>
+						<span>LoadingTemplate: words and a bar</span>
+						<input type="checkbox" class="form-check-input" @bind="HasOwnLoading" />
+					</label>
+				</div>
+			</fieldset>
+		</div>
+
+		<div class="calendar-demo @(DayHeading == "add" ? "demo-cal-tall-headings" : "")" style="@VariableStyle">
 			<PDCalendar TItem="Broadcast"
 						Items="_items"
 						StartSelector="b => b.Start"
@@ -111,12 +347,25 @@
 						MaxDate="MaxDate"
 						DayCssClassSelector="GetDayCssClass"
 						ScrollToHour="6"
-						IsLoading="_isLoading"
+						IsLoading="_isLoading || KeepsLoading"
+						LoadingTemplate="@(HasOwnLoading ? Loading : null)"
+						ItemGap="ItemGap"
 						OnVisibleRangeChanged="OnVisibleRangeChangedAsync"
 						OnItemSelected="OnItemSelected"
 						OnItemDoubleClick="OnItemDoubleClick"
 						OnSlotSelected="OnSlotSelected"
 						ExceptionHandler="OnException"
+						Options="Options"
+						DayHeaderTemplate="@(DayHeading.Length == 0 ? null : DayHeader)"
+						SegmentTemplate="@(HasOwnItems ? ItemPart : null)"
+						SlotTemplate="@(HasHourCounts ? HourCount : null)"
+						CornerTemplate="@(HasCorner ? Corner : null)"
+						SlotCssClassSelector="@(HasBusyHours ? GetBusyCssClass : null)"
+						AllDaySelector="@(AllDay.Length == 0 ? null : IsAllDay)"
+						AllDayTemplate="@(HasOwnBars ? Bar : null)"
+						MaxItemsSideBySide="MaxItemsSideBySide"
+						OverlapTemplate="@(HasOwnBlocks ? Block : null)"
+						OnOverlapSelected="BlockSelected"
 						AriaLabel="Radio schedule" />
 		</div>
 
@@ -145,6 +394,7 @@
 						AvailableViews="[CalendarView.Agenda]"
 						AgendaDays="2"
 						IsDisabledSelector="b => b.IsRepeat"
+						Options="Options"
 						AriaLabel="Schedule summary">
 				<ItemTemplate Context="broadcast">
 					<span class="d-flex flex-column">
@@ -159,3 +409,92 @@
 
 	</ChildContent>
 </DemoSourceView>
+
+@code {
+	private RenderFragment<CalendarDayContext> DayHeader => day =>
+		@<text>
+			@{ FailOnWednesdays(day.Date); }
+			@if (DayHeading == "add")
+			{
+				@day.DefaultContent
+				<span class="badge rounded-pill text-bg-light border mt-1">@CountShows(day.Date) shows</span>
+			}
+			else
+			{
+				<strong class="@(day.IsToday ? "text-primary" : "")">@day.Date.ToString("ddd d MMM")</strong>
+			}
+		</text>;
+
+	private RenderFragment Corner => @<text>London</text>;
+
+	private RenderFragment<CalendarItemContext<Broadcast>> ItemPart => part =>
+		@<text>
+			@{ FailOnWednesdays(part.Segment.Date); }
+			@if (part.Segment.ContinuesBefore)
+			{
+				<span class="text-nowrap"><i class="fas fa-arrow-up" aria-hidden="true"></i> @(part.View == CalendarView.Month ? "" : "from the day before")</span>
+			}
+			<strong>@part.Item.Title</strong>
+			<span class="text-nowrap">@part.TimeText</span>
+			@if (part.View != CalendarView.Month)
+			{
+				<span class="fst-italic">@part.Item.Station</span>
+			}
+			@if (part.Segment.ContinuesAfter)
+			{
+				<span class="text-nowrap mt-auto"><i class="fas fa-arrow-down" aria-hidden="true"></i> @(part.View == CalendarView.Month ? "" : "into the next day")</span>
+			}
+		</text>;
+
+	private RenderFragment<CalendarBarContext<Broadcast>> Bar => bar =>
+		@<text>
+			<i class="fas fa-bullhorn" aria-hidden="true"></i>
+			<strong>@bar.Item.Title</strong>
+			<span class="ms-auto">@bar.Bar.DayCount @(bar.Bar.DayCount == 1 ? "day" : "days") this week</span>
+		</text>;
+
+	private RenderFragment<CalendarOverlapContext<Broadcast>> Block => block =>
+		@<text>
+			<strong><i class="fas fa-layer-group" aria-hidden="true"></i> @block.Overlap.MostAtOnce at once</strong>
+			<span>@string.Join(", ", block.Overlap.Segments.Select(segment => segment.Item.Title))</span>
+			<span>@block.TimeText</span>
+		</text>;
+
+	private RenderFragment<CalendarHourSlot> HourCount => slot =>
+		@<text>
+			@{ FailOnWednesdays(DateOnly.FromDateTime(slot.LocalStart.DateTime)); }
+			<span class="d-block text-end small text-muted pe-1">@CountShows(slot)</span>
+		</text>;
+
+	private RenderFragment Loading =>
+		@<div class="bg-body text-body border rounded shadow p-3 text-center">
+			<div class="mb-2">Tuning in to the schedule</div>
+			<div class="progress"><div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div></div>
+		</div>;
+
+	private RenderFragment RenderChoice(Setting setting) => @<label>
+		<span>@setting.Name</span>
+		<select class="form-select form-select-sm" title="@setting.Get(Options)" @bind:get="setting.Get(Options)" @bind:set="value => setting.Set(Options, value ?? string.Empty)">
+			@foreach (var choice in setting.Choices)
+			{
+				<option value="@choice">@(choice.Length == 0 ? "(none)" : choice)</option>
+			}
+		</select>
+	</label>;
+
+	private RenderFragment RenderVariable(CssVariable variable) => @<label>
+		<span title="--pd-calendar-@variable.Name">@variable.Name</span>
+		<select class="form-select form-select-sm" @bind:get="_variables.GetValueOrDefault(variable.Name, string.Empty)" @bind:set="value => SetVariable(variable.Name, value)">
+			<option value="">(as it comes)</option>
+			@foreach (var choice in variable.Choices)
+			{
+				<option value="@choice">@choice</option>
+			}
+		</select>
+	</label>;
+
+	private RenderFragment RenderWording(Setting setting) => @<label>
+		<span>@setting.Name</span>
+		<input type="text" class="form-control form-control-sm" @bind:get="setting.Get(Options)" @bind:set="value => setting.Set(Options, value ?? string.Empty)" />
+	</label>;
+}

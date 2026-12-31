@@ -146,7 +146,7 @@ This component has no public parameters.
 
 | Name | Type | Description |
 |------|------|-------------|
-| Items | IEnumerable<TItem>? | Gets or sets the items to show. Only the items within the visible range are laid out, so a host may supply just those (see <see cref="OnVisibleRangeChanged"/>). |
+| Items | IEnumerable<TItem>? | Gets or sets the items to show. Only the items within the visible range are laid out, so a host may supply just those (see OnVisibleRangeChanged). |
 | StartSelector | Func<TItem, DateTimeOffset>? | Gets or sets the function returning the instant an item starts. Required for items to be shown. |
 | EndSelector | Func<TItem, DateTimeOffset>? | Gets or sets the function returning the instant an item ends. Required for items to be shown; an end before the start is treated as the start. |
 | TitleSelector | Func<TItem, string>? | Gets or sets the function returning the title of an item. When not supplied, the item's ToString is used. |
@@ -155,6 +155,16 @@ This component has no public parameters.
 | TooltipSelector | Func<TItem, string?>? | Gets or sets the function returning the hover text for an item. When not supplied, the title and times are used. |
 | IsDisabledSelector | Func<TItem, bool>? | Gets or sets the function deciding whether an item is disabled. A disabled item is shown but cannot be selected. |
 | ItemTemplate | RenderFragment<TItem>? | Gets or sets an optional template for the content of an item, replacing the default title and time. |
+| SegmentTemplate | RenderFragment<CalendarItemContext<TItem>>? | Gets or sets the template for the content of an item, given the part of it that is being drawn. An item that crosses midnight has a part on each day. Used rather than ItemTemplate when both are set. |
+| DayHeaderTemplate | RenderFragment<CalendarDayContext>? | Gets or sets the template for the heading of each day in the week view. The heading's height is the CSS variable `--pd-calendar-header-height`, 3.25rem unless set. |
+| CornerTemplate | RenderFragment? | Gets or sets what is shown in the corner of the week view, above the hours, such as the time zone they are in. |
+| SlotTemplate | RenderFragment<CalendarHourSlot>? | Gets or sets the template for the content of each hour of each day in the week view, drawn behind the items. What does not fit in the hour is cut off. |
+| SlotCssClassSelector | Func<CalendarHourSlot, string?>? | Gets or sets the function returning extra CSS classes for each hour of each day in the week view, for example to set `--pd-calendar-slot-bg`. |
+| AllDaySelector | Func<TItem, bool>? | Gets or sets the function choosing the items drawn in a strip above the hours of the week view, each as a bar across the days it covers, rather than in the hours. Without one, or with nothing to put in it, there is no strip. |
+| AllDayTemplate | RenderFragment<CalendarBarContext<TItem>>? | Gets or sets the template for the content of a bar in the strip above the hours (see AllDaySelector). |
+| MaxItemsSideBySide | int | Gets or sets the most items drawn side by side in the week view. Where more are under way at once, they are drawn as one block that can be selected. The default, 0, sets no limit. |
+| OverlapTemplate | RenderFragment<CalendarOverlapContext<TItem>>? | Gets or sets the template for the content of a block that stands for several items (see MaxItemsSideBySide). |
+| OnOverlapSelected | EventCallback<CalendarOverlap<TItem>> | Gets or sets the callback raised when the user selects a block that stands for several items. Without one, the day's agenda is opened, when AvailableViews has it. |
 | TimeZone | TimeZoneInfo | Gets or sets the time zone that decides which day and hour an item falls in. The default is the local time zone. |
 | Clock | TimeProvider | Gets or sets the clock used for today and the current time indicator. The default is the system clock. |
 | Date | DateOnly? | Gets or sets the focused date, which decides the period shown. When null, today is used. |
@@ -170,6 +180,7 @@ This component has no public parameters.
 | OnSlotSelected | EventCallback<DateTimeOffset> | Gets or sets the callback raised when the user selects an empty hour slot or a day, giving the instant the slot or day starts. |
 | OnVisibleRangeChanged | EventCallback<(DateTimeOffset From, DateTimeOffset To)> | Gets or sets the callback raised whenever the visible range changes, including when first shown, so that a host can load items lazily. The range runs from the start of the first visible day to the start of the day after the last. |
 | IsLoading | bool | Gets or sets a value indicating whether items are loading, which shows the busy overlay. |
+| LoadingTemplate | RenderFragment? | Gets or sets what is shown over the calendar while items are loading, in place of the spinner. |
 | NowIndicator | bool | Gets or sets a value indicating whether the week view draws a line at the current time, refreshed every minute. |
 | MinDate | DateOnly? | Gets or sets the earliest date that can be shown or navigated to. |
 | MaxDate | DateOnly? | Gets or sets the latest date that can be shown or navigated to. |
@@ -182,18 +193,24 @@ This component has no public parameters.
 | LastVisibleHour | int | Gets or sets the local hour at which the week view stops, from 1 to 24. |
 | SlotHeight | double | Gets or sets the height in pixels of one hour of the week view. |
 | MinItemHeight | double | Gets or sets the smallest height in pixels at which an item is drawn in the week view, so that short items stay clickable. |
+| ItemGap | double | Gets or sets the space in pixels left between items in the week view, and between them and the lines of their day. An item is never drawn smaller than MinItemHeight for it. |
 | ScrollHeight | string | Gets or sets the CSS maximum height of the scrolling area of the week view. |
-| ScrollToHour | int? | Gets or sets the local hour the week view scrolls to when it is shown. When null, no scrolling is done and no JavaScript is loaded. |
+| ScrollToHour | int? | Gets or sets the local hour the week view scrolls to when it is shown. When null, no scrolling is done. |
 | TimeFormat | string | Gets or sets the .NET format string used for times. |
 | ShowToolbar | bool | Gets or sets a value indicating whether the toolbar is shown at all. |
 | ShowNavigation | bool | Gets or sets a value indicating whether the toolbar shows the previous and next buttons. |
 | ShowToday | bool | Gets or sets a value indicating whether the toolbar shows the today button. |
 | ShowTitle | bool | Gets or sets a value indicating whether the toolbar shows the title of the visible period. |
 | ShowViewSwitcher | bool | Gets or sets a value indicating whether the toolbar shows the view switcher. |
-| EmptyText | string | Gets or sets the text shown by the agenda view when there are no items. |
-| AriaLabel | string | Gets or sets the accessible label of the calendar. |
+| EmptyText | string | Gets or sets the text shown by the agenda view when there are no items. Unset uses NoItemsText. |
+| AriaLabel | string | Gets or sets the accessible label of the calendar. Unset uses CalendarLabel. |
 | CssClass | string? | Gets or sets extra CSS classes for the outermost element. |
 | ExceptionHandler | EventCallback<Exception> | Gets or sets a delegate called with a failure in the host's own code: a selector, the item template or an event. The rest of the calendar is still shown, and each kind of failure is passed on once. Without a delegate, such a failure is thrown. |
+| Options | PDCalendarOptions? | Gets or sets how this calendar's buttons look, and its wording. Unset uses the app-wide options, set through AddPanoramicDataBlazor. |
+
+**App-wide defaults:** `services.AddPanoramicDataBlazor(options => { ... })` sets `options.Calendar` (a `PDCalendarOptions`: the CSS class and icon of each button, the spinner's icon and every word the calendar shows). A calendar's own `Options` replace the app's.
+
+**Colours and sizes:** set the `--pd-calendar-*` CSS variables on the calendar or anything around it. The demo's documentation page lists them.
 
 ---
 

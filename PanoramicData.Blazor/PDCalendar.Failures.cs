@@ -52,9 +52,9 @@ public partial class PDCalendar<TItem>
 		}
 	}
 
-	private Task OnTemplateFailedAsync(Exception exception)
+	private Task OnTemplateFailedAsync(string template, Exception exception)
 	{
-		NoteFailure(nameof(ItemTemplate), exception);
+		NoteFailure(template, exception);
 		return ReportFailuresAsync();
 	}
 

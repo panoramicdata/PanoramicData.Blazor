@@ -217,6 +217,183 @@ public class CalendarLayoutEngineTests
 		CalendarLayoutEngine.PackColumns(Array.Empty<CalendarSegment<Item>>(), TimeSpan.Zero).Should().BeEmpty();
 	}
 
+	/// <summary>With no more at once than the limit allows, or with no limit, everything is drawn as it is packed.</summary>
+	[Theory]
+	[InlineData(3)]
+	[InlineData(0)]
+	[InlineData(-1)]
+	public void FoldOverlaps_WithinTheLimit_FoldsNothing(int limit)
+	{
+		var layout = Fold(limit, ("A", 9, 0, 12, 0), ("B", 9, 30, 11, 0), ("C", 10, 0, 10, 30));
+
+		Columns(layout.Segments).Should().Equal(("A", 0, 3), ("B", 1, 3), ("C", 2, 3));
+		layout.Overlaps.Should().BeEmpty();
+	}
+
+	/// <summary>Everything under way at once past the limit is one block, the width of the day, from the first start to the last end.</summary>
+	[Fact]
+	public void FoldOverlaps_ManyAtOnce_AreOneBlock()
+	{
+		var layout = Fold(2, ("A", 2, 0, 3, 35), ("B", 2, 0, 2, 50), ("C", 2, 0, 2, 45), ("D", 2, 0, 2, 40), ("E", 2, 15, 3, 25), ("F", 2, 30, 3, 30));
+
+		layout.Segments.Should().BeEmpty();
+		var block = layout.Overlaps.Should().ContainSingle().Subject;
+		Names(block).Should().Be("ABCDEF");
+		(block.Date, block.Start, block.End, block.Column, block.ColumnCount).Should().Be((_oct15, At(15, 2), At(15, 3, 35), 0, 1));
+		block.MostAtOnce.Should().Be(6);
+	}
+
+	/// <summary>An item that overlaps only the end of a crowded time is drawn beside the block, not lost in it.</summary>
+	[Fact]
+	public void FoldOverlaps_AnItemThatOnlyTouchesTheCrowd_StaysBesideTheBlock()
+	{
+		var layout = Fold(2, ("Lunchtime", 12, 0, 13, 0), ("News", 12, 0, 12, 30), ("Phone-in", 12, 15, 13, 15), ("Afternoons", 13, 0, 16, 0));
+
+		Columns(layout.Segments).Should().Equal(("Afternoons", 1, 2));
+		var block = layout.Overlaps.Should().ContainSingle().Subject;
+		Names(block).Should().Be("LunchtimeNewsPhone-in");
+		(block.End, block.Column, block.ColumnCount).Should().Be((At(15, 13, 15), 0, 2));
+	}
+
+	/// <summary>One long item in a crowd makes a long block, and what starts later in the day is still drawn beside it.</summary>
+	[Fact]
+	public void FoldOverlaps_ALongItem_DoesNotTakeTheRestOfTheDayWithIt()
+	{
+		var layout = Fold(2, ("L", 0, 0, 23, 0), ("A", 2, 0, 3, 0), ("B", 2, 30, 3, 30), ("C", 8, 0, 9, 0), ("D", 12, 0, 13, 0));
+
+		Names(layout.Overlaps.Should().ContainSingle().Subject).Should().Be("LAB");
+		Columns(layout.Segments).Should().Equal(("C", 1, 2), ("D", 1, 2));
+	}
+
+	/// <summary>With a limit of one, items that overlap are never side by side, and those that do not are left alone.</summary>
+	[Fact]
+	public void FoldOverlaps_ALimitOfOne_FoldsEveryOverlap()
+	{
+		var layout = Fold(1, ("A", 9, 0, 10, 0), ("B", 9, 30, 10, 30), ("C", 10, 30, 11, 0));
+
+		Names(layout.Overlaps.Should().ContainSingle().Subject).Should().Be("AB");
+		Columns(layout.Segments).Should().Equal(("C", 0, 1));
+	}
+
+	/// <summary>Items too short to be drawn apart are folded as if they overlapped, and are not said to be under way at once.</summary>
+	[Fact]
+	public void FoldOverlaps_ShortItems_UseTheMinimumDuration()
+	{
+		var segments = Pack(("A", 9, 0, 9, 5), ("B", 9, 10, 9, 15), ("C", 9, 20, 9, 20));
+
+		var layout = CalendarLayoutEngine.FoldOverlaps(segments, TimeSpan.FromMinutes(30), 2);
+
+		var block = layout.Overlaps.Should().ContainSingle().Subject;
+		Names(block).Should().Be("ABC");
+		block.MostAtOnce.Should().Be(1);
+	}
+
+	/// <summary>Whatever the day holds, nothing is lost or drawn twice, nothing is drawn over anything else, and the limit is kept.</summary>
+	[Fact]
+	public void FoldOverlaps_AnyDay_KeepsEveryItemWithinTheLimit()
+	{
+		var numbers = new Numbers(99);
+		for (var day = 0; day < 300; day++)
+		{
+			var limit = numbers.Pick(1, 5);
+			var segments = Enumerable.Range(0, numbers.Pick(1, 40))
+				.Select(index => (Name: $"{index}", Start: At(15, 0).AddMinutes(numbers.Pick(0, 1300)), Minutes: numbers.Pick(0, 20) == 0 ? 700 : numbers.Pick(0, 120)))
+				.Select(i => new CalendarSegment<Item>(new Item(i.Name, i.Start, i.Start), _oct15, i.Start, i.Start.AddMinutes(i.Minutes), false, false))
+				.ToList();
+
+			var layout = CalendarLayoutEngine.FoldOverlaps(segments, TimeSpan.FromMinutes(27), limit);
+
+			layout.Segments.Concat(layout.Overlaps.SelectMany(block => block.Segments)).Select(segment => segment.Item.Name)
+				.Should().BeEquivalentTo(segments.Select(segment => segment.Item.Name));
+			layout.Overlaps.Should().OnlyContain(block => block.Segments.Count > limit);
+			var drawn = layout.Segments.Select(s => (s.Start, s.End, s.Column, s.ColumnCount))
+				.Concat(layout.Overlaps.Select(o => (o.Start, o.End, o.Column, o.ColumnCount))).ToList();
+			drawn.Should().OnlyContain(d => d.ColumnCount <= limit && d.Column < d.ColumnCount);
+			drawn.SelectMany((a, i) => drawn.Skip(i + 1).Where(b => a.Column == b.Column && a.Start < b.End && b.Start < a.End)).Should().BeEmpty();
+		}
+	}
+
+	/// <summary>An item is one bar across the days it covers, however its times fall within them.</summary>
+	[Fact]
+	public void ArrangeBars_AnItemOverSeveralDays_IsOneBar()
+	{
+		var bar = Bars(new Item("A", At(14, 18), At(16, 9))).Should().ContainSingle().Subject;
+
+		(bar.Item.Name, bar.FirstDate, bar.LastDate, bar.DayCount, bar.Row).Should().Be(("A", _oct14, _oct16, 3, 0));
+		(bar.ContinuesBefore, bar.ContinuesAfter).Should().Be((false, false));
+	}
+
+	/// <summary>An item that carries on past the days shown is cut at them, and says so.</summary>
+	[Fact]
+	public void ArrangeBars_AnItemPastTheDaysShown_IsCutAtThem()
+	{
+		var bar = Bars(new Item("A", At(1, 0), At(30, 0))).Should().ContainSingle().Subject;
+
+		(bar.FirstDate, bar.LastDate, bar.ContinuesBefore, bar.ContinuesAfter).Should().Be((_oct14, _oct16, true, true));
+	}
+
+	/// <summary>Bars that share a day are in different rows, the longer first, and a row is used again when it is free.</summary>
+	[Fact]
+	public void ArrangeBars_SharesRowsWhereItCan()
+	{
+		var bars = Bars(
+			new Item("Short", At(14, 9), At(14, 10)),
+			new Item("Long", At(14, 12), At(15, 12)),
+			new Item("Later", At(15, 9), At(15, 10)),
+			new Item("Last", At(16, 9), At(16, 10)));
+
+		bars.Select(bar => (bar.Item.Name, bar.Row)).Should().Equal(("Long", 0), ("Short", 1), ("Later", 1), ("Last", 0));
+	}
+
+	/// <summary>Two items that are equal are still two bars.</summary>
+	[Fact]
+	public void ArrangeBars_EqualItems_AreEachABar()
+	{
+		var item = new Item("A", At(14, 9), At(15, 10));
+
+		Bars(item, item with { }).Select(bar => (bar.DayCount, bar.Row)).Should().Equal((2, 0), (2, 1));
+	}
+
+	/// <summary>Whatever the days hold, every item is one bar and none is drawn over another.</summary>
+	[Fact]
+	public void ArrangeBars_AnyDays_KeepsEveryItemApart()
+	{
+		var numbers = new Numbers(7);
+		for (var week = 0; week < 200; week++)
+		{
+			var items = Enumerable.Range(0, numbers.Pick(1, 30))
+				.Select(index => (Name: $"{index}", Start: At(12, 0).AddHours(numbers.Pick(0, 168)), Hours: numbers.Pick(1, 100)))
+				.Select(i => new Item(i.Name, i.Start, i.Start.AddHours(i.Hours)))
+				.ToArray();
+			var dates = Enumerable.Range(12, 7).Select(day => new DateOnly(2026, 10, day)).ToArray();
+
+			var bars = CalendarLayoutEngine.ArrangeBars(Split(items, dates));
+
+			bars.Select(bar => bar.Item).Should().BeEquivalentTo(items);
+			bars.SelectMany((a, i) => bars.Skip(i + 1).Where(b => a.Row == b.Row && a.FirstDate <= b.LastDate && b.FirstDate <= a.LastDate)).Should().BeEmpty();
+		}
+	}
+
+	/// <summary>Picks numbers that look random and are the same on every run, for days made up by the tests.</summary>
+	private sealed class Numbers(uint seed)
+	{
+		private uint _state = seed;
+
+		public int Pick(int from, int before)
+		{
+			_state = unchecked((_state * 1664525) + 1013904223);
+			return from + (int)((_state >> 8) % (uint)(before - from));
+		}
+	}
+
+	private static IReadOnlyList<CalendarBar<Item>> Bars(params Item[] items)
+		=> CalendarLayoutEngine.ArrangeBars(Split(items, _oct14, _oct15, _oct16));
+
+	private static string Names(CalendarOverlap<Item> block) => string.Concat(block.Segments.Select(segment => segment.Item.Name));
+
+	private static CalendarDayLayout<Item> Fold(int limit, params (string Name, int StartHour, int StartMinute, int EndHour, int EndMinute)[] items)
+		=> CalendarLayoutEngine.FoldOverlaps(Pack(items), TimeSpan.Zero, limit);
+
 	private static IReadOnlyList<CalendarSegment<Item>> Pack(params (string Name, int StartHour, int StartMinute, int EndHour, int EndMinute)[] items)
 		=> Pack(TimeSpan.Zero, items);
 

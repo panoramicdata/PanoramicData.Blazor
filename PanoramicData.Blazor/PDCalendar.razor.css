@@ -1,24 +1,23 @@
 .pdcal {
-	--pd-calendar-border: var(--bs-border-color, #dee2e6);
-	--pd-calendar-grid-line: var(--bs-border-color-translucent, rgba(0, 0, 0, 0.1));
-	--pd-calendar-muted: var(--bs-secondary-color, #6c757d);
-	--pd-calendar-bg: var(--bs-body-bg, #fff);
-	--pd-calendar-hover: var(--bs-tertiary-bg, rgba(0, 0, 0, 0.04));
-	--pd-calendar-weekend: var(--pd-calendar-default-weekend);
-	--pd-calendar-outside: var(--pd-calendar-default-outside);
-	--pd-calendar-item-bg: var(--pd-calendar-default-item-bg);
-	--pd-calendar-item-fg: var(--pd-calendar-default-item-fg);
-	--pd-calendar-accent: var(--bs-primary, #0d6efd);
-	--pd-calendar-now: var(--bs-danger, #dc3545);
-	--pd-calendar-focus: var(--bs-focus-ring-color, rgba(13, 110, 253, 0.5));
-	--pd-calendar-none: var(--pd-calendar-default-none);
+	/* Only defaults are set here. A variable meant for the host is read where it is used: set here, it would win over the host's. */
+	--pd-calendar-default-border: var(--bs-border-color, #dee2e6);
+	--pd-calendar-default-grid-line: var(--bs-border-color-translucent, rgba(0, 0, 0, 0.1));
+	--pd-calendar-default-muted: var(--bs-secondary-color, #6c757d);
+	--pd-calendar-default-bg: var(--bs-body-bg, #fff);
+	--pd-calendar-default-hover: var(--bs-tertiary-bg, rgba(0, 0, 0, 0.04));
+	--pd-calendar-default-accent: var(--bs-primary, #0d6efd);
+	--pd-calendar-default-now: var(--bs-danger, #dc3545);
+	--pd-calendar-default-focus: var(--bs-focus-ring-color, rgba(13, 110, 253, 0.5));
 
-	/* Light is the base definition, so a host that sets no theme at all still gets a complete palette. */
-	--pd-calendar-default-weekend: rgba(0, 0, 0, 0.025);
-	--pd-calendar-default-outside: rgba(0, 0, 0, 0.035);
-	--pd-calendar-default-item-bg: #dbe7fd;
-	--pd-calendar-default-item-fg: #0a3a8a;
-	--pd-calendar-default-none: rgba(0, 0, 0, 0.06);
+	/* Light or dark by the page's color-scheme, so a page that sets none is light whatever the operating system is. */
+	--pd-calendar-default-weekend: light-dark(rgba(0, 0, 0, 0.025), rgba(255, 255, 255, 0.03));
+	--pd-calendar-default-outside: light-dark(rgba(0, 0, 0, 0.035), rgba(255, 255, 255, 0.04));
+	--pd-calendar-default-item-bg: light-dark(#dbe7fd, #1d3557);
+	--pd-calendar-default-item-fg: light-dark(#0a3a8a, #dbe7fd);
+	--pd-calendar-default-none: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.07));
+	--pd-calendar-default-overlap-bg: light-dark(#e2e6ea, #3b4249);
+	--pd-calendar-default-overlap-fg: light-dark(#212529, #f8f9fa);
+	--pd-calendar-default-shadow: light-dark(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.85));
 
 	display: flex;
 	flex-direction: column;
@@ -26,24 +25,15 @@
 	min-width: 0;
 }
 
-[data-bs-theme="dark"] .pdcal,
-[data-theme="dark"] .pdcal {
-	--pd-calendar-default-weekend: rgba(255, 255, 255, 0.03);
-	--pd-calendar-default-outside: rgba(255, 255, 255, 0.04);
-	--pd-calendar-default-item-bg: #1d3557;
-	--pd-calendar-default-item-fg: #dbe7fd;
-	--pd-calendar-default-none: rgba(255, 255, 255, 0.07);
+/* A page that names its theme is taken at its word, whatever its color-scheme. */
+[data-bs-theme="light"] .pdcal,
+[data-theme="light"] .pdcal {
+	color-scheme: light;
 }
 
-/* Hosts that set no theme attribute at all still follow the operating system. */
-@media (prefers-color-scheme: dark) {
-	.pdcal:not([data-bs-theme="light"], [data-theme="light"]) {
-		--pd-calendar-default-weekend: rgba(255, 255, 255, 0.03);
-		--pd-calendar-default-outside: rgba(255, 255, 255, 0.04);
-		--pd-calendar-default-item-bg: #1d3557;
-		--pd-calendar-default-item-fg: #dbe7fd;
-		--pd-calendar-default-none: rgba(255, 255, 255, 0.07);
-	}
+[data-bs-theme="dark"] .pdcal,
+[data-theme="dark"] .pdcal {
+	color-scheme: dark;
 }
 
 /* Toolbar */
@@ -66,6 +56,21 @@
 	margin-left: auto;
 }
 
+/* The labels of the grid, which a double click or a drag would otherwise select as text */
+.pdcal-weekday,
+.pdcal-week-header,
+.pdcal-week-body,
+.pdcal-month .pdcal-day-number {
+	-webkit-user-select: none; /* Safari */
+	user-select: none;
+}
+
+/* What is shown while items are loading */
+.pdcal ::deep .pd-busy-overlay.show > .overlay-content {
+	background-color: var(--pd-calendar-loading-bg, rgba(0, 0, 0, 0.25));
+	color: var(--pd-calendar-loading-color, inherit);
+}
+
 /* Items, shared by every view */
 
 .pdcal-item {
@@ -75,10 +80,10 @@
 	width: 100%;
 	min-width: 0;
 	padding: 0.05rem 0.3rem;
-	border: 0;
-	border-radius: 0.2rem;
-	background: var(--pd-calendar-item-bg);
-	color: var(--pd-calendar-item-fg);
+	border: var(--pd-calendar-item-border, 0);
+	border-radius: var(--pd-calendar-item-radius, 0.2rem);
+	background: var(--pd-calendar-item-bg, var(--pd-calendar-default-item-bg));
+	color: var(--pd-calendar-item-fg, var(--pd-calendar-default-item-fg));
 	font-size: 0.75rem;
 	line-height: 1.3;
 	text-align: left;
@@ -89,7 +94,7 @@
 }
 
 .pdcal-item:focus-visible {
-	outline: 2px solid var(--pd-calendar-accent);
+	outline: 2px solid var(--pd-calendar-accent, var(--pd-calendar-default-accent));
 	outline-offset: 1px;
 }
 
@@ -113,8 +118,13 @@
 	font-weight: 500;
 }
 
-.pdcal-item-selected {
-	box-shadow: 0 0 0 2px var(--pd-calendar-accent);
+/*
+ * Named through .pdcal to win over Bootstrap, which takes the outline from a button that is clicked. The background is
+ * an inner shadow, which lies over the item's own colour and under what is written on it.
+ */
+.pdcal .pdcal-item-selected {
+	outline: var(--pd-calendar-selected-width, 2px) var(--pd-calendar-selected-style, solid) var(--pd-calendar-selected-color, var(--pd-calendar-accent, var(--pd-calendar-default-accent)));
+	box-shadow: inset 0 0 0 100vmax var(--pd-calendar-selected-bg, transparent);
 }
 
 .pdcal-item-disabled,
@@ -138,13 +148,13 @@
 .pdcal-month {
 	display: flex;
 	flex-direction: column;
-	border: 1px solid var(--pd-calendar-border);
+	border: 1px solid var(--pd-calendar-border, var(--pd-calendar-default-border));
 	border-radius: 0.25rem;
 	overflow: hidden;
 }
 
 .pdcal-month:focus-visible {
-	outline: 2px solid var(--pd-calendar-focus);
+	outline: 2px solid var(--pd-calendar-focus, var(--pd-calendar-default-focus));
 	outline-offset: 2px;
 }
 
@@ -155,8 +165,8 @@
 
 .pdcal-weekday {
 	padding: 0.25rem;
-	border-bottom: 1px solid var(--pd-calendar-border);
-	color: var(--pd-calendar-muted);
+	border-bottom: 1px solid var(--pd-calendar-border, var(--pd-calendar-default-border));
+	color: var(--pd-calendar-muted, var(--pd-calendar-default-muted));
 	font-size: 0.8rem;
 	font-weight: 600;
 	text-align: center;
@@ -169,8 +179,8 @@
 	min-width: 0;
 	min-height: 6.5rem;
 	padding: 0.2rem;
-	border-right: 1px solid var(--pd-calendar-grid-line);
-	border-bottom: 1px solid var(--pd-calendar-grid-line);
+	border-right: 1px solid var(--pd-calendar-grid-line, var(--pd-calendar-default-grid-line));
+	border-bottom: 1px solid var(--pd-calendar-grid-line, var(--pd-calendar-default-grid-line));
 	cursor: pointer;
 }
 
@@ -179,16 +189,16 @@
 }
 
 .pdcal-month .pdcal-day:hover:not(.pdcal-day-disabled) {
-	background-color: var(--pd-calendar-hover);
+	background-color: var(--pd-calendar-hover, var(--pd-calendar-default-hover));
 }
 
 .pdcal-weekend {
-	background-color: var(--pd-calendar-weekend);
+	background-color: var(--pd-calendar-weekend, var(--pd-calendar-default-weekend));
 }
 
 .pdcal-day-outside {
-	background-color: var(--pd-calendar-outside);
-	color: var(--pd-calendar-muted);
+	background-color: var(--pd-calendar-outside, var(--pd-calendar-default-outside));
+	color: var(--pd-calendar-muted, var(--pd-calendar-default-muted));
 }
 
 .pdcal-day-outside .pdcal-item {
@@ -203,27 +213,30 @@
 	min-width: 1.6rem;
 	height: 1.6rem;
 	padding: 0 0.25rem;
-	border-radius: 0.8rem;
+	border-radius: var(--pd-calendar-today-radius, 0.8rem);
 	font-size: 0.8rem;
 	font-weight: 600;
 }
 
 .pdcal-today .pdcal-day-number {
-	background: var(--pd-calendar-accent);
-	color: #fff;
+	background: var(--pd-calendar-today-bg, var(--pd-calendar-accent, var(--pd-calendar-default-accent)));
+	color: var(--pd-calendar-today-fg, #fff);
 }
 
 .pdcal-day-disabled {
-	color: var(--pd-calendar-muted);
-	background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--pd-calendar-none) 6px 7px);
+	color: var(--pd-calendar-muted, var(--pd-calendar-default-muted));
+	background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--pd-calendar-none, var(--pd-calendar-default-none)) 6px 7px);
 	cursor: not-allowed;
 }
 
-.pdcal-month:focus-visible .pdcal-focused,
-.pdcal-week:focus-visible .pdcal-focused,
+/* On any focus, not only :focus-visible, so that a click shows at once what it chose */
+.pdcal-month:focus .pdcal-focused,
+.pdcal-week:focus .pdcal-day.pdcal-focused,
+.pdcal-week:focus .pdcal-slot.pdcal-focused::after,
 .pdcal-month .pdcal-focused:focus-within {
-	outline: 2px solid var(--pd-calendar-accent);
-	outline-offset: -2px;
+	outline: var(--pd-calendar-highlight-width, 2px) var(--pd-calendar-highlight-style, solid) var(--pd-calendar-highlight-color, var(--pd-calendar-accent, var(--pd-calendar-default-accent)));
+	outline-offset: calc(-1 * var(--pd-calendar-highlight-width, 2px));
+	box-shadow: inset 0 0 0 100vmax var(--pd-calendar-highlight-bg, transparent);
 }
 
 .pdcal-day-items {
@@ -250,20 +263,33 @@
 /* Week view */
 
 .pdcal-week-scroll {
+	--pdcal-axis-width: var(--pd-calendar-axis-width, 4.75rem);
+	--pdcal-header-height: var(--pd-calendar-header-height, 3.25rem);
+	--pdcal-all-day-height: 0px;
+	--pdcal-top-height: calc(var(--pdcal-header-height) + var(--pdcal-all-day-height));
+
 	overflow-y: auto;
-	border: 1px solid var(--pd-calendar-border);
+
+	/* The headings and the all day strip stay at the top, so what is scrolled into view stops below them */
+	scroll-padding-top: var(--pdcal-top-height);
+
+	/* The hours in sight stay the same ones when the all day strip comes or goes */
+	overflow-anchor: none;
+	border: 1px solid var(--pd-calendar-border, var(--pd-calendar-default-border));
 	border-radius: 0.25rem;
 }
 
-.pdcal-week-canvas {
-	--pdcal-axis-width: 4.75rem;
-	--pdcal-header-height: 3.25rem;
+/* Something focused in what stays at the top is in sight already, so the hours are not scrolled to show it */
+.pdcal-week-scroll:has(.pdcal-week-header :focus, .pdcal-all-day :focus) {
+	scroll-padding-top: 0;
+}
 
+.pdcal-week-canvas {
 	position: relative;
 }
 
 .pdcal-week:focus-visible {
-	outline: 2px solid var(--pd-calendar-focus);
+	outline: 2px solid var(--pd-calendar-focus, var(--pd-calendar-default-focus));
 	outline-offset: -2px;
 }
 
@@ -277,8 +303,18 @@
 	top: 0;
 	z-index: 3;
 	height: var(--pdcal-header-height);
-	border-bottom: 1px solid var(--pd-calendar-border);
-	background: var(--pd-calendar-bg);
+	border-bottom: 1px solid var(--pd-calendar-border, var(--pd-calendar-default-border));
+	background: var(--pd-calendar-bg, var(--pd-calendar-default-bg));
+}
+
+/* The lowest part that stays at the top casts a shadow on the hours, which pass under it */
+.pdcal-week-header,
+.pdcal-all-day {
+	box-shadow: var(--pd-calendar-sticky-shadow, 0 4px 8px -2px var(--pd-calendar-default-shadow));
+}
+
+.pdcal-has-all-day .pdcal-week-header {
+	box-shadow: none;
 }
 
 .pdcal-week-day-header {
@@ -287,13 +323,13 @@
 	align-items: center;
 	justify-content: center;
 	min-width: 0;
-	border-left: 1px solid var(--pd-calendar-grid-line);
+	border-left: 1px solid var(--pd-calendar-grid-line, var(--pd-calendar-default-grid-line));
 	font-size: 0.8rem;
 	line-height: 1.1;
 }
 
 .pdcal-weekday-name {
-	color: var(--pd-calendar-muted);
+	color: var(--pd-calendar-muted, var(--pd-calendar-default-muted));
 }
 
 .pdcal-week-day-header .pdcal-day-number {
@@ -302,8 +338,106 @@
 	height: 1.5rem;
 }
 
+/* What the host shows above the hours, in line with them */
+.pdcal-axis-corner {
+	display: flex;
+	align-items: flex-end;
+	justify-content: flex-end;
+	padding: 0 0.35rem 0.25rem 0;
+	color: var(--pd-calendar-muted, var(--pd-calendar-default-muted));
+	font-size: 0.7rem;
+}
+
+/*
+ * There is only just room for a third line, so this one and the number are kept small. The colours are those of
+ * Bootstrap's text-bg-warning, which Bootstrap has only from 5.2.
+ */
 .pdcal-day-length {
+	background-color: var(--bs-warning, #ffc107);
+	color: #000;
+	padding: 0.15em 0.3em;
 	font-size: 0.6rem;
+}
+
+.pdcal-week-day-header:has(> .pdcal-day-length) .pdcal-day-number {
+	min-width: 1.25rem;
+	height: 1.25rem;
+}
+
+/* With room for it the note is beside the number, and the day and number are where they are on every other day */
+@media (width >= 1200px) {
+	.pdcal-week-day-header:has(> .pdcal-day-length) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		align-content: center;
+		justify-items: center;
+		column-gap: 0.1rem;
+	}
+
+	.pdcal-week-day-header:has(> .pdcal-day-length) ::deep > * {
+		grid-column: 1 / -1;
+	}
+
+	.pdcal-week-day-header:has(> .pdcal-day-length) > .pdcal-day-number {
+		grid-column: 2;
+		min-width: 1.5rem;
+		height: 1.5rem;
+	}
+
+	.pdcal-week-day-header:has(> .pdcal-day-length) > .pdcal-day-length {
+		grid-column: 3;
+		align-self: center;
+		justify-self: start;
+	}
+}
+
+/* The all day strip: as tall as its rows, up to a limit past which it scrolls */
+.pdcal-has-all-day {
+	--pdcal-all-day-row: var(--pd-calendar-all-day-row-height, 1.6rem);
+	--pdcal-all-day-height: min(calc(var(--pdcal-all-day-rows) * var(--pdcal-all-day-row) + 0.3rem), var(--pd-calendar-all-day-max-height, 8.3rem));
+}
+
+.pdcal-all-day {
+	position: sticky;
+	top: var(--pdcal-header-height);
+	z-index: 3;
+	height: var(--pdcal-all-day-height);
+	border-bottom: 1px solid var(--pd-calendar-border, var(--pd-calendar-default-border));
+	background: var(--pd-calendar-bg, var(--pd-calendar-default-bg));
+	-webkit-user-select: none; /* Safari */
+	user-select: none;
+}
+
+.pdcal-all-day-label {
+	padding: 0.35rem 0.35rem 0 0;
+	color: var(--pd-calendar-muted, var(--pd-calendar-default-muted));
+	font-size: 0.7rem;
+	line-height: 1.2;
+	text-align: right;
+}
+
+.pdcal-all-day-bars {
+	grid-column: 2 / -1;
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	grid-auto-rows: var(--pdcal-all-day-row);
+	align-content: start;
+	min-height: 0;
+	height: 100%;
+	padding-top: 0.1rem;
+	overflow: hidden auto;
+	scrollbar-width: thin;
+	background-image: linear-gradient(to right, var(--pd-calendar-grid-line, var(--pd-calendar-default-grid-line)) 1px, transparent 1px);
+	background-size: calc(100% / 7) 100%;
+}
+
+.pdcal-all-day-bars .pdcal-item {
+	width: auto;
+	margin: 1px 2px 1px 3px;
+}
+
+.pdcal-all-day-bars .pdcal-item-selected {
+	outline-offset: calc(-1 * var(--pd-calendar-selected-width, 2px));
 }
 
 .pdcal-week-body .pdcal-week-row {
@@ -312,7 +446,7 @@
 
 .pdcal-hour-label {
 	padding-right: 0.35rem;
-	color: var(--pd-calendar-muted);
+	color: var(--pd-calendar-muted, var(--pd-calendar-default-muted));
 	font-size: 0.7rem;
 	line-height: 1;
 	text-align: right;
@@ -325,24 +459,45 @@
 }
 
 .pdcal-slot {
-	border-left: 1px solid var(--pd-calendar-grid-line);
-	border-top: 1px solid var(--pd-calendar-grid-line);
+	border-left: 1px solid var(--pd-calendar-grid-line, var(--pd-calendar-default-grid-line));
+	border-top: 1px solid var(--pd-calendar-grid-line, var(--pd-calendar-default-grid-line));
+	background-color: var(--pd-calendar-slot-bg, transparent);
+
+	/* What the host draws in an hour is cut off rather than making it taller, which would part the hours from the items */
+	overflow: hidden;
 	cursor: pointer;
 	transition: background-color 0.12s ease-in-out;
 }
 
+.pdcal-slot.pdcal-weekend {
+	background-color: var(--pd-calendar-slot-bg, var(--pd-calendar-weekend, var(--pd-calendar-default-weekend)));
+}
+
+/* The highlighted hour is outlined over the items that cover it, and lets a click through to them */
+.pdcal-week:focus .pdcal-slot.pdcal-focused {
+	position: relative;
+}
+
+.pdcal-week:focus .pdcal-slot.pdcal-focused::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	pointer-events: none;
+}
+
 .pdcal-slot:hover:not(.pdcal-slot-none, .pdcal-day-disabled) {
-	background-color: var(--pd-calendar-hover);
+	background-color: var(--pd-calendar-slot-bg, var(--pd-calendar-hover, var(--pd-calendar-default-hover)));
 }
 
 .pdcal-slot-none {
-	background-image: repeating-linear-gradient(45deg, transparent 0 5px, var(--pd-calendar-none) 5px 6px);
+	background-image: repeating-linear-gradient(45deg, transparent 0 5px, var(--pd-calendar-none, var(--pd-calendar-default-none)) 5px 6px);
 	cursor: default;
 }
 
 .pdcal-week-items {
 	position: absolute;
-	inset: var(--pdcal-header-height) 0 0 var(--pdcal-axis-width);
+	inset: var(--pdcal-top-height) 0 0 var(--pdcal-axis-width);
 	z-index: 1;
 	display: grid;
 	grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -356,22 +511,51 @@
 
 .pdcal-week-column .pdcal-item {
 	position: absolute;
+	z-index: 1;
 	flex-direction: column;
 	align-items: flex-start;
 	gap: 0;
 	padding: 0.1rem 0.25rem;
-	border: 1px solid var(--pd-calendar-bg);
+	border: var(--pd-calendar-item-border, 1px solid var(--pd-calendar-bg, var(--pd-calendar-default-bg)));
 	white-space: normal;
+
+	/* A long name with no spaces wraps too, rather than being cut off at the edge */
+	overflow-wrap: anywhere;
 	pointer-events: auto;
+}
+
+/* Where there is no room for all that the host draws, its last lines are cut off rather than every line being squashed */
+.pdcal-week-column .pdcal-item ::deep > :not(.pdcal-item-time) {
+	flex-shrink: 0;
+}
+
+/* A block that stands for several items is not the colour of any one of them, and has a bar down its side */
+.pdcal-week-column .pdcal-overlap {
+	border-left: 4px solid var(--pd-calendar-overlap-edge, var(--pd-calendar-muted, var(--pd-calendar-default-muted)));
+	background: var(--pd-calendar-overlap-bg, var(--pd-calendar-default-overlap-bg));
+	color: var(--pd-calendar-overlap-fg, var(--pd-calendar-default-overlap-fg));
 }
 
 .pdcal-week-column .pdcal-item-dot {
 	display: none;
 }
 
-/* In a narrow time block the title matters most, so it comes before the times */
+/* Drawn inside the item, where neither its neighbours nor the edge of the calendar can cover it */
+.pdcal-week-column .pdcal-item-selected {
+	outline-offset: calc(-1 * var(--pd-calendar-selected-width, 2px));
+}
+
+/* Drawn around the item, so that it shows on a selected one too, and over its neighbours */
+.pdcal-week-column .pdcal-item:focus-visible {
+	z-index: 2;
+	outline-offset: 1px;
+}
+
+/* In a small time block the title matters most, so it comes before the times and does not shrink to fit them in */
 .pdcal-week-column .pdcal-item-title {
+	flex: none;
 	order: -1;
+	max-height: 100%;
 }
 
 .pdcal-week-column .pdcal-item-time {
@@ -390,37 +574,38 @@
 	border-top-right-radius: 0.2rem;
 }
 
+/* The line runs behind the items so that it crosses no text; its dot stays in front to mark the time */
 .pdcal-now {
 	position: absolute;
 	left: 0;
 	right: 0;
-	z-index: 2;
 	height: 0;
-	border-top: 2px solid var(--pd-calendar-now);
+	border-top: 2px solid var(--pd-calendar-now, var(--pd-calendar-default-now));
 	pointer-events: none;
 }
 
 .pdcal-now::before {
 	content: "";
 	position: absolute;
+	z-index: 2;
 	top: -5px;
 	left: -4px;
 	width: 8px;
 	height: 8px;
 	border-radius: 50%;
-	background: var(--pd-calendar-now);
+	background: var(--pd-calendar-now, var(--pd-calendar-default-now));
 }
 
 /* Agenda view */
 
 .pdcal-agenda {
 	padding: 0.25rem 0.5rem;
-	border: 1px solid var(--pd-calendar-border);
+	border: 1px solid var(--pd-calendar-border, var(--pd-calendar-default-border));
 	border-radius: 0.25rem;
 }
 
 .pdcal-agenda:focus-visible {
-	outline: 2px solid var(--pd-calendar-focus);
+	outline: 2px solid var(--pd-calendar-focus, var(--pd-calendar-default-focus));
 	outline-offset: 2px;
 }
 
@@ -429,7 +614,13 @@
 }
 
 .pdcal-agenda-day + .pdcal-agenda-day {
-	border-top: 1px solid var(--pd-calendar-grid-line);
+	border-top: 1px solid var(--pd-calendar-grid-line, var(--pd-calendar-default-grid-line));
+}
+
+/* As for the note on a day of 23 or 25 hours, for Bootstrap before 5.2 */
+.pdcal-agenda-date > .badge {
+	background-color: var(--pd-calendar-today-bg, var(--pd-calendar-accent, var(--pd-calendar-default-accent)));
+	color: var(--pd-calendar-today-fg, #fff);
 }
 
 .pdcal-agenda-date {
@@ -455,7 +646,7 @@
 
 .pdcal-empty {
 	padding: 2rem 1rem;
-	color: var(--pd-calendar-muted);
+	color: var(--pd-calendar-muted, var(--pd-calendar-default-muted));
 	font-style: italic;
 	text-align: center;
 }
@@ -488,8 +679,9 @@
 		width: 0.55rem;
 		height: 0.55rem;
 		padding: 0;
+		border: 0;
 		border-radius: 50%;
-		background: var(--pd-calendar-item-fg);
+		background: var(--pd-calendar-item-fg, var(--pd-calendar-default-item-fg));
 	}
 
 	.pdcal-month .pdcal-item > * {
@@ -501,8 +693,8 @@
 		font-size: 0.65rem;
 	}
 
-	.pdcal-week-canvas {
-		--pdcal-axis-width: 3.25rem;
+	.pdcal-week-scroll {
+		--pdcal-axis-width: var(--pd-calendar-axis-width, 3.25rem);
 	}
 
 	.pdcal-week-day-header {

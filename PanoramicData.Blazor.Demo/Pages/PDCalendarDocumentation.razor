@@ -9,11 +9,11 @@
 		</p>
 		<ul>
 			<li>Three views: a <strong>Month</strong> grid, a <strong>Week</strong> time grid with an hour axis, and an <strong>Agenda</strong> list for narrow screens.</li>
-			<li>Overlapping items in the week view sit side by side, using greedy column packing.</li>
+			<li>Overlapping items in the week view sit side by side, using greedy column packing, or fold into one block past a limit you set.</li>
 			<li>Items spanning midnight, or several days, appear on every day they cover.</li>
 			<li>A <code>TimeZone</code> decides which day and hour an item falls in, and daylight saving days are drawn with their true 23 or 25 hours.</li>
 			<li><code>OnVisibleRangeChanged</code> tells the host what to load, and <code>IsLoading</code> shows the busy overlay meanwhile.</li>
-			<li>Keyboard accessible, with ARIA grid roles, and no JavaScript unless <code>ScrollToHour</code> is set.</li>
+			<li>Keyboard accessible, with ARIA grid roles.</li>
 		</ul>
 	</section>
 
@@ -76,6 +76,7 @@
 				<tr><td><code>TooltipSelector</code></td><td><code>Func&lt;TItem, string?&gt;?</code></td><td>Hover text; defaults to the title and times.</td></tr>
 				<tr><td><code>IsDisabledSelector</code></td><td><code>Func&lt;TItem, bool&gt;?</code></td><td>A disabled item is shown but cannot be selected.</td></tr>
 				<tr><td><code>ItemTemplate</code></td><td><code>RenderFragment&lt;TItem&gt;?</code></td><td>Custom item content.</td></tr>
+				<tr><td><code>SegmentTemplate</code></td><td><code>RenderFragment&lt;CalendarItemContext&lt;TItem&gt;&gt;?</code></td><td>Custom item content, given the part being drawn (see <a href="#your-own-content">Your own content</a>). Used rather than <code>ItemTemplate</code> when both are set.</td></tr>
 				<tr><td><code>TimeZone</code></td><td><code>TimeZoneInfo</code></td><td>Decides days and hours. Defaults to <code>TimeZoneInfo.Local</code>.</td></tr>
 				<tr><td><code>Clock</code></td><td><code>TimeProvider</code></td><td>The source of today and now; replace it in tests. Defaults to <code>TimeProvider.System</code>.</td></tr>
 			</tbody>
@@ -92,6 +93,7 @@
 				<tr><td><code>FirstDayOfWeek</code></td><td><code>DayOfWeek</code></td><td>Defaults to Monday.</td></tr>
 				<tr><td><code>MinDate</code>, <code>MaxDate</code></td><td><code>DateOnly?</code></td><td>Days outside are disabled and navigation stops at them.</td></tr>
 				<tr><td><code>IsLoading</code></td><td><code>bool</code></td><td>Shows the busy overlay.</td></tr>
+				<tr><td><code>LoadingTemplate</code></td><td><code>RenderFragment?</code></td><td>What is shown over the calendar while loading, in place of the spinner.</td></tr>
 			</tbody>
 		</table>
 
@@ -102,16 +104,25 @@
 				<tr><td><code>FirstVisibleHour</code>, <code>LastVisibleHour</code></td><td>0, 24</td><td>The local hours shown by the week view.</td></tr>
 				<tr><td><code>SlotHeight</code></td><td>48</td><td>Pixels per hour in the week view.</td></tr>
 				<tr><td><code>MinItemHeight</code></td><td>22</td><td>The smallest height of a week view item; short items are also kept apart in packing.</td></tr>
+				<tr><td><code>ItemGap</code></td><td>0</td><td>Pixels left between items in the week view, and between them and the lines of their day. An item is never drawn smaller than <code>MinItemHeight</code> for it.</td></tr>
 				<tr><td><code>ScrollHeight</code></td><td>36rem</td><td>The maximum height of the week view before it scrolls.</td></tr>
-				<tr><td><code>ScrollToHour</code></td><td>null</td><td>Scrolls the week view to an hour when shown, using the library's common module.</td></tr>
+				<tr><td><code>ScrollToHour</code></td><td>null</td><td>Scrolls the week view to an hour when shown.</td></tr>
 				<tr><td><code>MaxItemsPerDay</code></td><td>3</td><td>Items listed in a month day before a "+n more" button, which opens that day's agenda.</td></tr>
 				<tr><td><code>AgendaDays</code></td><td>7</td><td>Days listed by the agenda, starting at the focused date.</td></tr>
 				<tr><td><code>NowIndicator</code></td><td>true</td><td>A line at the current time in the week view, moved every minute.</td></tr>
 				<tr><td><code>ShadeWeekends</code>, <code>WeekendDays</code></td><td>true, Sat and Sun</td><td>Weekend shading.</td></tr>
 				<tr><td><code>DayCssClassSelector</code></td><td>null</td><td>Extra classes for a day.</td></tr>
+				<tr><td><code>DayHeaderTemplate</code></td><td>null</td><td>The heading of each day in the week view.</td></tr>
+				<tr><td><code>CornerTemplate</code></td><td>null</td><td>What is shown above the hours of the week view, such as the time zone they are in.</td></tr>
+				<tr><td><code>SlotTemplate</code>, <code>SlotCssClassSelector</code></td><td>null</td><td>The content of each hour of each day in the week view, and extra classes for it.</td></tr>
+				<tr><td><code>AllDaySelector</code></td><td>null</td><td>Chooses the items drawn in a strip above the hours of the week view (see <a href="#all-day">The all day strip</a>).</td></tr>
+				<tr><td><code>AllDayTemplate</code></td><td>null</td><td>The content of a bar in that strip.</td></tr>
+				<tr><td><code>MaxItemsSideBySide</code></td><td>0</td><td>The most items drawn side by side in the week view, 0 for any number (see <a href="#overlaps">Many items at once</a>).</td></tr>
+				<tr><td><code>OverlapTemplate</code></td><td>null</td><td>The content of a block that stands for several items.</td></tr>
 				<tr><td><code>TimeFormat</code></td><td>HH:mm</td><td>The format of times.</td></tr>
 				<tr><td><code>ShowToolbar</code>, <code>ShowNavigation</code>, <code>ShowToday</code>, <code>ShowTitle</code>, <code>ShowViewSwitcher</code></td><td>true</td><td>Hide the toolbar or any part of it.</td></tr>
 				<tr><td><code>EmptyText</code>, <code>AriaLabel</code>, <code>CssClass</code></td><td></td><td>Text for an empty agenda, the accessible name and extra root classes.</td></tr>
+				<tr><td><code>Options</code></td><td>null</td><td>The look of each button, and every word the calendar shows. Unset uses the app's (see <a href="#buttons-and-wording">Buttons and wording</a>).</td></tr>
 			</tbody>
 		</table>
 	</section>
@@ -122,6 +133,7 @@
 			<li><code>OnVisibleRangeChanged</code>: <code>(DateTimeOffset From, DateTimeOffset To)</code>, raised on first show and on every change of range.</li>
 			<li><code>OnItemSelected</code>: an item was clicked or activated with Enter. <code>SelectedItemChanged</code> is raised only when the selection changes.</li>
 			<li><code>OnItemDoubleClick</code>: an item was double clicked.</li>
+			<li><code>OnOverlapSelected</code>: a block that stands for several items was selected, giving the items in it. Without a handler, the day's agenda is opened when <code>AvailableViews</code> has it.</li>
 			<li><code>ExceptionHandler</code>: a selector, the item template or an event of yours failed. The rest of the calendar is still shown; without a handler the failure is thrown.</li>
 			<li><code>OnSlotSelected</code>: an empty hour slot (week view) or a day (month and agenda views) was chosen, giving the instant it starts.</li>
 		</ul>
@@ -163,13 +175,101 @@
 		</p>
 	</section>
 
-	<section id="styling">
-		<h2 class="doc-section">Styling</h2>
+	<section id="your-own-content">
+		<h2 class="doc-section">Your own content</h2>
+		<ul>
+			<li><code>DayHeaderTemplate</code> draws each day's heading in the week view. Its <code>DefaultContent</code> is the calendar's own heading, to add to. Set the CSS variable <code>--pd-calendar-header-height</code> when it needs more room.</li>
+			<li><code>SegmentTemplate</code> draws an item, given its <code>Segment</code>: when it starts and ends that day, and whether it carries on from the day before or into the next. It is also given the <code>View</code>, the times as the calendar writes them, and the <code>DefaultContent</code>.</li>
+			<li><code>SlotTemplate</code> draws in an hour of a day in the week view, behind the items. What does not fit is cut off.</li>
+			<li><code>SlotCssClassSelector</code> gives an hour a CSS class. Set <code>--pd-calendar-slot-bg</code> in it to colour the hour.</li>
+		</ul>
+		<pre><code>@_contentCode</code></pre>
 		<p>
-			The calendar uses Bootstrap's buttons and colours, follows <code>data-bs-theme</code> and the operating system's
-			dark mode, and exposes CSS variables such as <code>--pd-calendar-item-bg</code>, <code>--pd-calendar-item-fg</code>,
-			<code>--pd-calendar-weekend</code>, <code>--pd-calendar-accent</code> and <code>--pd-calendar-now</code>. Set
-			the item variables in a class returned from <code>CssClassSelector</code> to colour items by category.
+			With an <code>ExceptionHandler</code>, a template that fails is passed to it, and only the place it failed in is
+			drawn as it would be without it.
+		</p>
+	</section>
+
+	<section id="all-day">
+		<h2 class="doc-section">The all day strip</h2>
+		<p>
+			An item that lasts for days fills those days' hours in the week view, and one that runs all the time fills every
+			hour. Choose such items with <code>AllDaySelector</code>, for example
+			<code>item =&gt; item.End - item.Start &gt;= TimeSpan.FromDays(1)</code>, and each is drawn in a strip above the hours
+			instead, as a bar across the days it covers. The month and agenda views show them as before, and a week with
+			none has no strip.
+		</p>
+		<p>
+			A bar is selected like any other item. Draw it with <code>AllDayTemplate</code>, which is given the
+			<code>Bar</code>: its days, and whether the item carries on past them. The strip stays in sight with the headings and
+			scrolls when it has many rows: set the CSS variables <code>--pd-calendar-all-day-row-height</code> and
+			<code>--pd-calendar-all-day-max-height</code> to change its size.
+		</p>
+	</section>
+
+	<section id="overlaps">
+		<h2 class="doc-section">Many items at once</h2>
+		<p>
+			Items under way at the same time are drawn side by side in the week view, so many at once are each too thin to
+			read. Set <code>MaxItemsSideBySide</code> and, where more than that are under way, those are drawn as one block. An
+			item that only overlaps the end of a crowded time is still drawn, beside the block.
+		</p>
+		<p>
+			A block is selected like an item: <code>OnOverlapSelected</code> gives a <code>CalendarOverlap&lt;TItem&gt;</code>
+			with its <code>Segments</code>, its times and <code>MostAtOnce</code>, the most under way at the same moment. The
+			block stays outlined while <code>SelectedItem</code> is one of its items. Draw it with <code>OverlapTemplate</code>,
+			and colour it with the CSS variables <code>--pd-calendar-overlap-bg</code>, <code>--pd-calendar-overlap-fg</code>
+			and <code>--pd-calendar-overlap-edge</code>.
+		</p>
+	</section>
+
+	<section id="buttons-and-wording">
+		<h2 class="doc-section">Buttons and wording</h2>
+		<p>
+			<code>PDCalendarOptions</code> gives each button a CSS class, which replaces its built-in look, and an icon. It
+			also holds every word the calendar shows, puts in hover text or gives to a screen reader. A number, time or day
+			goes where <code>{0}</code> is. The names of days and months come from the current culture.
+		</p>
+		<pre><code>@_optionsCode</code></pre>
+		<p>Set it on one calendar with <code>Options</code>, or once for a whole app:</p>
+		<pre><code>@_appOptionsCode</code></pre>
+		<p>
+			A calendar's own <code>Options</code> replace the app's. To change one thing and keep the rest, inject the app's
+			<code>PDCalendarOptions</code> and use <code>with</code>. Set <code>ButtonTextCssClass</code> to
+			<code>visually-hidden</code> to show only the icons: the text stays as hover text and for a screen reader.
+		</p>
+	</section>
+
+	<section id="styling">
+		<h2 class="doc-section">Colours and sizes</h2>
+		<p>
+			The calendar uses Bootstrap's buttons and colours, and is light or dark as the page is (from
+			<code>data-bs-theme</code> or its <code>color-scheme</code>). Change it with the CSS variables below. Each name starts
+			with <code>--pd-calendar-</code>, and can be set on the calendar, through <code>CssClass</code>, or on anything around it:
+		</p>
+		<pre><code>@_stylingCode</code></pre>
+		<table class="table table-sm">
+			<thead><tr><th>Name, after --pd-calendar-</th><th>Default</th><th>What it changes</th></tr></thead>
+			<tbody>
+				<tr><td><code>accent</code></td><td>The page's primary colour</td><td>The highlight, the selected item and today, unless they are set themselves.</td></tr>
+				<tr><td><code>highlight-color</code>, <code>highlight-width</code>, <code>highlight-style</code>, <code>highlight-bg</code></td><td>accent, 2px, solid, transparent</td><td>The highlighted hour or day.</td></tr>
+				<tr><td><code>selected-color</code>, <code>selected-width</code>, <code>selected-style</code>, <code>selected-bg</code></td><td>accent, 2px, solid, transparent</td><td>The selected item or block.</td></tr>
+				<tr><td><code>today-bg</code>, <code>today-fg</code>, <code>today-radius</code></td><td>accent, white, 0.8rem</td><td>The mark on today's number.</td></tr>
+				<tr><td><code>item-bg</code>, <code>item-fg</code></td><td></td><td>An item. Set them in a class returned from <code>CssClassSelector</code> to colour items by category.</td></tr>
+				<tr><td><code>item-border</code>, <code>item-radius</code></td><td>1px in the page's background colour, 0.2rem</td><td>An item's border and corners. See also the <code>ItemGap</code> parameter.</td></tr>
+				<tr><td><code>overlap-bg</code>, <code>overlap-fg</code>, <code>overlap-edge</code></td><td></td><td>A block that stands for several items.</td></tr>
+				<tr><td><code>slot-bg</code></td><td>transparent</td><td>An hour. Set it in a class returned from <code>SlotCssClassSelector</code>.</td></tr>
+				<tr><td><code>axis-width</code>, <code>header-height</code></td><td>4.75rem (3.25rem on a phone), 3.25rem</td><td>The width of the column of hours and the height of the day headings.</td></tr>
+				<tr><td><code>all-day-row-height</code>, <code>all-day-max-height</code></td><td>1.6rem, 8.3rem</td><td>The rows of the all day strip, and the height past which it scrolls.</td></tr>
+				<tr><td><code>sticky-shadow</code></td><td>A soft shadow</td><td>The shadow that the headings, or the all day strip, cast on the hours that pass under them. Set it to <code>none</code> to remove it.</td></tr>
+				<tr><td><code>loading-color</code>, <code>loading-bg</code></td><td>The page's text colour, rgba(0, 0, 0, 0.25)</td><td>The spinner shown while loading, and the colour behind it.</td></tr>
+				<tr><td><code>weekend</code>, <code>outside</code>, <code>hover</code>, <code>none</code>, <code>now</code>, <code>focus</code></td><td></td><td>Weekends, days outside the month, what the mouse is over, hours that do not exist, the current time and keyboard focus.</td></tr>
+				<tr><td><code>bg</code>, <code>border</code>, <code>grid-line</code>, <code>muted</code></td><td>From the page's theme</td><td>The background, borders, lines and quieter text.</td></tr>
+			</tbody>
+		</table>
+		<p>
+			The spinner's icon is <code>LoadingIconCssClass</code> in <code>PDCalendarOptions</code>. To show something else while
+			loading, set <code>LoadingTemplate</code>.
 		</p>
 	</section>
 

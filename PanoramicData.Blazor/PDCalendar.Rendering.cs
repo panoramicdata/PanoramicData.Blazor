@@ -26,18 +26,6 @@ public partial class PDCalendar<TItem>
 		}
 	}
 
-	private static string GetViewName(CalendarView view) => view.ToString();
-
-	private string GetPeriodName()
-	{
-		return _view switch
-		{
-			CalendarView.Month => "month",
-			CalendarView.Week => "week",
-			_ => $"{Math.Max(1, AgendaDays)} days"
-		};
-	}
-
 	private static string LongDate(DateOnly date) => date.ToString("dddd d MMMM yyyy", CultureInfo.CurrentCulture);
 
 	private string GetDayClass(DateOnly date)
@@ -71,19 +59,19 @@ public partial class PDCalendar<TItem>
 	private string GetDayLabel(DateOnly date)
 	{
 		var count = GetSegments(date).Count;
-		var label = $"{LongDate(date)}, {count} {(count == 1 ? "item" : "items")}";
-		return date == _today ? $"{label}, today" : label;
+		var label = $"{LongDate(date)}, {(count == 1 ? Word(o => o.OneItemLabel) : Word(o => o.ItemsLabel, count))}";
+		return date == _today ? $"{label}, {Word(o => o.TodayLabel)}" : label;
 	}
 
-	private string GetItemClass(CalendarSegment<TItem> segment)
+	private string GetItemClass(TItem item, bool continuesBefore, bool continuesAfter)
 	{
 		return JoinClasses(
 			"pdcal-item",
-			(IsSelected(segment.Item), "pdcal-item-selected"),
-			(IsItemDisabled(segment.Item), "pdcal-item-disabled"),
-			(segment.ContinuesBefore, "pdcal-item-continues-before"),
-			(segment.ContinuesAfter, "pdcal-item-continues-after"),
-			(true, Ask(nameof(CssClassSelector), () => CssClassSelector?.Invoke(segment.Item), null)));
+			(IsSelected(item), "pdcal-item-selected"),
+			(IsItemDisabled(item), "pdcal-item-disabled"),
+			(continuesBefore, "pdcal-item-continues-before"),
+			(continuesAfter, "pdcal-item-continues-after"),
+			(true, Ask(nameof(CssClassSelector), () => CssClassSelector?.Invoke(item), null)));
 	}
 
 	private string GetItemTitle(TItem item)
@@ -98,46 +86,44 @@ public partial class PDCalendar<TItem>
 	/// Describes the times of a segment within its day, noting where the item carries on from or to another day.
 	/// </summary>
 	private string GetTimeText(CalendarSegment<TItem> segment)
+		=> GetTimeText(segment.Start, segment.End, segment.ContinuesBefore, segment.ContinuesAfter);
+
+	private string GetTimeText(DateTimeOffset start, DateTimeOffset end, bool continuesBefore, bool continuesAfter)
 	{
-		return (segment.ContinuesBefore, segment.ContinuesAfter) switch
+		return (continuesBefore, continuesAfter) switch
 		{
-			(true, true) => "All day",
-			(true, false) => $"Until {FormatTime(segment.End)}",
-			(false, true) => $"From {FormatTime(segment.Start)}",
-			_ when segment.Start == segment.End => FormatTime(segment.Start),
-			_ => $"{FormatTime(segment.Start)} to {FormatTime(segment.End)}"
+			(true, true) => Word(o => o.AllDayText),
+			(true, false) => Word(o => o.UntilText, FormatTime(end)),
+			(false, true) => Word(o => o.FromText, FormatTime(start)),
+			_ when start == end => FormatTime(start),
+			_ => Word(o => o.RangeText, FormatTime(start), FormatTime(end))
 		};
 	}
 
-	private string GetItemLabel(CalendarSegment<TItem> segment)
-	{
-		var label = $"{GetItemTitle(segment.Item)}, {LongDate(segment.Date)}, {GetTimeText(segment)}";
-		return IsItemDisabled(segment.Item) ? $"{label}, unavailable" : label;
-	}
-
 	/// <summary>
-	/// Gets the hover text for an item: the caller's tooltip, or the title with the item's whole time range.
+	/// Gets the hover text for an item: the caller's tooltip, or the title with when it is. That is its whole time range
+	/// for an item over several days, unless its times cannot be read, and otherwise the text given.
 	/// </summary>
-	private string GetTooltip(CalendarSegment<TItem> segment)
+	private string GetTooltip(TItem item, bool isMultiDay, string when)
 	{
-		var tooltip = Ask(nameof(TooltipSelector), () => TooltipSelector?.Invoke(segment.Item), null);
+		var tooltip = Ask(nameof(TooltipSelector), () => TooltipSelector?.Invoke(item), null);
 		if (!string.IsNullOrWhiteSpace(tooltip))
 		{
 			return tooltip;
 		}
 
-		var range = segment.IsMultiDay
-			? Ask(nameof(StartSelector), () => $"{FormatDateAndTime(StartSelector!(segment.Item))} to {FormatDateAndTime(EndSelector!(segment.Item))}", null)
+		var range = isMultiDay
+			? Ask(nameof(StartSelector), () => Word(o => o.RangeText, FormatDateAndTime(StartSelector!(item)), FormatDateAndTime(EndSelector!(item))), null)
 			: null;
 
-		return $"{GetItemTitle(segment.Item)}, {range ?? GetTimeText(segment)}";
+		return $"{GetItemTitle(item)}, {range ?? when}";
 	}
 
 	private string FormatDateAndTime(DateTimeOffset instant)
 		=> $"{TimeZoneInfo.ConvertTime(instant, Zone).ToString("d MMM", CultureInfo.CurrentCulture)} {FormatTime(instant)}";
 
-	private static string GetMoreLabel(DateOnly date, int count)
-		=> $"Show all {count} items on {LongDate(date)}";
+	private string GetMoreLabel(DateOnly date, int count)
+		=> Word(o => o.MoreLabel, count, LongDate(date));
 
 	/// <summary>
 	/// Gets the label of an axis row from the first day that has the hour, adding the UTC offset where the
@@ -165,7 +151,7 @@ public partial class PDCalendar<TItem>
 	private string GetSlotLabel(DateOnly date, CalendarHourSlot? slot)
 	{
 		return slot is null
-			? $"{LongDate(date)}, this hour does not occur on this day"
+			? $"{LongDate(date)}, {Word(o => o.NoSuchHourLabel)}"
 			: $"{LongDate(date)}, {FormatTime(slot.Start)}";
 	}
 
@@ -179,7 +165,16 @@ public partial class PDCalendar<TItem>
 			(slot is null, "pdcal-slot-none"),
 			(isShadedWeekend, "pdcal-weekend"),
 			(IsDateDisabled(date), "pdcal-day-disabled"),
-			(isFocused, "pdcal-focused"));
+			(isFocused, "pdcal-focused"),
+			(true, slot is null ? null : Ask(nameof(SlotCssClassSelector), () => SlotCssClassSelector?.Invoke(slot), null)));
+	}
+
+	private string? HiddenByTemplate => DayHeaderTemplate is null ? null : "true";
+
+	private string GetDayHeaderLabel(DateOnly date)
+	{
+		var note = GetDayLengthNote(date);
+		return note is null ? LongDate(date) : $"{LongDate(date)}, {note}";
 	}
 
 	/// <summary>
@@ -188,13 +183,13 @@ public partial class PDCalendar<TItem>
 	private string? GetDayLengthNote(DateOnly date)
 	{
 		var length = CalendarMath.GetDayLength(date, Zone);
-		return length == CalendarDefaults.StandardDay ? null : $"{F(length.TotalHours)} hours";
+		return length == CalendarDefaults.StandardDay ? null : Word(o => o.DayLengthText, F(length.TotalHours));
 	}
 
 	/// <summary>
-	/// Gets the position of a segment in its week view day column, or null when it lies outside the visible hours.
+	/// Gets the position of an item or a block in its week view day column, or null when it lies outside the visible hours.
 	/// </summary>
-	private string? GetWeekItemStyle(int dayIndex, CalendarSegment<TItem> segment)
+	private string? GetWeekItemStyle(int dayIndex, DateTimeOffset start, DateTimeOffset end, int column, int columnCount)
 	{
 		var axis = _axis!;
 		var bounds = axis.GetBounds(dayIndex);
@@ -204,16 +199,23 @@ public partial class PDCalendar<TItem>
 		}
 
 		var (visibleStart, visibleEnd) = bounds.Value;
-		var visible = segment.Start < visibleEnd && (segment.End > visibleStart || segment.Start >= visibleStart);
+		var visible = start < visibleEnd && (end > visibleStart || start >= visibleStart);
 		if (!visible)
 		{
 			return null;
 		}
 
-		var top = axis.GetOffset(dayIndex, segment.Start, HourHeight);
-		var height = Math.Max(axis.GetOffset(dayIndex, segment.End, HourHeight) - top, LeastItemHeight);
-		var width = 100d / segment.ColumnCount;
-		var left = segment.Column * width;
+		var top = axis.GetOffset(dayIndex, start, HourHeight);
+		var gap = CalendarDefaults.GetUsableHeight(ItemGap, 0);
+		var height = Math.Max(axis.GetOffset(dayIndex, end, HourHeight) - top - gap, LeastItemHeight);
+		var width = 100d / columnCount;
+		var left = column * width;
+		if (gap > 0)
+		{
+			return string.Create(
+				CultureInfo.InvariantCulture,
+				$"top:{top:0.##}px;height:{height:0.##}px;left:calc({left:0.###}% + {gap / 2:0.##}px);width:calc({width:0.###}% - {gap:0.##}px)");
+		}
 
 		return string.Create(
 			CultureInfo.InvariantCulture,

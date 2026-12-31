@@ -704,3 +704,49 @@ a, .btn-link {
 	background-color: rgba(255, 255, 255, 0.1);
 	color: white;
 }
+
+/* A demo page's settings, in titled groups above the component they change */
+.demo-settings-grid {
+	display: grid;
+	gap: 1rem;
+	margin-bottom: 1rem;
+}
+
+.demo-settings {
+	height: 100%;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--bs-border-color);
+	border-radius: 0.375rem;
+}
+
+.demo-settings legend {
+	margin-bottom: 0.25rem;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+/* One setting to a row, with a line under it, so each control plainly belongs to the name on its left */
+.demo-settings label {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	min-height: 2.5rem;
+	border-top: 1px solid var(--bs-border-color);
+	font-size: 0.875rem;
+}
+
+.demo-settings .form-select,
+.demo-settings .form-control {
+	flex: 0 1 12rem;
+	min-width: 4rem;
+}
+
+.demo-settings .form-check-input {
+	flex-shrink: 0;
+	margin: 0;
+}
+
+.demo-settings .demo-off {
+	opacity: 0.45;
+}

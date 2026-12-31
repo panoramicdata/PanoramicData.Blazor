@@ -13,7 +13,8 @@ namespace PanoramicData.Blazor;
 /// decided by <see cref="TimeZone"/>, including on the days the clocks change, when the week view shows 23
 /// or 25 hours. The date arithmetic lives in <see cref="CalendarMath"/> and the layout in
 /// <see cref="CalendarLayoutEngine"/> and <see cref="CalendarTimeAxis"/>, all of which can be used and
-/// tested on their own. No JavaScript is used unless <see cref="ScrollToHour"/> is set.
+/// tested on their own. JavaScript is used only to keep the keys the calendar
+/// handles from scrolling the page, and to scroll to <see cref="ScrollToHour"/>.
 /// When the application gives an <see cref="ExceptionHandler"/>, a failure in its own selectors, item template or events is
 /// passed to it rather than ending the Blazor circuit.
 /// </remarks>
@@ -31,8 +32,8 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	private TItem? _lastSelectedParameter;
 	private (DateTimeOffset From, DateTimeOffset To)? _lastRange;
 	private int _focusedRow;
-	private bool _preventDefaultKey;
 	private bool _scrollPending;
+	private bool _revealPending;
 	private DateOnly _today;
 	private string? _lastTimeFormat;
 	private string _timeFormat = CalendarDefaults.TimeFormat;
@@ -40,13 +41,14 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	private IReadOnlyList<DateOnly> _dates = [];
 	private IReadOnlyList<IReadOnlyList<DateOnly>> _weeks = [];
 	private Dictionary<DateOnly, IReadOnlyList<CalendarSegment<TItem>>> _segmentsByDate = [];
+	private Dictionary<DateOnly, IReadOnlyList<CalendarOverlap<TItem>>> _overlapsByDate = [];
 	private CalendarTimeAxis? _axis;
 
 	private ITimer? _timer;
 	private TimeProvider? _timerClock;
 	private IJSObjectReference? _commonModule;
 
-	/// <summary>Gets or sets the JavaScript runtime, used only to scroll the week view when <see cref="ScrollToHour"/> is set.</summary>
+	/// <summary>Gets or sets the JavaScript runtime, used for the keys the calendar handles and to scroll to <see cref="ScrollToHour"/>.</summary>
 	[Inject] public IJSRuntime JSRuntime { get; set; } = null!;
 
 	/// <summary>Gets or sets the items to show. Only the items within the visible range are laid out, so a host may supply just those (see <see cref="OnVisibleRangeChanged"/>).</summary>
@@ -75,6 +77,55 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 
 	/// <summary>Gets or sets an optional template for the content of an item, replacing the default title and time.</summary>
 	[Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }
+
+	/// <summary>
+	/// Gets or sets the template for the content of an item, given the part of it that is being drawn. An item that crosses
+	/// midnight has a part on each day. Used rather than <see cref="ItemTemplate"/> when both are set.
+	/// </summary>
+	[Parameter] public RenderFragment<CalendarItemContext<TItem>>? SegmentTemplate { get; set; }
+
+	/// <summary>
+	/// Gets or sets the template for the heading of each day in the week view. The heading's height is the CSS variable
+	/// <c>--pd-calendar-header-height</c>, 3.25rem unless set.
+	/// </summary>
+	[Parameter] public RenderFragment<CalendarDayContext>? DayHeaderTemplate { get; set; }
+
+	/// <summary>Gets or sets what is shown in the corner of the week view, above the hours, such as the time zone they are in.</summary>
+	[Parameter] public RenderFragment? CornerTemplate { get; set; }
+
+	/// <summary>
+	/// Gets or sets the template for the content of each hour of each day in the week view, drawn behind the items. What does not fit in the hour is cut off.
+	/// </summary>
+	[Parameter] public RenderFragment<CalendarHourSlot>? SlotTemplate { get; set; }
+
+	/// <summary>
+	/// Gets or sets the function returning extra CSS classes for each hour of each day in the week view, for example to set <c>--pd-calendar-slot-bg</c>.
+	/// </summary>
+	[Parameter] public Func<CalendarHourSlot, string?>? SlotCssClassSelector { get; set; }
+
+	/// <summary>
+	/// Gets or sets the function choosing the items drawn in a strip above the hours of the week view, each as a bar across
+	/// the days it covers, rather than in the hours. Without one, or with nothing to put in it, there is no strip.
+	/// </summary>
+	[Parameter] public Func<TItem, bool>? AllDaySelector { get; set; }
+
+	/// <summary>Gets or sets the template for the content of a bar in the strip above the hours (see <see cref="AllDaySelector"/>).</summary>
+	[Parameter] public RenderFragment<CalendarBarContext<TItem>>? AllDayTemplate { get; set; }
+
+	/// <summary>
+	/// Gets or sets the most items drawn side by side in the week view. Where more are under way at once, they are drawn as
+	/// one block that can be selected. The default, 0, sets no limit.
+	/// </summary>
+	[Parameter] public int MaxItemsSideBySide { get; set; }
+
+	/// <summary>Gets or sets the template for the content of a block that stands for several items (see <see cref="MaxItemsSideBySide"/>).</summary>
+	[Parameter] public RenderFragment<CalendarOverlapContext<TItem>>? OverlapTemplate { get; set; }
+
+	/// <summary>
+	/// Gets or sets the callback raised when the user selects a block that stands for several items. Without one, the day's
+	/// agenda is opened, when <see cref="AvailableViews"/> has it.
+	/// </summary>
+	[Parameter] public EventCallback<CalendarOverlap<TItem>> OnOverlapSelected { get; set; }
 
 	/// <summary>Gets or sets the time zone that decides which day and hour an item falls in. The default is the local time zone.</summary>
 	[Parameter] public TimeZoneInfo TimeZone { get; set; } = TimeZoneInfo.Local;
@@ -121,6 +172,9 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	/// <summary>Gets or sets a value indicating whether items are loading, which shows the busy overlay.</summary>
 	[Parameter] public bool IsLoading { get; set; }
 
+	/// <summary>Gets or sets what is shown over the calendar while items are loading, in place of the spinner.</summary>
+	[Parameter] public RenderFragment? LoadingTemplate { get; set; }
+
 	/// <summary>Gets or sets a value indicating whether the week view draws a line at the current time, refreshed every minute.</summary>
 	[Parameter] public bool NowIndicator { get; set; } = true;
 
@@ -157,10 +211,13 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	/// <summary>Gets or sets the smallest height in pixels at which an item is drawn in the week view, so that short items stay clickable.</summary>
 	[Parameter] public double MinItemHeight { get; set; } = CalendarDefaults.MinItemHeight;
 
+	/// <summary>Gets or sets the space in pixels left between items in the week view, and between them and the lines of their day. An item is never drawn smaller than <see cref="MinItemHeight"/> for it.</summary>
+	[Parameter] public double ItemGap { get; set; }
+
 	/// <summary>Gets or sets the CSS maximum height of the scrolling area of the week view.</summary>
 	[Parameter] public string ScrollHeight { get; set; } = "36rem";
 
-	/// <summary>Gets or sets the local hour the week view scrolls to when it is shown. When null, no scrolling is done and no JavaScript is loaded.</summary>
+	/// <summary>Gets or sets the local hour the week view scrolls to when it is shown. When null, no scrolling is done.</summary>
 	[Parameter] public int? ScrollToHour { get; set; }
 
 	/// <summary>Gets or sets the .NET format string used for times.</summary>
@@ -181,10 +238,10 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	/// <summary>Gets or sets a value indicating whether the toolbar shows the view switcher.</summary>
 	[Parameter] public bool ShowViewSwitcher { get; set; } = true;
 
-	/// <summary>Gets or sets the text shown by the agenda view when there are no items.</summary>
+	/// <summary>Gets or sets the text shown by the agenda view when there are no items. Unset uses <see cref="PDCalendarOptions.NoItemsText"/>.</summary>
 	[Parameter] public string EmptyText { get; set; } = "No items";
 
-	/// <summary>Gets or sets the accessible label of the calendar.</summary>
+	/// <summary>Gets or sets the accessible label of the calendar. Unset uses <see cref="PDCalendarOptions.CalendarLabel"/>.</summary>
 	[Parameter] public string AriaLabel { get; set; } = "Calendar";
 
 	/// <summary>Gets or sets extra CSS classes for the outermost element.</summary>
@@ -213,7 +270,7 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 		=> CalendarMath.GetVisibleRange(_view, _date, FirstDayOfWeek, AgendaDays, Zone);
 
 	/// <summary>Gets the title of the visible period, such as "October 2026" or "12 to 18 Oct 2026".</summary>
-	public string Title => CalendarMath.GetTitle(_view, _date, FirstDayOfWeek, AgendaDays, CultureInfo.CurrentCulture);
+	public string Title => CalendarMath.GetTitle(_view, _date, FirstDayOfWeek, AgendaDays, CultureInfo.CurrentCulture, CurrentOptions.RangeText);
 
 	/// <summary>Gets or sets the scrolling element of the week view, set by the markup.</summary>
 	protected ElementReference ScrollElement { get; set; }
@@ -275,12 +332,21 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 
 		if (!_initialised || !EqualityComparer<TItem?>.Default.Equals(SelectedItem, _lastSelectedParameter))
 		{
-			_selected = SelectedItem;
+			AdoptSelection();
 		}
 
 		_lastDateParameter = Date;
 		_lastViewParameter = View;
 		_lastSelectedParameter = SelectedItem;
+	}
+
+	private void AdoptSelection()
+	{
+		_selected = SelectedItem;
+		if (SelectedItem is not null)
+		{
+			_selectedOverlap = null;
+		}
 	}
 
 	private void AdoptView()
@@ -296,13 +362,22 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	{
 		await ReportFailuresAsync().ConfigureAwait(true);
 
-		if (!ShouldScroll)
+		if (firstRender)
 		{
-			return;
+			await RunScriptAsync("preventKeys", Id, ".pdcal-month, .pdcal-week, .pdcal-agenda", CalendarDefaults.HandledKeys).ConfigureAwait(true);
 		}
 
-		_scrollPending = false;
-		await ScrollToAsync(FindRowAtOrAfter(ScrollToHour!.Value) * HourHeight).ConfigureAwait(true);
+		if (ShouldScroll)
+		{
+			_scrollPending = false;
+			await RunScriptAsync("setProperty", ScrollElement, "scrollTop", FindRowAtOrAfter(ScrollToHour!.Value) * HourHeight).ConfigureAwait(true);
+		}
+
+		if (_revealPending)
+		{
+			_revealPending = false;
+			await RunScriptAsync("scrollIntoViewEx", $"#{ActiveDescendantId}", "auto", "nearest", "nearest").ConfigureAwait(true);
+		}
 	}
 
 	private bool ShouldScroll
@@ -314,30 +389,34 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	}
 
 	/// <summary>
-	/// Scrolls the week view, using the library's common module.
+	/// Runs a function of the library's common module. The calendar works without it, so a failure is only passed on.
 	/// </summary>
-	private async Task ScrollToAsync(double scrollTop)
+	private async Task RunScriptAsync(string function, params object?[] args)
 	{
 		try
 		{
 			_commonModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", JSInteropVersionHelper.CommonJsUrl).ConfigureAwait(true);
 			if (_commonModule is not null)
 			{
-				await _commonModule.InvokeVoidAsync("setProperty", ScrollElement, "scrollTop", scrollTop).ConfigureAwait(true);
+				await _commonModule.InvokeVoidAsync(function, args).ConfigureAwait(true);
 			}
 		}
 		catch (JSDisconnectedException)
 		{
-			// The circuit went away; there is nothing left to scroll.
+			// The circuit has gone, and the page with it.
 		}
 		catch (ObjectDisposedException)
 		{
 			// Fast page switching can dispose the component before the import completes.
 		}
-		catch (JSException ex)
+		catch (JSException ex) when (ExceptionHandler.HasDelegate)
 		{
-			// The week is still shown, only not scrolled.
-			await ComponentExceptionGuard.ReportAsync(ExceptionHandler, ex).ConfigureAwait(true);
+			NoteFailure(nameof(JSRuntime), ex);
+			await ReportFailuresAsync().ConfigureAwait(true);
+		}
+		catch (JSException)
+		{
+			// The calendar is still shown, only without what the script adds.
 		}
 	}
 
@@ -519,13 +598,17 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 			var minimumDuration = HourHeight > 0
 				? TimeSpan.FromHours(Math.Min(LeastItemHeight / HourHeight, CalendarDefaults.StandardDay.TotalHours))
 				: TimeSpan.Zero;
-			_segmentsByDate = segments
+			var layouts = TakeBars(segments)
 				.GroupBy(segment => segment.Date)
-				.ToDictionary(group => group.Key, group => CalendarLayoutEngine.PackColumns(group, minimumDuration));
+				.ToDictionary(group => group.Key, group => CalendarLayoutEngine.FoldOverlaps(group, minimumDuration, MaxItemsSideBySide));
+			_segmentsByDate = layouts.ToDictionary(day => day.Key, day => day.Value.Segments);
+			_overlapsByDate = layouts.ToDictionary(day => day.Key, day => day.Value.Overlaps);
 		}
 		else
 		{
 			_axis = null;
+			_overlapsByDate = [];
+			_bars = [];
 			_segmentsByDate = segments
 				.GroupBy(segment => segment.Date)
 				.ToDictionary(group => group.Key, group => (IReadOnlyList<CalendarSegment<TItem>>)

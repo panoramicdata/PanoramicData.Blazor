@@ -4,25 +4,25 @@
 
 	@if (ShowToolbar)
 	{
-		<div class="pdcal-toolbar" role="toolbar" aria-label="@($"{AriaLabel} navigation")" aria-controls="@($"{Id}-body")">
+		<div class="pdcal-toolbar" role="toolbar" aria-label="@Word(o => o.ToolbarLabel, CalendarName)" aria-controls="@($"{Id}-body")">
 			@if (ShowNavigation)
 			{
 				<div class="btn-group btn-group-sm" role="group">
 					<button type="button"
-							class="btn btn-outline-secondary pdcal-previous"
-							title="@($"Previous {GetPeriodName()}")"
-							aria-label="@($"Previous {GetPeriodName()}")"
+							class="@CurrentOptions.PreviousCssClass pdcal-previous"
+							title="@GetPreviousText()"
+							aria-label="@GetPreviousText()"
 							disabled="@(!CanNavigate(-1))"
 							@onclick="() => NavigateAsync(-1)">
-						<i class="fas fa-chevron-left" aria-hidden="true"></i>
+						@RenderIconOrText(CurrentOptions.PreviousIconCssClass, GetPreviousText())
 					</button>
 					<button type="button"
-							class="btn btn-outline-secondary pdcal-next"
-							title="@($"Next {GetPeriodName()}")"
-							aria-label="@($"Next {GetPeriodName()}")"
+							class="@CurrentOptions.NextCssClass pdcal-next"
+							title="@GetNextText()"
+							aria-label="@GetNextText()"
 							disabled="@(!CanNavigate(1))"
 							@onclick="() => NavigateAsync(1)">
-						<i class="fas fa-chevron-right" aria-hidden="true"></i>
+						@RenderIconOrText(CurrentOptions.NextIconCssClass, GetNextText())
 					</button>
 				</div>
 			}
@@ -30,10 +30,11 @@
 			@if (ShowToday)
 			{
 				<button type="button"
-						class="btn btn-sm btn-outline-secondary pdcal-today-button"
+						class="@CurrentOptions.TodayCssClass pdcal-today-button"
+						title="@GetHoverText(CurrentOptions.TodayIconCssClass, Word(o => o.TodayText))"
 						disabled="@IsDateDisabled(_today)"
 						@onclick="GoToTodayAsync">
-					Today
+					@RenderIconAndText(CurrentOptions.TodayIconCssClass, Word(o => o.TodayText))
 				</button>
 			}
 
@@ -44,16 +45,18 @@
 
 			@if (ShowViewSwitcher && ActiveViews.Count > 1)
 			{
-				<div class="btn-group btn-group-sm pdcal-views" role="group" aria-label="View">
+				<div class="btn-group btn-group-sm pdcal-views" role="group" aria-label="@Word(o => o.ViewsLabel)">
 					@foreach (var view in ActiveViews)
 					{
 						var thisView = view;
 						var isActive = thisView == _view;
+						var (text, iconCssClass) = GetViewLook(thisView);
 						<button type="button"
-								class="btn @(isActive ? "btn-secondary active" : "btn-outline-secondary") pdcal-view-button"
+								class="@(isActive ? CurrentOptions.SelectedViewCssClass : CurrentOptions.ViewCssClass) pdcal-view-button"
+								title="@GetHoverText(iconCssClass, text)"
 								aria-pressed="@(isActive ? "true" : "false")"
 								@onclick="() => SetViewAsync(thisView)">
-							@GetViewName(thisView)
+							@RenderIconAndText(iconCssClass, text)
 						</button>
 					}
 				</div>
@@ -61,7 +64,10 @@
 		</div>
 	}
 
-	<PDBusyOverlay IsBusy="IsLoading" CssClass="d-block pdcal-busy">
+	<PDBusyOverlay IsBusy="IsLoading"
+				   CssClass="d-block pdcal-busy"
+				   OverlayCssClass="@CurrentOptions.LoadingIconCssClass"
+				   OverlayContent="@RenderLoading()">
 		<div class="pdcal-body" id="@($"{Id}-body")">
 			@switch (_view)
 			{
@@ -84,10 +90,9 @@
 	private RenderFragment RenderMonth() => @<div class="pdcal-month"
 		 role="grid"
 		 tabindex="0"
-		 aria-label="@($"{AriaLabel}, {Title}")"
+		 aria-label="@($"{CalendarName}, {Title}")"
 		 aria-activedescendant="@ActiveDescendantId"
-		 @onkeydown="OnKeyDownAsync"
-		 @onkeydown:preventDefault="_preventDefaultKey">
+		 @onkeydown="OnKeyDownAsync">
 
 		<div class="pdcal-month-row pdcal-weekdays" role="row">
 			@foreach (var date in _weeks[0])
@@ -128,12 +133,13 @@
 							@if (hidden > 0)
 							{
 								<button type="button"
-										class="pdcal-more"
+										class="@CurrentOptions.MoreCssClass"
+										title="@GetHoverText(CurrentOptions.MoreIconCssClass, GetMoreLabel(date, segments.Count))"
 										aria-label="@GetMoreLabel(date, segments.Count)"
 										@onclick="() => ShowDayAgendaAsync(date)"
 										@onclick:stopPropagation="true"
 										@onkeydown:stopPropagation="true">
-									+@hidden more
+									@RenderIconAndText(CurrentOptions.MoreIconCssClass, Word(o => o.MoreText, hidden))
 								</button>
 							}
 						</div>
@@ -143,35 +149,49 @@
 		}
 	</div>;
 
-	private RenderFragment RenderWeek() => @<div class="pdcal-week-scroll" @ref="ScrollElement" style="@($"max-height:{ScrollHeight}")">
+	private RenderFragment RenderWeek() => @<div class="@WeekClass" @ref="ScrollElement" style="@WeekStyle">
 		<div class="pdcal-week-canvas">
 			<div class="pdcal-week"
 				 role="grid"
 				 tabindex="0"
-				 aria-label="@($"{AriaLabel}, {Title}")"
+				 aria-label="@($"{CalendarName}, {Title}")"
 				 aria-activedescendant="@ActiveDescendantId"
-				 @onkeydown="OnKeyDownAsync"
-				 @onkeydown:preventDefault="_preventDefaultKey">
+				 @onkeydown="OnKeyDownAsync">
 
 				<div class="pdcal-week-row pdcal-week-header" role="row">
-					<div class="pdcal-axis-corner" role="columnheader"><span class="visually-hidden">Time</span></div>
+					<div class="pdcal-axis-corner" role="columnheader"><span class="visually-hidden">@Word(o => o.HoursLabel)</span>@RenderCorner()</div>
 					@foreach (var day in _dates)
 					{
 						var date = day;
-						var note = GetDayLengthNote(date);
 						<div class="@GetDayClass(date) pdcal-week-day-header"
 							 role="columnheader"
-							 aria-label="@(note is null ? LongDate(date) : $"{LongDate(date)}, {note}")"
+							 aria-label="@(DayHeaderTemplate is null ? GetDayHeaderLabel(date) : null)"
 							 aria-current="@(date == _today ? "date" : null)">
-							<span class="pdcal-weekday-name">@date.ToString("ddd", CultureInfo.CurrentCulture)</span>
-							<span class="pdcal-day-number">@date.Day</span>
-							@if (note is not null)
+							@if (DayHeaderTemplate is null)
 							{
-								<span class="pdcal-day-length badge text-bg-warning">@note</span>
+								@RenderDayHeader(date)
+							}
+							else
+							{
+								<span class="visually-hidden">@GetDayHeaderLabel(date)</span>
+								@RenderTemplate(nameof(DayHeaderTemplate), DayHeaderTemplate, new(date, date == _today, RenderDayHeader(date)), RenderDayHeader(date))
 							}
 						</div>
 					}
 				</div>
+
+				@if (_bars.Count > 0)
+				{
+					<div class="pdcal-week-row pdcal-all-day" role="row">
+						<div class="pdcal-all-day-label" role="rowheader">@Word(o => o.AllDayText)</div>
+						<div class="pdcal-all-day-bars" role="gridcell" aria-colspan="@_dates.Count">
+							@foreach (var bar in _bars)
+							{
+								@RenderBar(bar)
+							}
+						</div>
+					</div>
+				}
 
 				<div class="pdcal-week-body" role="rowgroup" style="@CanvasStyle">
 					@for (var r = 0; r < _axis!.Rows.Count; r++)
@@ -187,10 +207,10 @@
 								<div class="@GetSlotClass(date, slot, rowIndex)"
 									 id="@SlotId(date, rowIndex)"
 									 role="gridcell"
-									 aria-label="@GetSlotLabel(date, slot)"
+									 aria-label="@(slot is null || SlotTemplate is null ? GetSlotLabel(date, slot) : null)"
 									 aria-selected="@(date == _date && rowIndex == _focusedRow ? "true" : "false")"
 									 aria-disabled="@(slot is null || IsDateDisabled(date) ? "true" : null)"
-									 @onclick="() => OnSlotClickAsync(date, slot, rowIndex)"></div>
+									 @onclick="() => OnSlotClickAsync(date, slot, rowIndex)">@RenderSlot(date, slot)</div>
 							}
 						</div>
 					}
@@ -206,10 +226,19 @@
 					<div class="pdcal-week-column" data-date="@date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
 						@foreach (var segment in GetSegments(date))
 						{
-							var style = GetWeekItemStyle(dayIndex, segment);
+							var style = GetWeekItemStyle(dayIndex, segment.Start, segment.End, segment.Column, segment.ColumnCount);
 							if (style is not null)
 							{
 								@RenderItemButton(segment, style)
+							}
+						}
+
+						@foreach (var overlap in GetOverlaps(date))
+						{
+							var style = GetWeekItemStyle(dayIndex, overlap.Start, overlap.End, overlap.Column, overlap.ColumnCount);
+							if (style is not null)
+							{
+								@RenderOverlap(overlap, style)
 							}
 						}
 
@@ -226,12 +255,11 @@
 	private RenderFragment RenderAgenda() => @<div class="pdcal-agenda"
 		 role="region"
 		 tabindex="0"
-		 aria-label="@($"{AriaLabel}, {Title}")"
-		 @onkeydown="OnKeyDownAsync"
-		 @onkeydown:preventDefault="_preventDefaultKey">
+		 aria-label="@($"{CalendarName}, {Title}")"
+		 @onkeydown="OnKeyDownAsync">
 		@if (_segmentsByDate.Count == 0)
 		{
-			<div class="pdcal-empty">@EmptyText</div>
+			<div class="pdcal-empty">@EmptyWording</div>
 		}
 		else
 		{
@@ -249,7 +277,7 @@
 						@LongDate(date)
 						@if (date == _today)
 						{
-							<span class="badge text-bg-primary ms-2">Today</span>
+							<span class="badge text-bg-primary ms-2">@Word(o => o.TodayText)</span>
 						}
 					</h3>
 					<ul class="pdcal-agenda-items list-unstyled">
@@ -265,33 +293,143 @@
 		}
 	</div>;
 
-	private RenderFragment RenderItemButton(CalendarSegment<TItem> segment, string? style) => @<button type="button"
-		 class="@GetItemClass(segment)"
+	private RenderFragment RenderItemButton(CalendarSegment<TItem> segment, string? style) => RenderButton(
+		segment.Item,
+		GetItemClass(segment.Item, segment.ContinuesBefore, segment.ContinuesAfter),
+		style,
+		GetTooltip(segment.Item, segment.IsMultiDay, GetTimeText(segment)),
+		GetItemLabel(segment.Item, $"{LongDate(segment.Date)}, {GetTimeText(segment)}"),
+		RenderSegment(segment));
+
+	private RenderFragment RenderBar(CalendarBar<TItem> bar) => RenderButton(
+		bar.Item,
+		GetItemClass(bar.Item, bar.ContinuesBefore, bar.ContinuesAfter),
+		GetBarStyle(bar),
+		GetTooltip(bar.Item, true, GetBarDays(bar)),
+		GetItemLabel(bar.Item, GetBarDays(bar)),
+		RenderBarContent(bar));
+
+	private RenderFragment RenderButton(TItem item, string cssClass, string? style, string tooltip, string label, RenderFragment content) => @<button type="button"
+		 class="@cssClass"
 		 style="@style"
-		 title="@GetTooltip(segment)"
-		 aria-label="@GetItemLabel(segment)"
-		 aria-pressed="@(IsSelected(segment.Item) ? "true" : "false")"
-		 disabled="@IsItemDisabled(segment.Item)"
-		 @onclick="() => OnItemClickAsync(segment.Item)"
+		 title="@tooltip"
+		 aria-label="@label"
+		 aria-pressed="@(IsSelected(item) ? "true" : "false")"
+		 disabled="@IsItemDisabled(item)"
+		 @onclick="() => OnItemClickAsync(item)"
 		 @onclick:stopPropagation="true"
-		 @ondblclick="() => OnItemDoubleClickAsync(segment.Item)"
+		 @ondblclick="() => OnItemDoubleClickAsync(item)"
 		 @onkeydown:stopPropagation="true">
-		@if (ItemTemplate is null)
+		@content
+	</button>;
+
+	private RenderFragment RenderSegment(CalendarSegment<TItem> segment) => @<text>
+		@if (SegmentTemplate is not null)
+		{
+			@RenderTemplate(nameof(SegmentTemplate), SegmentTemplate, new(segment, _view, GetTimeText(segment), RenderItemText(segment)), RenderItemText(segment))
+		}
+		else if (ItemTemplate is not null)
+		{
+			@RenderTemplate(nameof(ItemTemplate), ItemTemplate, segment.Item, RenderItemText(segment))
+		}
+		else
 		{
 			@RenderItemText(segment)
 		}
-		else if (ExceptionHandler.HasDelegate)
+	</text>;
+
+	private RenderFragment RenderBarContent(CalendarBar<TItem> bar) => AllDayTemplate is null
+		? RenderBarText(bar)
+		: RenderTemplate(nameof(AllDayTemplate), AllDayTemplate, new(bar, RenderBarText(bar)), RenderBarText(bar));
+
+	private RenderFragment RenderBarText(CalendarBar<TItem> bar) => @<span class="pdcal-item-title">@GetItemTitle(bar.Item)</span>;
+
+	private RenderFragment? RenderCorner() => CornerTemplate is null
+		? null
+		: RenderTemplate(nameof(CornerTemplate), _ => CornerTemplate, _view, null);
+
+	private RenderFragment? RenderLoading() => LoadingTemplate is null
+		? null
+		: RenderTemplate(nameof(LoadingTemplate), _ => LoadingTemplate, IsLoading, @<i class="@CurrentOptions.LoadingIconCssClass"></i>);
+
+	private RenderFragment RenderOverlap(CalendarOverlap<TItem> overlap, string style) => @<button type="button"
+		 class="@GetOverlapClass(overlap)"
+		 style="@style"
+		 title="@GetOverlapTooltip(overlap)"
+		 aria-label="@GetOverlapLabel(overlap)"
+		 aria-pressed="@(IsSelected(overlap) ? "true" : "false")"
+		 @onclick="() => OnOverlapClickAsync(overlap)"
+		 @onclick:stopPropagation="true"
+		 @onkeydown:stopPropagation="true">
+		@if (OverlapTemplate is null)
 		{
-			<PDCalendarItemBoundary Failed="OnTemplateFailedAsync">
-				<ChildContent>@ItemTemplate(segment.Item)</ChildContent>
-				<ErrorContent>@RenderItemText(segment)</ErrorContent>
+			@RenderOverlapText(overlap)
+		}
+		else
+		{
+			@RenderTemplate(nameof(OverlapTemplate), OverlapTemplate, new(overlap, GetOverlapTimeText(overlap), RenderOverlapText(overlap)), RenderOverlapText(overlap))
+		}
+	</button>;
+
+	private RenderFragment RenderOverlapText(CalendarOverlap<TItem> overlap) => @<text>
+		<span class="pdcal-item-title">@GetOverlapText(overlap)</span>
+		<span class="pdcal-item-time">@GetOverlapTimeText(overlap)</span>
+	</text>;
+
+	/// <summary>
+	/// Draws the host's content. Where that fails, and the host asks for failures, the fallback is drawn in its place.
+	/// </summary>
+	private RenderFragment RenderTemplate<TContext>(string name, RenderFragment<TContext> template, TContext context, RenderFragment? fallback) => @<text>
+		@if (ExceptionHandler.HasDelegate)
+		{
+			<PDCalendarItemBoundary Failed="ex => OnTemplateFailedAsync(name, ex)">
+				<ChildContent>@template(context)</ChildContent>
+				<ErrorContent>@fallback</ErrorContent>
 			</PDCalendarItemBoundary>
 		}
 		else
 		{
-			@ItemTemplate(segment.Item)
+			@template(context)
 		}
-	</button>;
+	</text>;
+
+	// The host may add to the heading, so its own words are then hidden from a screen reader, which is given the day in full.
+	private RenderFragment RenderDayHeader(DateOnly date) => @<text>
+		<span class="pdcal-weekday-name" aria-hidden="@HiddenByTemplate">@date.ToString("ddd", CultureInfo.CurrentCulture)</span>
+		<span class="pdcal-day-number" aria-hidden="@HiddenByTemplate">@date.Day</span>
+		@if (GetDayLengthNote(date) is { } note)
+		{
+			<span class="pdcal-day-length badge text-bg-warning" aria-hidden="@HiddenByTemplate">@note</span>
+		}
+	</text>;
+
+	private RenderFragment? RenderSlot(DateOnly date, CalendarHourSlot? slot) => slot is null || SlotTemplate is null ? null : @<text>
+		<span class="visually-hidden">@GetSlotLabel(date, slot)</span>
+		@RenderTemplate(nameof(SlotTemplate), SlotTemplate, slot, null)
+	</text>;
+
+	private static RenderFragment RenderIconOrText(string? iconCssClass, string text) => @<text>
+		@if (string.IsNullOrWhiteSpace(iconCssClass))
+		{
+			@text
+		}
+		else
+		{
+			<i class="@iconCssClass" aria-hidden="true"></i>
+		}
+	</text>;
+
+	private RenderFragment RenderIconAndText(string? iconCssClass, string text) => @<text>
+		@if (string.IsNullOrWhiteSpace(iconCssClass))
+		{
+			@text
+		}
+		else
+		{
+			<i class="@iconCssClass" aria-hidden="true"></i>
+			<span class="@CurrentOptions.ButtonTextCssClass">@text</span>
+		}
+	</text>;
 
 	private RenderFragment RenderItemText(CalendarSegment<TItem> segment) => @<text>
 		<span class="pdcal-item-dot" aria-hidden="true"></span>

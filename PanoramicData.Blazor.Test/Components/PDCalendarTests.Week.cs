@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Bunit;
+using Microsoft.AspNetCore.Components.Web;
 using PanoramicData.Blazor.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
@@ -321,6 +322,50 @@ public partial class PDCalendarTests
 	}
 
 	/// <summary>
+	/// Verifies that the browser is told once which keys the calendar handles, in every view.
+	/// </summary>
+	/// <param name="view">The view shown first.</param>
+	[Theory]
+	[InlineData(CalendarView.Month)]
+	[InlineData(CalendarView.Week)]
+	[InlineData(CalendarView.Agenda)]
+	public async Task HandledKeys_AreKeptFromTheBrowser(CalendarView view)
+	{
+		var module = JSInterop.SetupModule(JSInteropVersionHelper.CommonJsUrl);
+		module.Mode = JSRuntimeMode.Loose;
+
+		var calendar = RenderCalendar(view: view);
+		await calendar.InvokeAsync(() => calendar.Instance.SetViewAsync(view == CalendarView.Week ? CalendarView.Month : CalendarView.Week));
+
+		var call = module.VerifyInvoke("preventKeys");
+		call.Arguments[0].Should().Be(calendar.Instance.Id);
+		call.Arguments[1].Should().Be(".pdcal-month, .pdcal-week, .pdcal-agenda");
+		call.Arguments[2].Should().BeEquivalentTo(new[] { "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "Enter", " " });
+	}
+
+	/// <summary>
+	/// Verifies that the hour or day the arrow keys highlight is brought into view, and that a mouse click moves nothing.
+	/// </summary>
+	/// <param name="view">The view.</param>
+	/// <param name="highlighted">The end of the identifier of what one press down from 15 October highlights.</param>
+	[Theory]
+	[InlineData(CalendarView.Week, "-20261015-1")]
+	[InlineData(CalendarView.Month, "-20261022")]
+	public async Task ArrowKeys_KeepTheHighlightInView(CalendarView view, string highlighted)
+	{
+		var module = JSInterop.SetupModule(JSInteropVersionHelper.CommonJsUrl);
+		module.Mode = JSRuntimeMode.Loose;
+		var calendar = RenderCalendar(view: view);
+		await calendar.Find(view == CalendarView.Week ? ".pdcal-slot" : ".pdcal-day").ClickAsync(new MouseEventArgs());
+		await calendar.InvokeAsync(() => calendar.Instance.GoToDateAsync(_oct15));
+		module.VerifyNotInvoke("scrollIntoViewEx");
+
+		await calendar.Find($".pdcal-{view.ToString().ToLowerInvariant()}").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowDown" });
+
+		module.VerifyInvoke("scrollIntoViewEx").Arguments.Should().Equal($"#{calendar.Instance.Id}{highlighted}", "auto", "nearest", "nearest");
+	}
+
+	/// <summary>
 	/// Verifies that an hour after the last visible row scrolls to the last row.
 	/// </summary>
 	[Fact]
@@ -372,8 +417,8 @@ public partial class PDCalendarTests
 		var runtime = new DisconnectingJSRuntime();
 		Services.AddSingleton<IJSRuntime>(runtime);
 		var calendar = RenderWeek(p => p.Add(x => x.ScrollToHour, 8));
-		runtime.Module.Calls.Should().Equal("setProperty");
-		runtime.Module.ArgumentCount.Should().Be(3);
+		runtime.Module.Calls.Should().Equal("preventKeys", "setProperty");
+		runtime.Module.ArgumentCount.Should().Be(6);
 		runtime.Calls.Should().Equal(("import", JSInteropVersionHelper.CommonJsUrl));
 
 		await calendar.Instance.DisposeAsync();
