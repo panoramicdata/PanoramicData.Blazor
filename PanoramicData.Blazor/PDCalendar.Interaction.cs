@@ -41,19 +41,20 @@ public partial class PDCalendar<TItem>
 		}
 
 		await SetDateAsync(date).ConfigureAwait(true);
-		await OnSlotSelected.InvokeAsync(CalendarMath.GetStartOfDay(date, TimeZone)).ConfigureAwait(true);
+		await OnSlotSelected.InvokeAsync(CalendarMath.GetStartOfDay(date, Zone)).ConfigureAwait(true);
 	}
 
-	private async Task OnSlotClickAsync(int dayIndex, int rowIndex)
+	/// <summary>
+	/// Selects an hour. It is given the hour the browser showed, as a late click can arrive once another period is shown.
+	/// </summary>
+	private async Task OnSlotClickAsync(DateOnly date, CalendarHourSlot? slot, int rowIndex)
 	{
-		var date = _dates[dayIndex];
-		var slot = _axis!.GetSlot(dayIndex, rowIndex);
 		if (slot is null || IsDateDisabled(date))
 		{
 			return;
 		}
 
-		_focusedRow = rowIndex;
+		_focusedRow = Math.Clamp(rowIndex, 0, Math.Max(0, (_axis?.Rows.Count ?? 0) - 1));
 		await SetDateAsync(date).ConfigureAwait(true);
 		await OnSlotSelected.InvokeAsync(slot.Start).ConfigureAwait(true);
 	}
@@ -95,7 +96,7 @@ public partial class PDCalendar<TItem>
 	/// </summary>
 	private async Task MoveFocusAsync(int days)
 	{
-		var target = _date.AddDays(days);
+		var target = CalendarMath.AddDays(_date, days);
 		if (!IsDateDisabled(target))
 		{
 			await SetDateAsync(target).ConfigureAwait(true);
@@ -126,7 +127,8 @@ public partial class PDCalendar<TItem>
 		if (_view == CalendarView.Week)
 		{
 			// the focused date is always one of the week's seven columns
-			await OnSlotClickAsync(_date.DayNumber - _dates[0].DayNumber, _focusedRow).ConfigureAwait(true);
+			var slot = _axis!.GetSlot(_date.DayNumber - _dates[0].DayNumber, _focusedRow);
+			await OnSlotClickAsync(_date, slot, _focusedRow).ConfigureAwait(true);
 			return;
 		}
 
@@ -142,11 +144,11 @@ public partial class PDCalendar<TItem>
 
 		return KeySelector is null
 			? EqualityComparer<TItem>.Default.Equals(item, _selected)
-			: Equals(KeySelector(item), KeySelector(_selected));
+			: Ask(nameof(KeySelector), () => Equals(KeySelector(item), KeySelector(_selected)), false);
 	}
 
 	private bool IsItemDisabled(TItem item)
 	{
-		return IsDisabledSelector?.Invoke(item) == true;
+		return Ask(nameof(IsDisabledSelector), () => IsDisabledSelector?.Invoke(item) == true, false);
 	}
 }

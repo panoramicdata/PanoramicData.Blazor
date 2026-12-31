@@ -14,8 +14,10 @@ namespace PanoramicData.Blazor;
 /// or 25 hours. The date arithmetic lives in <see cref="CalendarMath"/> and the layout in
 /// <see cref="CalendarLayoutEngine"/> and <see cref="CalendarTimeAxis"/>, all of which can be used and
 /// tested on their own. No JavaScript is used unless <see cref="ScrollToHour"/> is set.
+/// When the application gives an <see cref="ExceptionHandler"/>, a failure in its own selectors, item template or events is
+/// passed to it rather than ending the Blazor circuit.
 /// </remarks>
-public partial class PDCalendar<TItem> : IAsyncDisposable
+public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 {
 	private readonly string _id = $"pdcal-{ComponentIdSequence.Next()}";
 
@@ -148,10 +150,10 @@ public partial class PDCalendar<TItem> : IAsyncDisposable
 	[Parameter] public int LastVisibleHour { get; set; } = 24;
 
 	/// <summary>Gets or sets the height in pixels of one hour of the week view.</summary>
-	[Parameter] public double SlotHeight { get; set; } = 48;
+	[Parameter] public double SlotHeight { get; set; } = CalendarDefaults.SlotHeight;
 
 	/// <summary>Gets or sets the smallest height in pixels at which an item is drawn in the week view, so that short items stay clickable.</summary>
-	[Parameter] public double MinItemHeight { get; set; } = 22;
+	[Parameter] public double MinItemHeight { get; set; } = CalendarDefaults.MinItemHeight;
 
 	/// <summary>Gets or sets the CSS maximum height of the scrolling area of the week view.</summary>
 	[Parameter] public string ScrollHeight { get; set; } = "36rem";
@@ -160,7 +162,7 @@ public partial class PDCalendar<TItem> : IAsyncDisposable
 	[Parameter] public int? ScrollToHour { get; set; }
 
 	/// <summary>Gets or sets the .NET format string used for times.</summary>
-	[Parameter] public string TimeFormat { get; set; } = "HH:mm";
+	[Parameter] public string TimeFormat { get; set; } = CalendarDefaults.TimeFormat;
 
 	/// <summary>Gets or sets a value indicating whether the toolbar is shown at all.</summary>
 	[Parameter] public bool ShowToolbar { get; set; } = true;
@@ -186,6 +188,12 @@ public partial class PDCalendar<TItem> : IAsyncDisposable
 	/// <summary>Gets or sets extra CSS classes for the outermost element.</summary>
 	[Parameter] public string? CssClass { get; set; }
 
+	/// <summary>
+	/// Gets or sets a delegate called with a failure in the host's own code: a selector, the item template or an event. The rest of the calendar
+	/// is still shown, and each kind of failure is passed on once. Without a delegate, such a failure is thrown.
+	/// </summary>
+	[Parameter] public EventCallback<Exception> ExceptionHandler { get; set; }
+
 	/// <summary>Gets the unique identifier of the outermost element.</summary>
 	public string Id => _id;
 
@@ -200,7 +208,7 @@ public partial class PDCalendar<TItem> : IAsyncDisposable
 
 	/// <summary>Gets the range of time currently shown, from the start of the first day to the start of the day after the last.</summary>
 	public (DateTimeOffset From, DateTimeOffset To) VisibleRange
-		=> CalendarMath.GetVisibleRange(_view, _date, FirstDayOfWeek, AgendaDays, TimeZone);
+		=> CalendarMath.GetVisibleRange(_view, _date, FirstDayOfWeek, AgendaDays, Zone);
 
 	/// <summary>Gets the title of the visible period, such as "October 2026" or "12 to 18 Oct 2026".</summary>
 	public string Title => CalendarMath.GetTitle(_view, _date, FirstDayOfWeek, AgendaDays, CultureInfo.CurrentCulture);
@@ -208,12 +216,13 @@ public partial class PDCalendar<TItem> : IAsyncDisposable
 	/// <summary>Gets or sets the scrolling element of the week view, set by the markup.</summary>
 	protected ElementReference ScrollElement { get; set; }
 
-	private DateOnly Today => CalendarMath.GetDate(Clock.GetUtcNow(), TimeZone);
+	private DateOnly Today => CalendarMath.GetDate(ActiveClock.GetUtcNow(), Zone);
 
 	/// <inheritdoc />
 	protected override async Task OnParametersSetAsync()
 	{
 		_today = Today;
+		AdoptSettings();
 		AdoptParameters();
 		_initialised = true;
 
@@ -261,13 +270,15 @@ public partial class PDCalendar<TItem> : IAsyncDisposable
 	/// <inheritdoc />
 	protected override async Task OnAfterRenderAsync(bool firstRender)
 	{
+		await ReportFailuresAsync().ConfigureAwait(true);
+
 		if (!ShouldScroll)
 		{
 			return;
 		}
 
 		_scrollPending = false;
-		await ScrollToAsync(FindRowAtOrAfter(ScrollToHour!.Value) * SlotHeight).ConfigureAwait(true);
+		await ScrollToAsync(FindRowAtOrAfter(ScrollToHour!.Value) * HourHeight).ConfigureAwait(true);
 	}
 
 	private bool ShouldScroll
@@ -298,6 +309,11 @@ public partial class PDCalendar<TItem> : IAsyncDisposable
 		catch (ObjectDisposedException)
 		{
 			// Fast page switching can dispose the component before the import completes.
+		}
+		catch (JSException ex)
+		{
+			// The week is still shown, only not scrolled.
+			await ComponentExceptionGuard.ReportAsync(ExceptionHandler, ex).ConfigureAwait(true);
 		}
 	}
 
@@ -375,6 +391,7 @@ public partial class PDCalendar<TItem> : IAsyncDisposable
 			return;
 		}
 
+		date = CalendarMath.Clamp(date, MinDate, MaxDate);
 		var dateChanged = date != _date;
 		_date = date;
 		var viewChanged = _view != CalendarView.Agenda;
@@ -403,7 +420,7 @@ public partial class PDCalendar<TItem> : IAsyncDisposable
 	public bool CanNavigate(int periods)
 	{
 		var target = GetNavigationTarget(periods);
-		return CalendarMath.GetVisibleRange(_view, target, FirstDayOfWeek, AgendaDays, TimeZone) != VisibleRange
+		return CalendarMath.GetVisibleRange(_view, target, FirstDayOfWeek, AgendaDays, Zone) != VisibleRange
 			&& !IsDateDisabled(target);
 	}
 
@@ -417,10 +434,11 @@ public partial class PDCalendar<TItem> : IAsyncDisposable
 		return beforeMin || afterMax;
 	}
 
-	private bool IsWeekend(DateOnly date) => WeekendDays.Contains(date.DayOfWeek);
+	private bool IsWeekend(DateOnly date) => ActiveWeekendDays.Contains(date.DayOfWeek);
 
 	private async Task SetDateAsync(DateOnly date)
 	{
+		date = CalendarMath.Clamp(date, MinDate, MaxDate);
 		if (date == _date)
 		{
 			return;
@@ -443,7 +461,14 @@ public partial class PDCalendar<TItem> : IAsyncDisposable
 		}
 
 		_lastRange = range;
-		await OnVisibleRangeChanged.InvokeAsync(range).ConfigureAwait(true);
+		try
+		{
+			await OnVisibleRangeChanged.InvokeAsync(range).ConfigureAwait(true);
+		}
+		catch (Exception ex) when (ExceptionHandler.HasDelegate)
+		{
+			await ComponentExceptionGuard.ReportAsync(ExceptionHandler, ex).ConfigureAwait(true);
+		}
 	}
 
 	/// <summary>
@@ -451,18 +476,25 @@ public partial class PDCalendar<TItem> : IAsyncDisposable
 	/// </summary>
 	private void BuildView()
 	{
-		_dates = CalendarMath.GetVisibleDates(_view, _date, FirstDayOfWeek, AgendaDays);
+		var dates = CalendarMath.GetVisibleDates(_view, _date, FirstDayOfWeek, AgendaDays);
+		if (!dates.SequenceEqual(_dates))
+		{
+			// another period, so a failure in it is news
+			_knownFailures.Clear();
+		}
+
+		_dates = dates;
 		_weeks = _view == CalendarView.Month ? CalendarMath.GetMonthWeeks(_date, FirstDayOfWeek) : [];
 
-		var segments = StartSelector is null || EndSelector is null
-			? []
-			: CalendarLayoutEngine.SplitByDay(Items, StartSelector, EndSelector, _dates, TimeZone);
+		var segments = ReadSegments();
 
 		if (_view == CalendarView.Week)
 		{
-			_axis = CalendarTimeAxis.Create(_dates, TimeZone, FirstVisibleHour, LastVisibleHour);
+			_axis = CalendarTimeAxis.Create(_dates, Zone, FirstVisibleHour, LastVisibleHour);
 			_focusedRow = Math.Clamp(_focusedRow, 0, Math.Max(0, _axis.Rows.Count - 1));
-			var minimumDuration = TimeSpan.FromHours(SlotHeight > 0 ? MinItemHeight / SlotHeight : 0);
+			var minimumDuration = HourHeight > 0
+				? TimeSpan.FromHours(Math.Min(LeastItemHeight / HourHeight, CalendarDefaults.StandardDay.TotalHours))
+				: TimeSpan.Zero;
 			_segmentsByDate = segments
 				.GroupBy(segment => segment.Date)
 				.ToDictionary(group => group.Key, group => CalendarLayoutEngine.PackColumns(group, minimumDuration));
@@ -504,18 +536,18 @@ public partial class PDCalendar<TItem> : IAsyncDisposable
 			return;
 		}
 
-		if (_timer is not null && ReferenceEquals(_timerClock, Clock))
+		if (_timer is not null && ReferenceEquals(_timerClock, ActiveClock))
 		{
 			return;
 		}
 
 		StopTimer();
-		_timerClock = Clock;
+		_timerClock = ActiveClock;
 
 		// tick on each minute boundary, so the indicator moves when the clock's minute does
-		var now = Clock.GetUtcNow();
+		var now = _timerClock.GetUtcNow();
 		var untilNextMinute = TimeSpan.FromMinutes(1) - TimeSpan.FromTicks(now.Ticks % TimeSpan.TicksPerMinute);
-		_timer = Clock.CreateTimer(static state => ((PDCalendar<TItem>)state!).OnTimerElapsed(), this, untilNextMinute, TimeSpan.FromMinutes(1));
+		_timer = _timerClock.CreateTimer(static state => ((PDCalendar<TItem>)state!).OnTimerElapsed(), this, untilNextMinute, TimeSpan.FromMinutes(1));
 	}
 
 	/// <summary>
@@ -574,9 +606,9 @@ public partial class PDCalendar<TItem> : IAsyncDisposable
 			{
 				await _commonModule.DisposeAsync().ConfigureAwait(true);
 			}
-			catch (JSDisconnectedException)
+			catch (Exception ex) when (ex is JSDisconnectedException or JSException or OperationCanceledException or ObjectDisposedException)
 			{
-				// The circuit has already gone, and the module with it.
+				// The page is being left, and the browser drops the module with it.
 			}
 
 			_commonModule = null;

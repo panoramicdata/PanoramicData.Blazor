@@ -95,6 +95,9 @@ public partial class PDCalendarPage
 	private void OnItemDoubleClick(Broadcast broadcast)
 		=> EventManager?.Add(new Event("OnItemDoubleClick", new EventArgument("Title", broadcast.Title)));
 
+	private void OnException(Exception ex)
+		=> EventManager?.Add(new Event("Exception", new EventArgument("Message", ex.Message)));
+
 	private void OnSlotSelected(DateTimeOffset slot)
 	{
 		_lastSlot = slot.ToString("ddd d MMM yyyy HH:mm zzz", CultureInfo.InvariantCulture);

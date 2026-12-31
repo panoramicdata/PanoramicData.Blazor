@@ -20,4 +20,34 @@ internal static class CalendarDefaults
 	/// Gets the length of a day with no daylight saving change.
 	/// </summary>
 	public static TimeSpan StandardDay { get; } = TimeSpan.FromHours(24);
+
+	/// <summary>
+	/// Gets the first date shown. A year is left before it for the days of its week and month, and for the time zone.
+	/// </summary>
+	public static DateOnly FirstDate { get; } = new(2, 1, 1);
+
+	/// <summary>
+	/// Gets the last date shown, with a year left after it for the same reasons.
+	/// </summary>
+	public static DateOnly LastDate { get; } = new(9998, 12, 31);
+
+	/// <summary>
+	/// Gets the most days an agenda shows, about ten years.
+	/// </summary>
+	public static int MaxAgendaDays { get; } = 3660;
+
+	/// <summary>
+	/// Gets the .NET format of a time of day.
+	/// </summary>
+	public static string TimeFormat { get; } = "HH:mm";
+
+	/// <summary>
+	/// Gets the height of an hour in the week view, in pixels.
+	/// </summary>
+	public static double SlotHeight { get; } = 48;
+
+	/// <summary>
+	/// Gets the least height of an item in the week view, in pixels.
+	/// </summary>
+	public static double MinItemHeight { get; } = 22;
 }

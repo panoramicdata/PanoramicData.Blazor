@@ -42,10 +42,10 @@
 				<div class="pdcal-title" id="@TitleId" aria-live="polite">@Title</div>
 			}
 
-			@if (ShowViewSwitcher && AvailableViews.Count > 1)
+			@if (ShowViewSwitcher && ActiveViews.Count > 1)
 			{
 				<div class="btn-group btn-group-sm pdcal-views" role="group" aria-label="View">
-					@foreach (var view in AvailableViews)
+					@foreach (var view in ActiveViews)
 					{
 						var thisView = view;
 						var isActive = thisView == _view;
@@ -190,7 +190,7 @@
 									 aria-label="@GetSlotLabel(date, slot)"
 									 aria-selected="@(date == _date && rowIndex == _focusedRow ? "true" : "false")"
 									 aria-disabled="@(slot is null || IsDateDisabled(date) ? "true" : null)"
-									 @onclick="() => OnSlotClickAsync(dayIndex, rowIndex)"></div>
+									 @onclick="() => OnSlotClickAsync(date, slot, rowIndex)"></div>
 							}
 						</div>
 					}
@@ -278,13 +278,24 @@
 		 @onkeydown:stopPropagation="true">
 		@if (ItemTemplate is null)
 		{
-			<span class="pdcal-item-dot" aria-hidden="true"></span>
-			<span class="pdcal-item-time">@GetTimeText(segment)</span>
-			<span class="pdcal-item-title">@GetItemTitle(segment.Item)</span>
+			@RenderItemText(segment)
+		}
+		else if (ExceptionHandler.HasDelegate)
+		{
+			<PDCalendarItemBoundary Failed="OnTemplateFailedAsync">
+				<ChildContent>@ItemTemplate(segment.Item)</ChildContent>
+				<ErrorContent>@RenderItemText(segment)</ErrorContent>
+			</PDCalendarItemBoundary>
 		}
 		else
 		{
 			@ItemTemplate(segment.Item)
 		}
 	</button>;
+
+	private RenderFragment RenderItemText(CalendarSegment<TItem> segment) => @<text>
+		<span class="pdcal-item-dot" aria-hidden="true"></span>
+		<span class="pdcal-item-time">@GetTimeText(segment)</span>
+		<span class="pdcal-item-title">@GetItemTitle(segment.Item)</span>
+	</text>;
 }

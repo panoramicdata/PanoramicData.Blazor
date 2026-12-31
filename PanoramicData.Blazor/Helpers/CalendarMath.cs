@@ -74,7 +74,7 @@ public static class CalendarMath
 		{
 			CalendarView.Month => [.. GetMonthWeeks(date, firstDayOfWeek).SelectMany(week => week)],
 			CalendarView.Week => GetWeekDates(date, firstDayOfWeek),
-			_ => [.. Enumerable.Range(0, Math.Max(1, agendaDays)).Select(date.AddDays)]
+			_ => [.. Enumerable.Range(0, GetAgendaLength(date, agendaDays)).Select(date.AddDays)]
 		};
 	}
 
@@ -110,9 +110,9 @@ public static class CalendarMath
 	{
 		return view switch
 		{
-			CalendarView.Month => date.AddMonths(periods),
-			CalendarView.Week => date.AddDays(periods * DaysPerWeek),
-			_ => date.AddDays(periods * Math.Max(1, agendaDays))
+			CalendarView.Month => AddMonths(date, periods),
+			CalendarView.Week => AddDays(date, (long)periods * DaysPerWeek),
+			_ => AddDays(date, (long)periods * Math.Clamp(agendaDays, 1, CalendarDefaults.MaxAgendaDays))
 		};
 	}
 
@@ -135,7 +135,36 @@ public static class CalendarMath
 			date = minDate.Value;
 		}
 
-		return date;
+		return AddDays(date, 0);
+	}
+
+	/// <summary>
+	/// Moves a date by a number of days, stopping at the first and last dates the calendar shows.
+	/// </summary>
+	/// <param name="date">The date.</param>
+	/// <param name="days">The number of days; negative to go back.</param>
+	/// <returns>The date moved.</returns>
+	internal static DateOnly AddDays(DateOnly date, long days)
+		=> DateOnly.FromDayNumber((int)Math.Clamp(date.DayNumber + days, CalendarDefaults.FirstDate.DayNumber, CalendarDefaults.LastDate.DayNumber));
+
+	private static DateOnly AddMonths(DateOnly date, int months)
+	{
+		var year = date.Year + (date.Month - 1L + months) / 12d;
+		if (year < CalendarDefaults.FirstDate.Year)
+		{
+			return CalendarDefaults.FirstDate;
+		}
+
+		return year >= CalendarDefaults.LastDate.Year + 1 ? CalendarDefaults.LastDate : date.AddMonths(months);
+	}
+
+	/// <summary>
+	/// Gets how many days an agenda shows, leaving a day after the last for it to end on.
+	/// </summary>
+	private static int GetAgendaLength(DateOnly date, int agendaDays)
+	{
+		var daysLeft = Math.Max(1, DateOnly.MaxValue.DayNumber - date.DayNumber);
+		return Math.Min(Math.Clamp(agendaDays, 1, CalendarDefaults.MaxAgendaDays), daysLeft);
 	}
 
 	/// <summary>

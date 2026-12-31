@@ -122,6 +122,7 @@
 			<li><code>OnVisibleRangeChanged</code>: <code>(DateTimeOffset From, DateTimeOffset To)</code>, raised on first show and on every change of range.</li>
 			<li><code>OnItemSelected</code>: an item was clicked or activated with Enter. <code>SelectedItemChanged</code> is raised only when the selection changes.</li>
 			<li><code>OnItemDoubleClick</code>: an item was double clicked.</li>
+			<li><code>ExceptionHandler</code>: a selector, the item template or an event of yours failed. The rest of the calendar is still shown; without a handler the failure is thrown.</li>
 			<li><code>OnSlotSelected</code>: an empty hour slot (week view) or a day (month and agenda views) was chosen, giving the instant it starts.</li>
 		</ul>
 		<p>
