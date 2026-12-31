@@ -19,6 +19,27 @@ public partial class PDCalendarDocumentation
 
 	private static DateTimeOffset At(int day, int hour, int minute = 0) => new(2026, 10, day, hour, minute, 0, TimeSpan.FromHours(1));
 
+	private const string _optionsCode = """
+		<PDCalendar Options="_options" ... />
+
+		@code {
+		    private readonly PDCalendarOptions _options = new()
+		    {
+		        TodayCssClass = "btn btn-sm btn-primary",
+		        TodayIconCssClass = "fas fa-calendar-day",
+		        MoreText = "{0} others"
+		    };
+		}
+		""";
+
+	private const string _appOptionsCode = """
+		builder.Services.AddPanoramicDataBlazor(options =>
+		{
+		    options.Calendar.TodayText = "Aujourd'hui";
+		    options.Calendar.RangeText = "{0} à {1}";
+		});
+		""";
+
 	private const string _basicCode = """
 		<PDCalendar TItem="Meeting"
 		            Items="_meetings"

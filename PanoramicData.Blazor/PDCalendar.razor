@@ -4,25 +4,25 @@
 
 	@if (ShowToolbar)
 	{
-		<div class="pdcal-toolbar" role="toolbar" aria-label="@($"{AriaLabel} navigation")" aria-controls="@($"{Id}-body")">
+		<div class="pdcal-toolbar" role="toolbar" aria-label="@Word(o => o.ToolbarLabel, CalendarName)" aria-controls="@($"{Id}-body")">
 			@if (ShowNavigation)
 			{
 				<div class="btn-group btn-group-sm" role="group">
 					<button type="button"
-							class="btn btn-outline-secondary pdcal-previous"
-							title="@($"Previous {GetPeriodName()}")"
-							aria-label="@($"Previous {GetPeriodName()}")"
+							class="@CurrentOptions.PreviousCssClass pdcal-previous"
+							title="@GetPreviousText()"
+							aria-label="@GetPreviousText()"
 							disabled="@(!CanNavigate(-1))"
 							@onclick="() => NavigateAsync(-1)">
-						<i class="fas fa-chevron-left" aria-hidden="true"></i>
+						@RenderIconOrText(CurrentOptions.PreviousIconCssClass, GetPreviousText())
 					</button>
 					<button type="button"
-							class="btn btn-outline-secondary pdcal-next"
-							title="@($"Next {GetPeriodName()}")"
-							aria-label="@($"Next {GetPeriodName()}")"
+							class="@CurrentOptions.NextCssClass pdcal-next"
+							title="@GetNextText()"
+							aria-label="@GetNextText()"
 							disabled="@(!CanNavigate(1))"
 							@onclick="() => NavigateAsync(1)">
-						<i class="fas fa-chevron-right" aria-hidden="true"></i>
+						@RenderIconOrText(CurrentOptions.NextIconCssClass, GetNextText())
 					</button>
 				</div>
 			}
@@ -30,10 +30,11 @@
 			@if (ShowToday)
 			{
 				<button type="button"
-						class="btn btn-sm btn-outline-secondary pdcal-today-button"
+						class="@CurrentOptions.TodayCssClass pdcal-today-button"
+						title="@GetHoverText(CurrentOptions.TodayIconCssClass, Word(o => o.TodayText))"
 						disabled="@IsDateDisabled(_today)"
 						@onclick="GoToTodayAsync">
-					Today
+					@RenderIconAndText(CurrentOptions.TodayIconCssClass, Word(o => o.TodayText))
 				</button>
 			}
 
@@ -44,16 +45,18 @@
 
 			@if (ShowViewSwitcher && ActiveViews.Count > 1)
 			{
-				<div class="btn-group btn-group-sm pdcal-views" role="group" aria-label="View">
+				<div class="btn-group btn-group-sm pdcal-views" role="group" aria-label="@Word(o => o.ViewsLabel)">
 					@foreach (var view in ActiveViews)
 					{
 						var thisView = view;
 						var isActive = thisView == _view;
+						var (text, iconCssClass) = GetViewLook(thisView);
 						<button type="button"
-								class="btn @(isActive ? "btn-secondary active" : "btn-outline-secondary") pdcal-view-button"
+								class="@(isActive ? CurrentOptions.SelectedViewCssClass : CurrentOptions.ViewCssClass) pdcal-view-button"
+								title="@GetHoverText(iconCssClass, text)"
 								aria-pressed="@(isActive ? "true" : "false")"
 								@onclick="() => SetViewAsync(thisView)">
-							@GetViewName(thisView)
+							@RenderIconAndText(iconCssClass, text)
 						</button>
 					}
 				</div>
@@ -84,7 +87,7 @@
 	private RenderFragment RenderMonth() => @<div class="pdcal-month"
 		 role="grid"
 		 tabindex="0"
-		 aria-label="@($"{AriaLabel}, {Title}")"
+		 aria-label="@($"{CalendarName}, {Title}")"
 		 aria-activedescendant="@ActiveDescendantId"
 		 @onkeydown="OnKeyDownAsync">
 
@@ -127,12 +130,13 @@
 							@if (hidden > 0)
 							{
 								<button type="button"
-										class="pdcal-more"
+										class="@CurrentOptions.MoreCssClass"
+										title="@GetHoverText(CurrentOptions.MoreIconCssClass, GetMoreLabel(date, segments.Count))"
 										aria-label="@GetMoreLabel(date, segments.Count)"
 										@onclick="() => ShowDayAgendaAsync(date)"
 										@onclick:stopPropagation="true"
 										@onkeydown:stopPropagation="true">
-									+@hidden more
+									@RenderIconAndText(CurrentOptions.MoreIconCssClass, Word(o => o.MoreText, hidden))
 								</button>
 							}
 						</div>
@@ -147,12 +151,12 @@
 			<div class="pdcal-week"
 				 role="grid"
 				 tabindex="0"
-				 aria-label="@($"{AriaLabel}, {Title}")"
+				 aria-label="@($"{CalendarName}, {Title}")"
 				 aria-activedescendant="@ActiveDescendantId"
 				 @onkeydown="OnKeyDownAsync">
 
 				<div class="pdcal-week-row pdcal-week-header" role="row">
-					<div class="pdcal-axis-corner" role="columnheader"><span class="visually-hidden">Time</span></div>
+					<div class="pdcal-axis-corner" role="columnheader"><span class="visually-hidden">@Word(o => o.HoursLabel)</span></div>
 					@foreach (var day in _dates)
 					{
 						var date = day;
@@ -224,11 +228,11 @@
 	private RenderFragment RenderAgenda() => @<div class="pdcal-agenda"
 		 role="region"
 		 tabindex="0"
-		 aria-label="@($"{AriaLabel}, {Title}")"
+		 aria-label="@($"{CalendarName}, {Title}")"
 		 @onkeydown="OnKeyDownAsync">
 		@if (_segmentsByDate.Count == 0)
 		{
-			<div class="pdcal-empty">@EmptyText</div>
+			<div class="pdcal-empty">@EmptyWording</div>
 		}
 		else
 		{
@@ -246,7 +250,7 @@
 						@LongDate(date)
 						@if (date == _today)
 						{
-							<span class="badge text-bg-primary ms-2">Today</span>
+							<span class="badge text-bg-primary ms-2">@Word(o => o.TodayText)</span>
 						}
 					</h3>
 					<ul class="pdcal-agenda-items list-unstyled">
@@ -289,6 +293,29 @@
 			@ItemTemplate(segment.Item)
 		}
 	</button>;
+
+	private static RenderFragment RenderIconOrText(string? iconCssClass, string text) => @<text>
+		@if (string.IsNullOrWhiteSpace(iconCssClass))
+		{
+			@text
+		}
+		else
+		{
+			<i class="@iconCssClass" aria-hidden="true"></i>
+		}
+	</text>;
+
+	private RenderFragment RenderIconAndText(string? iconCssClass, string text) => @<text>
+		@if (string.IsNullOrWhiteSpace(iconCssClass))
+		{
+			@text
+		}
+		else
+		{
+			<i class="@iconCssClass" aria-hidden="true"></i>
+			<span class="@CurrentOptions.ButtonTextCssClass">@text</span>
+		}
+	</text>;
 
 	private RenderFragment RenderItemText(CalendarSegment<TItem> segment) => @<text>
 		<span class="pdcal-item-dot" aria-hidden="true"></span>

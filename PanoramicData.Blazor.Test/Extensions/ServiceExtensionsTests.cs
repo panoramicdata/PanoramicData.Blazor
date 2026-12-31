@@ -61,9 +61,10 @@ public class ServiceExtensionsTests
 			options.Modal.NoCssClass = "btn-dark";
 			options.Widget.SaveIconCssClass = "fa-disk";
 			options.Tree.ChildPageSize = 50;
+			options.Calendar.TodayText = "Now";
 		}).Should().BeSameAs(services);
 
-		services.Should().HaveCount(9);
+		services.Should().HaveCount(10);
 		ShouldRegisterScoped<IBlockOverlayService, BlockOverlayService>(services);
 		services.Should().ContainSingle(d => d.ServiceType == typeof(PDConfirmOptions))
 			.Which.Lifetime.Should().Be(ServiceLifetime.Singleton);
@@ -79,6 +80,7 @@ public class ServiceExtensionsTests
 		provider.GetRequiredService<PDDashboardOptions>().Should().Be(new PDDashboardOptions());
 		provider.GetRequiredService<PDWidgetOptions>().Should().Be(new PDWidgetOptions { SaveIconCssClass = "fa-disk" });
 		provider.GetRequiredService<PDTreeOptions>().Should().Be(new PDTreeOptions { ChildPageSize = 50 });
+		provider.GetRequiredService<PDCalendarOptions>().Should().Be(new PDCalendarOptions { TodayText = "Now" });
 	}
 
 	/// <summary>The registration with options refuses a missing configure action.</summary>

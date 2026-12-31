@@ -182,10 +182,10 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	/// <summary>Gets or sets a value indicating whether the toolbar shows the view switcher.</summary>
 	[Parameter] public bool ShowViewSwitcher { get; set; } = true;
 
-	/// <summary>Gets or sets the text shown by the agenda view when there are no items.</summary>
+	/// <summary>Gets or sets the text shown by the agenda view when there are no items. Unset uses <see cref="PDCalendarOptions.NoItemsText"/>.</summary>
 	[Parameter] public string EmptyText { get; set; } = "No items";
 
-	/// <summary>Gets or sets the accessible label of the calendar.</summary>
+	/// <summary>Gets or sets the accessible label of the calendar. Unset uses <see cref="PDCalendarOptions.CalendarLabel"/>.</summary>
 	[Parameter] public string AriaLabel { get; set; } = "Calendar";
 
 	/// <summary>Gets or sets extra CSS classes for the outermost element.</summary>
@@ -214,7 +214,7 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 		=> CalendarMath.GetVisibleRange(_view, _date, FirstDayOfWeek, AgendaDays, Zone);
 
 	/// <summary>Gets the title of the visible period, such as "October 2026" or "12 to 18 Oct 2026".</summary>
-	public string Title => CalendarMath.GetTitle(_view, _date, FirstDayOfWeek, AgendaDays, CultureInfo.CurrentCulture);
+	public string Title => CalendarMath.GetTitle(_view, _date, FirstDayOfWeek, AgendaDays, CultureInfo.CurrentCulture, CurrentOptions.RangeText);
 
 	/// <summary>Gets or sets the scrolling element of the week view, set by the markup.</summary>
 	protected ElementReference ScrollElement { get; set; }

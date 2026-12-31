@@ -264,6 +264,12 @@ public static class CalendarMath
 	/// <param name="culture">The culture used for month names.</param>
 	/// <returns>The title.</returns>
 	public static string GetTitle(CalendarView view, DateOnly date, DayOfWeek firstDayOfWeek, int agendaDays, CultureInfo culture)
+		=> GetTitle(view, date, firstDayOfWeek, agendaDays, culture, CalendarDefaults.Options.RangeText);
+
+	/// <summary>
+	/// Gets the title of a period, with the host's wording for a range of days.
+	/// </summary>
+	internal static string GetTitle(CalendarView view, DateOnly date, DayOfWeek firstDayOfWeek, int agendaDays, CultureInfo culture, string? rangeText)
 	{
 		if (view == CalendarView.Month)
 		{
@@ -271,7 +277,7 @@ public static class CalendarMath
 		}
 
 		var dates = GetVisibleDates(view, date, firstDayOfWeek, agendaDays);
-		return FormatDateRange(dates[0], dates[^1], culture);
+		return FormatDateRange(dates[0], dates[^1], culture, rangeText);
 	}
 
 	/// <summary>
@@ -283,6 +289,9 @@ public static class CalendarMath
 	/// <param name="culture">The culture used for month names.</param>
 	/// <returns>The formatted range, or a single date when both days are the same.</returns>
 	public static string FormatDateRange(DateOnly first, DateOnly last, CultureInfo culture)
+		=> FormatDateRange(first, last, culture, CalendarDefaults.Options.RangeText);
+
+	private static string FormatDateRange(DateOnly first, DateOnly last, CultureInfo culture, string? rangeText)
 	{
 		if (first == last)
 		{
@@ -293,6 +302,6 @@ public static class CalendarMath
 			? "d MMM yyyy"
 			: first.Month != last.Month ? "d MMM" : "%d";
 
-		return $"{first.ToString(startFormat, culture)} to {last.ToString("d MMM yyyy", culture)}";
+		return CalendarWording.Fill(rangeText, CalendarDefaults.Options.RangeText, first.ToString(startFormat, culture), last.ToString("d MMM yyyy", culture));
 	}
 }

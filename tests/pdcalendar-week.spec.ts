@@ -25,6 +25,8 @@ async function openWeek(page: Page) {
 	await expect
 		.poll(() => page.locator(".pdcal").first().evaluate((el) => "_pdKeys" in el))
 		.toBe(true);
+	// The settings above it leave part of it out of sight, or under the demo site's chat button.
+	await page.locator(".pdcal").first().evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
 }
 
 /** The colour of an item that sets none of its own, on a page set up as given. */
@@ -229,6 +231,8 @@ test.describe("PDCalendar: week view", () => {
 		}
 		const highlighted = page.locator(".pdcal-slot.pdcal-focused").first();
 		await expect(highlighted).toHaveAttribute("id", /-3$/);
+		// Shown in full, so no longer being scrolled to.
+		await expect.poll(() => outlinedSides(page, highlighted)).toEqual(allSides);
 		const box = await highlighted.boundingBox();
 
 		await page.mouse.click((box?.x ?? 0) + 40, (box?.y ?? 0) + 24);

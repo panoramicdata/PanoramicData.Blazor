@@ -13,7 +13,7 @@
 			<li>Items spanning midnight, or several days, appear on every day they cover.</li>
 			<li>A <code>TimeZone</code> decides which day and hour an item falls in, and daylight saving days are drawn with their true 23 or 25 hours.</li>
 			<li><code>OnVisibleRangeChanged</code> tells the host what to load, and <code>IsLoading</code> shows the busy overlay meanwhile.</li>
-			<li>Keyboard accessible, with ARIA grid roles, and no JavaScript unless <code>ScrollToHour</code> is set.</li>
+			<li>Keyboard accessible, with ARIA grid roles.</li>
 		</ul>
 	</section>
 
@@ -112,6 +112,7 @@
 				<tr><td><code>TimeFormat</code></td><td>HH:mm</td><td>The format of times.</td></tr>
 				<tr><td><code>ShowToolbar</code>, <code>ShowNavigation</code>, <code>ShowToday</code>, <code>ShowTitle</code>, <code>ShowViewSwitcher</code></td><td>true</td><td>Hide the toolbar or any part of it.</td></tr>
 				<tr><td><code>EmptyText</code>, <code>AriaLabel</code>, <code>CssClass</code></td><td></td><td>Text for an empty agenda, the accessible name and extra root classes.</td></tr>
+				<tr><td><code>Options</code></td><td>null</td><td>The look of each button, and every word the calendar shows. Unset uses the app's (see <a href="#buttons-and-wording">Buttons and wording</a>).</td></tr>
 			</tbody>
 		</table>
 	</section>
@@ -163,11 +164,28 @@
 		</p>
 	</section>
 
+	<section id="buttons-and-wording">
+		<h2 class="doc-section">Buttons and wording</h2>
+		<p>
+			<code>PDCalendarOptions</code> gives each button a CSS class, which replaces its built-in look, and an icon. It
+			also holds every word the calendar shows, puts in hover text or gives to a screen reader. A number, time or day
+			goes where <code>{0}</code> is. The names of days and months come from the current culture.
+		</p>
+		<pre><code>@_optionsCode</code></pre>
+		<p>Set it on one calendar with <code>Options</code>, or once for a whole app:</p>
+		<pre><code>@_appOptionsCode</code></pre>
+		<p>
+			A calendar's own <code>Options</code> replace the app's. To change one thing and keep the rest, inject the app's
+			<code>PDCalendarOptions</code> and use <code>with</code>. Set <code>ButtonTextCssClass</code> to
+			<code>visually-hidden</code> to show only the icons: the text stays as hover text and for a screen reader.
+		</p>
+	</section>
+
 	<section id="styling">
 		<h2 class="doc-section">Styling</h2>
 		<p>
-			The calendar uses Bootstrap's buttons and colours, follows <code>data-bs-theme</code> and the operating system's
-			dark mode, and exposes CSS variables such as <code>--pd-calendar-item-bg</code>, <code>--pd-calendar-item-fg</code>,
+			The calendar uses Bootstrap's buttons and colours, is light or dark as the page is (from
+			<code>data-bs-theme</code> or its <code>color-scheme</code>), and exposes CSS variables such as <code>--pd-calendar-item-bg</code>, <code>--pd-calendar-item-fg</code>,
 			<code>--pd-calendar-weekend</code>, <code>--pd-calendar-accent</code> and <code>--pd-calendar-now</code>. Set
 			the item variables in a class returned from <code>CssClassSelector</code> to colour items by category.
 		</p>

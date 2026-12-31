@@ -26,18 +26,6 @@ public partial class PDCalendar<TItem>
 		}
 	}
 
-	private static string GetViewName(CalendarView view) => view.ToString();
-
-	private string GetPeriodName()
-	{
-		return _view switch
-		{
-			CalendarView.Month => "month",
-			CalendarView.Week => "week",
-			_ => $"{Math.Max(1, AgendaDays)} days"
-		};
-	}
-
 	private static string LongDate(DateOnly date) => date.ToString("dddd d MMMM yyyy", CultureInfo.CurrentCulture);
 
 	private string GetDayClass(DateOnly date)
@@ -71,8 +59,8 @@ public partial class PDCalendar<TItem>
 	private string GetDayLabel(DateOnly date)
 	{
 		var count = GetSegments(date).Count;
-		var label = $"{LongDate(date)}, {count} {(count == 1 ? "item" : "items")}";
-		return date == _today ? $"{label}, today" : label;
+		var label = $"{LongDate(date)}, {(count == 1 ? Word(o => o.OneItemLabel) : Word(o => o.ItemsLabel, count))}";
+		return date == _today ? $"{label}, {Word(o => o.TodayLabel)}" : label;
 	}
 
 	private string GetItemClass(CalendarSegment<TItem> segment)
@@ -101,18 +89,18 @@ public partial class PDCalendar<TItem>
 	{
 		return (segment.ContinuesBefore, segment.ContinuesAfter) switch
 		{
-			(true, true) => "All day",
-			(true, false) => $"Until {FormatTime(segment.End)}",
-			(false, true) => $"From {FormatTime(segment.Start)}",
+			(true, true) => Word(o => o.AllDayText),
+			(true, false) => Word(o => o.UntilText, FormatTime(segment.End)),
+			(false, true) => Word(o => o.FromText, FormatTime(segment.Start)),
 			_ when segment.Start == segment.End => FormatTime(segment.Start),
-			_ => $"{FormatTime(segment.Start)} to {FormatTime(segment.End)}"
+			_ => Word(o => o.RangeText, FormatTime(segment.Start), FormatTime(segment.End))
 		};
 	}
 
 	private string GetItemLabel(CalendarSegment<TItem> segment)
 	{
 		var label = $"{GetItemTitle(segment.Item)}, {LongDate(segment.Date)}, {GetTimeText(segment)}";
-		return IsItemDisabled(segment.Item) ? $"{label}, unavailable" : label;
+		return IsItemDisabled(segment.Item) ? $"{label}, {Word(o => o.UnavailableLabel)}" : label;
 	}
 
 	/// <summary>
@@ -127,7 +115,7 @@ public partial class PDCalendar<TItem>
 		}
 
 		var range = segment.IsMultiDay
-			? Ask(nameof(StartSelector), () => $"{FormatDateAndTime(StartSelector!(segment.Item))} to {FormatDateAndTime(EndSelector!(segment.Item))}", null)
+			? Ask(nameof(StartSelector), () => Word(o => o.RangeText, FormatDateAndTime(StartSelector!(segment.Item)), FormatDateAndTime(EndSelector!(segment.Item))), null)
 			: null;
 
 		return $"{GetItemTitle(segment.Item)}, {range ?? GetTimeText(segment)}";
@@ -136,8 +124,8 @@ public partial class PDCalendar<TItem>
 	private string FormatDateAndTime(DateTimeOffset instant)
 		=> $"{TimeZoneInfo.ConvertTime(instant, Zone).ToString("d MMM", CultureInfo.CurrentCulture)} {FormatTime(instant)}";
 
-	private static string GetMoreLabel(DateOnly date, int count)
-		=> $"Show all {count} items on {LongDate(date)}";
+	private string GetMoreLabel(DateOnly date, int count)
+		=> Word(o => o.MoreLabel, count, LongDate(date));
 
 	/// <summary>
 	/// Gets the label of an axis row from the first day that has the hour, adding the UTC offset where the
@@ -165,7 +153,7 @@ public partial class PDCalendar<TItem>
 	private string GetSlotLabel(DateOnly date, CalendarHourSlot? slot)
 	{
 		return slot is null
-			? $"{LongDate(date)}, this hour does not occur on this day"
+			? $"{LongDate(date)}, {Word(o => o.NoSuchHourLabel)}"
 			: $"{LongDate(date)}, {FormatTime(slot.Start)}";
 	}
 
@@ -188,7 +176,7 @@ public partial class PDCalendar<TItem>
 	private string? GetDayLengthNote(DateOnly date)
 	{
 		var length = CalendarMath.GetDayLength(date, Zone);
-		return length == CalendarDefaults.StandardDay ? null : $"{F(length.TotalHours)} hours";
+		return length == CalendarDefaults.StandardDay ? null : Word(o => o.DayLengthText, F(length.TotalHours));
 	}
 
 	/// <summary>
