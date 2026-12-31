@@ -86,8 +86,7 @@
 		 tabindex="0"
 		 aria-label="@($"{AriaLabel}, {Title}")"
 		 aria-activedescendant="@ActiveDescendantId"
-		 @onkeydown="OnKeyDownAsync"
-		 @onkeydown:preventDefault="_preventDefaultKey">
+		 @onkeydown="OnKeyDownAsync">
 
 		<div class="pdcal-month-row pdcal-weekdays" role="row">
 			@foreach (var date in _weeks[0])
@@ -150,8 +149,7 @@
 				 tabindex="0"
 				 aria-label="@($"{AriaLabel}, {Title}")"
 				 aria-activedescendant="@ActiveDescendantId"
-				 @onkeydown="OnKeyDownAsync"
-				 @onkeydown:preventDefault="_preventDefaultKey">
+				 @onkeydown="OnKeyDownAsync">
 
 				<div class="pdcal-week-row pdcal-week-header" role="row">
 					<div class="pdcal-axis-corner" role="columnheader"><span class="visually-hidden">Time</span></div>
@@ -227,8 +225,7 @@
 		 role="region"
 		 tabindex="0"
 		 aria-label="@($"{AriaLabel}, {Title}")"
-		 @onkeydown="OnKeyDownAsync"
-		 @onkeydown:preventDefault="_preventDefaultKey">
+		 @onkeydown="OnKeyDownAsync">
 		@if (_segmentsByDate.Count == 0)
 		{
 			<div class="pdcal-empty">@EmptyText</div>

@@ -13,7 +13,8 @@ namespace PanoramicData.Blazor;
 /// decided by <see cref="TimeZone"/>, including on the days the clocks change, when the week view shows 23
 /// or 25 hours. The date arithmetic lives in <see cref="CalendarMath"/> and the layout in
 /// <see cref="CalendarLayoutEngine"/> and <see cref="CalendarTimeAxis"/>, all of which can be used and
-/// tested on their own. No JavaScript is used unless <see cref="ScrollToHour"/> is set.
+/// tested on their own. JavaScript is used only to keep the keys the calendar
+/// handles from scrolling the page, and to scroll to <see cref="ScrollToHour"/>.
 /// When the application gives an <see cref="ExceptionHandler"/>, a failure in its own selectors, item template or events is
 /// passed to it rather than ending the Blazor circuit.
 /// </remarks>
@@ -31,8 +32,8 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	private TItem? _lastSelectedParameter;
 	private (DateTimeOffset From, DateTimeOffset To)? _lastRange;
 	private int _focusedRow;
-	private bool _preventDefaultKey;
 	private bool _scrollPending;
+	private bool _revealPending;
 	private DateOnly _today;
 	private string? _lastTimeFormat;
 	private string _timeFormat = CalendarDefaults.TimeFormat;
@@ -46,7 +47,7 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	private TimeProvider? _timerClock;
 	private IJSObjectReference? _commonModule;
 
-	/// <summary>Gets or sets the JavaScript runtime, used only to scroll the week view when <see cref="ScrollToHour"/> is set.</summary>
+	/// <summary>Gets or sets the JavaScript runtime, used for the keys the calendar handles and to scroll to <see cref="ScrollToHour"/>.</summary>
 	[Inject] public IJSRuntime JSRuntime { get; set; } = null!;
 
 	/// <summary>Gets or sets the items to show. Only the items within the visible range are laid out, so a host may supply just those (see <see cref="OnVisibleRangeChanged"/>).</summary>
@@ -296,13 +297,22 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	{
 		await ReportFailuresAsync().ConfigureAwait(true);
 
-		if (!ShouldScroll)
+		if (firstRender)
 		{
-			return;
+			await RunScriptAsync("preventKeys", Id, ".pdcal-month, .pdcal-week, .pdcal-agenda", CalendarDefaults.HandledKeys).ConfigureAwait(true);
 		}
 
-		_scrollPending = false;
-		await ScrollToAsync(FindRowAtOrAfter(ScrollToHour!.Value) * HourHeight).ConfigureAwait(true);
+		if (ShouldScroll)
+		{
+			_scrollPending = false;
+			await RunScriptAsync("setProperty", ScrollElement, "scrollTop", FindRowAtOrAfter(ScrollToHour!.Value) * HourHeight).ConfigureAwait(true);
+		}
+
+		if (_revealPending)
+		{
+			_revealPending = false;
+			await RunScriptAsync("scrollIntoViewEx", $"#{ActiveDescendantId}", "auto", "nearest", "nearest").ConfigureAwait(true);
+		}
 	}
 
 	private bool ShouldScroll
@@ -314,30 +324,34 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	}
 
 	/// <summary>
-	/// Scrolls the week view, using the library's common module.
+	/// Runs a function of the library's common module. The calendar works without it, so a failure is only passed on.
 	/// </summary>
-	private async Task ScrollToAsync(double scrollTop)
+	private async Task RunScriptAsync(string function, params object?[] args)
 	{
 		try
 		{
 			_commonModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", JSInteropVersionHelper.CommonJsUrl).ConfigureAwait(true);
 			if (_commonModule is not null)
 			{
-				await _commonModule.InvokeVoidAsync("setProperty", ScrollElement, "scrollTop", scrollTop).ConfigureAwait(true);
+				await _commonModule.InvokeVoidAsync(function, args).ConfigureAwait(true);
 			}
 		}
 		catch (JSDisconnectedException)
 		{
-			// The circuit went away; there is nothing left to scroll.
+			// The circuit has gone, and the page with it.
 		}
 		catch (ObjectDisposedException)
 		{
 			// Fast page switching can dispose the component before the import completes.
 		}
-		catch (JSException ex)
+		catch (JSException ex) when (ExceptionHandler.HasDelegate)
 		{
-			// The week is still shown, only not scrolled.
-			await ComponentExceptionGuard.ReportAsync(ExceptionHandler, ex).ConfigureAwait(true);
+			NoteFailure(nameof(JSRuntime), ex);
+			await ReportFailuresAsync().ConfigureAwait(true);
+		}
+		catch (JSException)
+		{
+			// The calendar is still shown, only without what the script adds.
 		}
 	}
 

@@ -13,12 +13,12 @@
 	--pd-calendar-focus: var(--bs-focus-ring-color, rgba(13, 110, 253, 0.5));
 	--pd-calendar-none: var(--pd-calendar-default-none);
 
-	/* Light is the base definition, so a host that sets no theme at all still gets a complete palette. */
-	--pd-calendar-default-weekend: rgba(0, 0, 0, 0.025);
-	--pd-calendar-default-outside: rgba(0, 0, 0, 0.035);
-	--pd-calendar-default-item-bg: #dbe7fd;
-	--pd-calendar-default-item-fg: #0a3a8a;
-	--pd-calendar-default-none: rgba(0, 0, 0, 0.06);
+	/* Light or dark by the page's color-scheme, so a page that sets none is light whatever the operating system is. */
+	--pd-calendar-default-weekend: light-dark(rgba(0, 0, 0, 0.025), rgba(255, 255, 255, 0.03));
+	--pd-calendar-default-outside: light-dark(rgba(0, 0, 0, 0.035), rgba(255, 255, 255, 0.04));
+	--pd-calendar-default-item-bg: light-dark(#dbe7fd, #1d3557);
+	--pd-calendar-default-item-fg: light-dark(#0a3a8a, #dbe7fd);
+	--pd-calendar-default-none: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.07));
 
 	display: flex;
 	flex-direction: column;
@@ -26,24 +26,15 @@
 	min-width: 0;
 }
 
-[data-bs-theme="dark"] .pdcal,
-[data-theme="dark"] .pdcal {
-	--pd-calendar-default-weekend: rgba(255, 255, 255, 0.03);
-	--pd-calendar-default-outside: rgba(255, 255, 255, 0.04);
-	--pd-calendar-default-item-bg: #1d3557;
-	--pd-calendar-default-item-fg: #dbe7fd;
-	--pd-calendar-default-none: rgba(255, 255, 255, 0.07);
+/* A page that names its theme is taken at its word, whatever its color-scheme. */
+[data-bs-theme="light"] .pdcal,
+[data-theme="light"] .pdcal {
+	color-scheme: light;
 }
 
-/* Hosts that set no theme attribute at all still follow the operating system. */
-@media (prefers-color-scheme: dark) {
-	.pdcal:not([data-bs-theme="light"], [data-theme="light"]) {
-		--pd-calendar-default-weekend: rgba(255, 255, 255, 0.03);
-		--pd-calendar-default-outside: rgba(255, 255, 255, 0.04);
-		--pd-calendar-default-item-bg: #1d3557;
-		--pd-calendar-default-item-fg: #dbe7fd;
-		--pd-calendar-default-none: rgba(255, 255, 255, 0.07);
-	}
+[data-bs-theme="dark"] .pdcal,
+[data-theme="dark"] .pdcal {
+	color-scheme: dark;
 }
 
 /* Toolbar */
@@ -219,8 +210,10 @@
 	cursor: not-allowed;
 }
 
-.pdcal-month:focus-visible .pdcal-focused,
-.pdcal-week:focus-visible .pdcal-focused,
+/* On any focus, not only :focus-visible, so that a click shows at once what it chose */
+.pdcal-month:focus .pdcal-focused,
+.pdcal-week:focus .pdcal-day.pdcal-focused,
+.pdcal-week:focus .pdcal-slot.pdcal-focused::after,
 .pdcal-month .pdcal-focused:focus-within {
 	outline: 2px solid var(--pd-calendar-accent);
 	outline-offset: -2px;
@@ -250,15 +243,18 @@
 /* Week view */
 
 .pdcal-week-scroll {
+	--pdcal-axis-width: 4.75rem;
+	--pdcal-header-height: 3.25rem;
+
 	overflow-y: auto;
+
+	/* The headings stay at the top, so what is scrolled into view stops below them */
+	scroll-padding-top: var(--pdcal-header-height);
 	border: 1px solid var(--pd-calendar-border);
 	border-radius: 0.25rem;
 }
 
 .pdcal-week-canvas {
-	--pdcal-axis-width: 4.75rem;
-	--pdcal-header-height: 3.25rem;
-
 	position: relative;
 }
 
@@ -331,6 +327,19 @@
 	transition: background-color 0.12s ease-in-out;
 }
 
+/* The highlighted hour is outlined over the items that cover it, and lets a click through to them */
+.pdcal-week:focus .pdcal-slot.pdcal-focused {
+	position: relative;
+}
+
+.pdcal-week:focus .pdcal-slot.pdcal-focused::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	pointer-events: none;
+}
+
 .pdcal-slot:hover:not(.pdcal-slot-none, .pdcal-day-disabled) {
 	background-color: var(--pd-calendar-hover);
 }
@@ -356,6 +365,7 @@
 
 .pdcal-week-column .pdcal-item {
 	position: absolute;
+	z-index: 1;
 	flex-direction: column;
 	align-items: flex-start;
 	gap: 0;
@@ -369,9 +379,24 @@
 	display: none;
 }
 
-/* In a narrow time block the title matters most, so it comes before the times */
+/* Drawn inside the item, where neither its neighbours nor the edge of the calendar can cover it */
+.pdcal-week-column .pdcal-item-selected {
+	box-shadow: none;
+	outline: 2px solid var(--pd-calendar-accent);
+	outline-offset: -2px;
+}
+
+/* Drawn around the item, so that it shows on a selected one too, and over its neighbours */
+.pdcal-week-column .pdcal-item:focus-visible {
+	z-index: 2;
+	outline-offset: 1px;
+}
+
+/* In a small time block the title matters most, so it comes before the times and does not shrink to fit them in */
 .pdcal-week-column .pdcal-item-title {
+	flex: none;
 	order: -1;
+	max-height: 100%;
 }
 
 .pdcal-week-column .pdcal-item-time {
@@ -390,11 +415,11 @@
 	border-top-right-radius: 0.2rem;
 }
 
+/* The line runs behind the items so that it crosses no text; its dot stays in front to mark the time */
 .pdcal-now {
 	position: absolute;
 	left: 0;
 	right: 0;
-	z-index: 2;
 	height: 0;
 	border-top: 2px solid var(--pd-calendar-now);
 	pointer-events: none;
@@ -403,6 +428,7 @@
 .pdcal-now::before {
 	content: "";
 	position: absolute;
+	z-index: 2;
 	top: -5px;
 	left: -4px;
 	width: 8px;
@@ -501,7 +527,7 @@
 		font-size: 0.65rem;
 	}
 
-	.pdcal-week-canvas {
+	.pdcal-week-scroll {
 		--pdcal-axis-width: 3.25rem;
 	}
 

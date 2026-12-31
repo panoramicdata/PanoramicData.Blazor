@@ -17,6 +17,11 @@ internal static class CalendarDefaults
 	public static IReadOnlyList<CalendarView> AllViews { get; } = [CalendarView.Month, CalendarView.Week, CalendarView.Agenda];
 
 	/// <summary>
+	/// Gets the keys the calendar acts on. The browser is told of them in advance: by the time one reaches the server it has scrolled.
+	/// </summary>
+	public static IReadOnlyList<string> HandledKeys { get; } = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "Enter", " "];
+
+	/// <summary>
 	/// Gets the length of a day with no daylight saving change.
 	/// </summary>
 	public static TimeSpan StandardDay { get; } = TimeSpan.FromHours(24);

@@ -62,12 +62,10 @@ public partial class PDCalendar<TItem>
 	private async Task OnKeyDownAsync(KeyboardEventArgs args)
 	{
 		var action = GetKeyAction(args.Key);
-
-		// the keys the calendar handles must not also scroll the page
-		_preventDefaultKey = action is not null;
-
 		if (action is not null)
 		{
+			// the browser no longer scrolls for these keys, so the calendar keeps what they highlight in view
+			_revealPending = _view != CalendarView.Agenda;
 			await action().ConfigureAwait(true);
 		}
 	}

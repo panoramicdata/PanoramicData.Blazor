@@ -129,6 +129,22 @@ export function openUrl(url, target) {
 	window.open(url, target);
 }
 
+// Keeps the browser from also acting on keys a component handles, such as by scrolling, while the part of the component
+// matching the selector has the focus. A key pressed on something inside that part is left alone.
+export function preventKeys(id, selector, keys) {
+	var el = document.getElementById(id);
+	if (!el || el._pdKeys) {
+		return;
+	}
+
+	el._pdKeys = new Set(keys);
+	el.addEventListener("keydown", function (event) {
+		if (el._pdKeys.has(event.key) && event.target.matches(selector)) {
+			event.preventDefault();
+		}
+	});
+}
+
 export function removeClass(id, cls) {
 	var el = document.getElementById(id);
 	if (el) {
