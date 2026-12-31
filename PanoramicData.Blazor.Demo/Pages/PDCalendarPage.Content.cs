@@ -19,6 +19,9 @@ public partial class PDCalendarPage
 	/// <summary>Gets or sets whether each hour has the number of shows in it.</summary>
 	protected bool HasHourCounts { get; set; }
 
+	/// <summary>Gets or sets whether the time zone is shown above the hours.</summary>
+	protected bool HasCorner { get; set; }
+
 	/// <summary>Gets or sets whether the examples fail on Wednesdays.</summary>
 	protected bool FailsOnWednesdays { get; set; }
 
@@ -77,6 +80,7 @@ public partial class PDCalendarPage
 		HasOwnItems = isUsed;
 		HasBusyHours = isUsed;
 		HasHourCounts = isUsed;
+		HasCorner = isUsed;
 		FailsOnWednesdays = false;
 	}
 

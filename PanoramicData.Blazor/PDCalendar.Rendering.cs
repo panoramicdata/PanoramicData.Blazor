@@ -213,7 +213,7 @@ public partial class PDCalendar<TItem>
 
 		var top = axis.GetOffset(dayIndex, start, HourHeight);
 		var gap = CalendarDefaults.GetUsableHeight(ItemGap, 0);
-		var height = Math.Max(Math.Max(axis.GetOffset(dayIndex, end, HourHeight) - top, LeastItemHeight) - gap, gap > 0 ? 1 : 0);
+		var height = Math.Max(axis.GetOffset(dayIndex, end, HourHeight) - top - gap, LeastItemHeight);
 		var width = 100d / columnCount;
 		var left = column * width;
 		if (gap > 0)

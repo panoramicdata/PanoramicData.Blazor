@@ -338,8 +338,23 @@
 	height: 1.5rem;
 }
 
-/* There is only just room for a third line, so this one and the number are kept small */
+/* What the host shows above the hours, in line with them */
+.pdcal-axis-corner {
+	display: flex;
+	align-items: flex-end;
+	justify-content: flex-end;
+	padding: 0 0.35rem 0.25rem 0;
+	color: var(--pd-calendar-muted, var(--pd-calendar-default-muted));
+	font-size: 0.7rem;
+}
+
+/*
+ * There is only just room for a third line, so this one and the number are kept small. The colours are those of
+ * Bootstrap's text-bg-warning, which Bootstrap has only from 5.2.
+ */
 .pdcal-day-length {
+	background-color: var(--bs-warning, #ffc107);
+	color: #000;
 	padding: 0.15em 0.3em;
 	font-size: 0.6rem;
 }
@@ -472,7 +487,7 @@
 }
 
 .pdcal-slot:hover:not(.pdcal-slot-none, .pdcal-day-disabled) {
-	background-color: var(--pd-calendar-hover, var(--pd-calendar-default-hover));
+	background-color: var(--pd-calendar-slot-bg, var(--pd-calendar-hover, var(--pd-calendar-default-hover)));
 }
 
 .pdcal-slot-none {
@@ -600,6 +615,12 @@
 
 .pdcal-agenda-day + .pdcal-agenda-day {
 	border-top: 1px solid var(--pd-calendar-grid-line, var(--pd-calendar-default-grid-line));
+}
+
+/* As for the note on a day of 23 or 25 hours, for Bootstrap before 5.2 */
+.pdcal-agenda-date > .badge {
+	background-color: var(--pd-calendar-today-bg, var(--pd-calendar-accent, var(--pd-calendar-default-accent)));
+	color: var(--pd-calendar-today-fg, #fff);
 }
 
 .pdcal-agenda-date {

@@ -159,7 +159,7 @@
 				 @onkeydown="OnKeyDownAsync">
 
 				<div class="pdcal-week-row pdcal-week-header" role="row">
-					<div class="pdcal-axis-corner" role="columnheader"><span class="visually-hidden">@Word(o => o.HoursLabel)</span></div>
+					<div class="pdcal-axis-corner" role="columnheader"><span class="visually-hidden">@Word(o => o.HoursLabel)</span>@RenderCorner()</div>
 					@foreach (var day in _dates)
 					{
 						var date = day;
@@ -343,6 +343,10 @@
 		: RenderTemplate(nameof(AllDayTemplate), AllDayTemplate, new(bar, RenderBarText(bar)), RenderBarText(bar));
 
 	private RenderFragment RenderBarText(CalendarBar<TItem> bar) => @<span class="pdcal-item-title">@GetItemTitle(bar.Item)</span>;
+
+	private RenderFragment? RenderCorner() => CornerTemplate is null
+		? null
+		: RenderTemplate(nameof(CornerTemplate), _ => CornerTemplate, _view, null);
 
 	private RenderFragment? RenderLoading() => LoadingTemplate is null
 		? null

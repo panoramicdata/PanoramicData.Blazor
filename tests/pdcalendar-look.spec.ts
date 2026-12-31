@@ -87,6 +87,40 @@ test.describe("PDCalendar: colours and sizes", () => {
 		await expect(page.locator(".pdcal-all-day")).toHaveCSS("box-shadow", "none");
 	});
 
+	test("an hour with a colour of its own keeps it under the mouse", async ({ page }) => {
+		await openPage(page);
+		await page.addStyleTag({ content: ".busy-hour { --pd-calendar-slot-bg: rgb(53, 101, 173); }" });
+		// An empty hour, clear of the items.
+		const slot = page.locator(".pdcal-week-body .pdcal-week-row").nth(10).locator(".pdcal-slot").first();
+		await slot.evaluate((el) => el.classList.add("busy-hour"));
+		const box = await slot.boundingBox();
+
+		await page.mouse.move((box?.x ?? 0) + (box?.width ?? 0) - 12, (box?.y ?? 0) + 20);
+
+		await expect.poll(() => slot.evaluate((el) => el.matches(":hover"))).toBe(true);
+		await expect(slot).toHaveCSS("background-color", "rgb(53, 101, 173)");
+	});
+
+	test("the badges can be read where Bootstrap is older than 5.2, which has no text-bg classes", async ({ page }) => {
+		await openPage(page);
+		const read = async (selector: string) => {
+			const badge = page.locator(selector).first();
+			await expect(badge).toBeVisible();
+			return badge.evaluate((el) => {
+				el.classList.remove("text-bg-warning", "text-bg-primary");
+				const style = getComputedStyle(el);
+				return [style.color, style.backgroundColor];
+			});
+		};
+
+		await page.locator(".pdcal-view-button", { hasText: "Agenda" }).first().click();
+		expect(await read(".pdcal-agenda-date .badge")).toEqual(["rgb(255, 255, 255)", "rgb(13, 110, 253)"]);
+
+		await page.locator(".calendar-settings-bar").getByRole("button", { name: "Calendar", exact: true }).click();
+		await page.getByRole("button", { name: "Show the Clock Change Week" }).click();
+		expect(await read(".pdcal-day-length")).toEqual(["rgb(0, 0, 0)", "rgb(255, 193, 7)"]);
+	});
+
 	for (const width of [1920, 1280, 800]) {
 		test(`the note on a day of 25 hours has room in its heading: ${width}`, async ({ page }) => {
 			await page.setViewportSize({ width, height: 1000 });

@@ -23,13 +23,17 @@ public partial class PDCalendarTests
 		calendar.FindAll(".pdcal-week-items .pdcal-item").Select(item => item.GetAttribute("style")).Should().Equal(first, second);
 	}
 
-	/// <summary>Verifies that a gap larger than an item still leaves it something to click.</summary>
-	[Fact]
-	public void ItemGap_LargerThanAnItem_LeavesSomethingToClick()
+	/// <summary>Verifies that the space is not taken from the least height of an item, which its name needs.</summary>
+	[Theory]
+	[InlineData(6, 25)]
+	[InlineData(500, 60)]
+	public void ItemGap_LeavesAnItemItsLeastHeight(double gap, int minutes)
 	{
-		var calendar = RenderWeek(p => p.Add(x => x.ItemGap, 500), [_morning]);
+		Show brief = new(10, "Brief", At(15, 9), At(15, 9).AddMinutes(minutes));
 
-		calendar.Find(".pdcal-week-items .pdcal-item").GetAttribute("style").Should().StartWith("top:432px;height:1px;");
+		var calendar = RenderWeek(p => p.Add(x => x.ItemGap, gap), [brief]);
+
+		calendar.Find(".pdcal-week-items .pdcal-item").GetAttribute("style").Should().StartWith("top:432px;height:22px;");
 	}
 
 	/// <summary>Verifies that the spinner is the host's icon, or the usual one.</summary>

@@ -160,6 +160,10 @@
 						<input type="checkbox" class="form-check-input" @bind="HasHourCounts" />
 					</label>
 					<label>
+						<span>CornerTemplate: the time zone</span>
+						<input type="checkbox" class="form-check-input" @bind="HasCorner" />
+					</label>
+					<label>
 						<span>Fail on Wednesdays, to see it cope</span>
 						<input type="checkbox" class="form-check-input" @bind="FailsOnWednesdays" />
 					</label>
@@ -355,6 +359,7 @@
 						DayHeaderTemplate="@(DayHeading.Length == 0 ? null : DayHeader)"
 						SegmentTemplate="@(HasOwnItems ? ItemPart : null)"
 						SlotTemplate="@(HasHourCounts ? HourCount : null)"
+						CornerTemplate="@(HasCorner ? Corner : null)"
 						SlotCssClassSelector="@(HasBusyHours ? GetBusyCssClass : null)"
 						AllDaySelector="@(AllDay.Length == 0 ? null : IsAllDay)"
 						AllDayTemplate="@(HasOwnBars ? Bar : null)"
@@ -419,6 +424,8 @@
 				<strong class="@(day.IsToday ? "text-primary" : "")">@day.Date.ToString("ddd d MMM")</strong>
 			}
 		</text>;
+
+	private RenderFragment Corner => @<text>London</text>;
 
 	private RenderFragment<CalendarItemContext<Broadcast>> ItemPart => part =>
 		@<text>

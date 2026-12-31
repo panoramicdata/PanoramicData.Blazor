@@ -55,6 +55,27 @@ public partial class PDCalendarTests
 		heading.QuerySelector("b")!.TextContent.Should().Be("12 runs");
 	}
 
+	/// <summary>Verifies that the host can say something above the hours, and that they are still named for a screen reader.</summary>
+	[Fact]
+	public void CornerTemplate_IsShownAboveTheHours()
+	{
+		var corner = RenderWeek(p => p.Add(x => x.CornerTemplate, Say("UTC"))).Find(".pdcal-axis-corner");
+
+		Clean(corner).Should().Be("TimeUTC");
+		corner.QuerySelector(".visually-hidden")!.TextContent.Should().Be("Time");
+		Clean(RenderWeek().Find(".pdcal-axis-corner")).Should().Be("Time");
+	}
+
+	/// <summary>Verifies that the corner is left empty when what the host shows there fails.</summary>
+	[Fact]
+	public void CornerTemplate_ThatFails_LeavesTheCornerEmpty()
+	{
+		var calendar = RenderHandled(p => p.Add(x => x.CornerTemplate, _ => Broken<bool>()));
+
+		Clean(calendar.Find(".pdcal-axis-corner")).Should().Be("Time");
+		ShouldHaveFailedOnce();
+	}
+
 	/// <summary>Verifies that an item crossing midnight is drawn as two parts, each knowing its own times and where the item carries on.</summary>
 	[Fact]
 	public void SegmentTemplate_IsGivenThePartOfTheItemOnEachDay()

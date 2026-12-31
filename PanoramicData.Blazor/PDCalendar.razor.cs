@@ -89,6 +89,9 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	/// </summary>
 	[Parameter] public RenderFragment<CalendarDayContext>? DayHeaderTemplate { get; set; }
 
+	/// <summary>Gets or sets what is shown in the corner of the week view, above the hours, such as the time zone they are in.</summary>
+	[Parameter] public RenderFragment? CornerTemplate { get; set; }
+
 	/// <summary>
 	/// Gets or sets the template for the content of each hour of each day in the week view, drawn behind the items. What does not fit in the hour is cut off.
 	/// </summary>
@@ -207,7 +210,7 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	/// <summary>Gets or sets the smallest height in pixels at which an item is drawn in the week view, so that short items stay clickable.</summary>
 	[Parameter] public double MinItemHeight { get; set; } = CalendarDefaults.MinItemHeight;
 
-	/// <summary>Gets or sets the space in pixels left between items in the week view, and between them and the lines of their day.</summary>
+	/// <summary>Gets or sets the space in pixels left between items in the week view, and between them and the lines of their day. An item is never drawn smaller than <see cref="MinItemHeight"/> for it.</summary>
 	[Parameter] public double ItemGap { get; set; }
 
 	/// <summary>Gets or sets the CSS maximum height of the scrolling area of the week view.</summary>

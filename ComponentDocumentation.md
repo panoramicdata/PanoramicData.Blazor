@@ -157,6 +157,7 @@ This component has no public parameters.
 | ItemTemplate | RenderFragment<TItem>? | Gets or sets an optional template for the content of an item, replacing the default title and time. |
 | SegmentTemplate | RenderFragment<CalendarItemContext<TItem>>? | Gets or sets the template for the content of an item, given the part of it that is being drawn. An item that crosses midnight has a part on each day. Used rather than ItemTemplate when both are set. |
 | DayHeaderTemplate | RenderFragment<CalendarDayContext>? | Gets or sets the template for the heading of each day in the week view. The heading's height is the CSS variable `--pd-calendar-header-height`, 3.25rem unless set. |
+| CornerTemplate | RenderFragment? | Gets or sets what is shown in the corner of the week view, above the hours, such as the time zone they are in. |
 | SlotTemplate | RenderFragment<CalendarHourSlot>? | Gets or sets the template for the content of each hour of each day in the week view, drawn behind the items. What does not fit in the hour is cut off. |
 | SlotCssClassSelector | Func<CalendarHourSlot, string?>? | Gets or sets the function returning extra CSS classes for each hour of each day in the week view, for example to set `--pd-calendar-slot-bg`. |
 | AllDaySelector | Func<TItem, bool>? | Gets or sets the function choosing the items drawn in a strip above the hours of the week view, each as a bar across the days it covers, rather than in the hours. Without one, or with nothing to put in it, there is no strip. |
@@ -192,7 +193,7 @@ This component has no public parameters.
 | LastVisibleHour | int | Gets or sets the local hour at which the week view stops, from 1 to 24. |
 | SlotHeight | double | Gets or sets the height in pixels of one hour of the week view. |
 | MinItemHeight | double | Gets or sets the smallest height in pixels at which an item is drawn in the week view, so that short items stay clickable. |
-| ItemGap | double | Gets or sets the space in pixels left between items in the week view, and between them and the lines of their day. |
+| ItemGap | double | Gets or sets the space in pixels left between items in the week view, and between them and the lines of their day. An item is never drawn smaller than MinItemHeight for it. |
 | ScrollHeight | string | Gets or sets the CSS maximum height of the scrolling area of the week view. |
 | ScrollToHour | int? | Gets or sets the local hour the week view scrolls to when it is shown. When null, no scrolling is done. |
 | TimeFormat | string | Gets or sets the .NET format string used for times. |
