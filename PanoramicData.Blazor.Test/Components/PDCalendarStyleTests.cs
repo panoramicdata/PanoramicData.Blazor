@@ -48,7 +48,8 @@ public class PDCalendarStyleTests
 	public void TheHeightOfTheHeadings_CanBeSet()
 	{
 		ComponentStylesheet.Declarations(Stylesheet, ".pdcal-week-scroll").Should().Contain("--pdcal-header-height: var(--pd-calendar-header-height, 3.25rem);");
-		ComponentStylesheet.Declarations(Stylesheet, ".pdcal-week-items").Should().Contain("inset: var(--pdcal-header-height) 0 0 var(--pdcal-axis-width);");
+		ComponentStylesheet.Declarations(Stylesheet, ".pdcal-week-scroll").Should().Contain("--pdcal-top-height: calc(var(--pdcal-header-height) + var(--pdcal-all-day-height));");
+		ComponentStylesheet.Declarations(Stylesheet, ".pdcal-week-items").Should().Contain("inset: var(--pdcal-top-height) 0 0 var(--pdcal-axis-width);");
 	}
 
 	/// <summary>The host can set the colour of an hour, at the weekend too, and what it draws there cannot make the hour taller.</summary>

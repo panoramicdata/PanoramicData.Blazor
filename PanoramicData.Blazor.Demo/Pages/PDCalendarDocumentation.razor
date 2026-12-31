@@ -112,6 +112,8 @@
 				<tr><td><code>DayCssClassSelector</code></td><td>null</td><td>Extra classes for a day.</td></tr>
 				<tr><td><code>DayHeaderTemplate</code></td><td>null</td><td>The heading of each day in the week view.</td></tr>
 				<tr><td><code>SlotTemplate</code>, <code>SlotCssClassSelector</code></td><td>null</td><td>The content of each hour of each day in the week view, and extra classes for it.</td></tr>
+				<tr><td><code>AllDaySelector</code></td><td>null</td><td>Chooses the items drawn in a strip above the hours of the week view (see <a href="#all-day">The all day strip</a>).</td></tr>
+				<tr><td><code>AllDayTemplate</code></td><td>null</td><td>The content of a bar in that strip.</td></tr>
 				<tr><td><code>MaxItemsSideBySide</code></td><td>0</td><td>The most items drawn side by side in the week view, 0 for any number (see <a href="#overlaps">Many items at once</a>).</td></tr>
 				<tr><td><code>OverlapTemplate</code></td><td>null</td><td>The content of a block that stands for several items.</td></tr>
 				<tr><td><code>TimeFormat</code></td><td>HH:mm</td><td>The format of times.</td></tr>
@@ -182,6 +184,23 @@
 		<p>
 			With an <code>ExceptionHandler</code>, a template that fails is passed to it, and only the place it failed in is
 			drawn as it would be without it.
+		</p>
+	</section>
+
+	<section id="all-day">
+		<h2 class="doc-section">The all day strip</h2>
+		<p>
+			An item that lasts for days fills those days' hours in the week view, and one that runs all the time fills every
+			hour. Choose such items with <code>AllDaySelector</code>, for example
+			<code>item =&gt; item.End - item.Start &gt;= TimeSpan.FromDays(1)</code>, and each is drawn in a strip above the hours
+			instead, as a bar across the days it covers. The month and agenda views show them as before, and a week with
+			none has no strip.
+		</p>
+		<p>
+			A bar is selected like any other item. Draw it with <code>AllDayTemplate</code>, which is given the
+			<code>Bar</code>: its days, and whether the item carries on past them. The strip stays in sight with the headings and
+			scrolls when it has many rows: set the CSS variables <code>--pd-calendar-all-day-row-height</code> and
+			<code>--pd-calendar-all-day-max-height</code> to change its size.
 		</p>
 	</section>
 

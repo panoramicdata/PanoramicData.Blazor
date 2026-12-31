@@ -108,6 +108,56 @@ public static class CalendarLayoutEngine
 	}
 
 	/// <summary>
+	/// Joins the segments of each item into a bar across the days it covers, and puts the bars into as few rows as they fit in.
+	/// </summary>
+	/// <typeparam name="TItem">The type of the items.</typeparam>
+	/// <param name="segments">The segments, in the order of their days, as <see cref="SplitByDay"/> gives them.</param>
+	/// <returns>The bars, by the day they start and then the longest first.</returns>
+	internal static IReadOnlyList<CalendarBar<TItem>> ArrangeBars<TItem>(IEnumerable<CalendarSegment<TItem>> segments)
+	{
+		var rowEnds = new List<DateOnly>();
+		var result = new List<CalendarBar<TItem>>();
+
+		foreach (var bar in JoinSegments(segments).OrderBy(bar => bar.FirstDate).ThenByDescending(bar => bar.DayCount))
+		{
+			var row = rowEnds.FindIndex(end => end < bar.FirstDate);
+			if (row < 0)
+			{
+				row = rowEnds.Count;
+				rowEnds.Add(bar.LastDate);
+			}
+
+			rowEnds[row] = bar.LastDate;
+			result.Add(bar with { Row = row });
+		}
+
+		return result;
+	}
+
+	private static List<CalendarBar<TItem>> JoinSegments<TItem>(IEnumerable<CalendarSegment<TItem>> segments)
+	{
+		var bars = new List<CalendarBar<TItem>>();
+		foreach (var segment in segments)
+		{
+			var dayBefore = segment.Date.AddDays(-1);
+			var index = segment.ContinuesBefore
+				? bars.FindIndex(bar => bar.ContinuesAfter && bar.LastDate == dayBefore && EqualityComparer<TItem>.Default.Equals(bar.Item, segment.Item))
+				: -1;
+
+			if (index < 0)
+			{
+				bars.Add(new(segment.Item, segment.Date, segment.Date, segment.ContinuesBefore, segment.ContinuesAfter));
+			}
+			else
+			{
+				bars[index] = bars[index] with { LastDate = segment.Date, ContinuesAfter = segment.ContinuesAfter };
+			}
+		}
+
+		return bars;
+	}
+
+	/// <summary>
 	/// Arranges the segments of one day so that no more than a limit are side by side. Where more are under way at once,
 	/// those are folded into one block; a segment that only overlaps the end of it is still drawn beside it.
 	/// </summary>

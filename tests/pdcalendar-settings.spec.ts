@@ -1,4 +1,4 @@
-import { test, expect as baseExpect, type Page } from "@playwright/test";
+import { test, expect as baseExpect, type Locator, type Page } from "@playwright/test";
 
 // A cold server is slow to start Blazor.
 const expect = baseExpect.configure({ timeout: 15000 });
@@ -26,7 +26,7 @@ test.describe("PDCalendar: the demo page's settings", () => {
 	test("the settings start closed on one line, and each group opens and closes on its own", async ({ page }) => {
 		await page.setViewportSize({ width: 1920, height: 950 });
 		await openPage(page);
-		const names = ["Calendar", "Content", "Overlaps", "Buttons", "Wording"];
+		const names = ["Calendar", "Content", "All Day", "Overlaps", "Buttons", "Wording"];
 		const tops = new Set<number>();
 		for (const name of names) {
 			await expect(toggle(page, name)).toHaveAttribute("aria-expanded", "false");
@@ -74,6 +74,82 @@ test.describe("PDCalendar: the demo page's settings", () => {
 		const three = page.locator(".pdcal-week-body .pdcal-week-row").nth(3).locator(".pdcal-slot");
 		await expect(three.nth(0)).toHaveCSS("background-color", "rgba(255, 193, 7, 0.12)");
 		await expect(three.nth(5)).toHaveCSS("background-color", "rgba(255, 193, 7, 0.12)");
+	});
+
+	test("long events are bars across their days, and the hours still line up below them", async ({ page }) => {
+		await openPage(page);
+		await (await openGroup(page, "All Day")).getByLabel("AllDaySelector").selectOption("long");
+		const bar = page.locator(".pdcal-all-day .pdcal-item", { hasText: "Charity Appeal" });
+		await expect(bar).toBeVisible();
+
+		// Tuesday to Thursday: from the start of the second day's heading to the end of the fourth's.
+		const box = await bar.boundingBox();
+		const tuesday = await page.locator(".pdcal-week-day-header").nth(1).boundingBox();
+		const thursday = await page.locator(".pdcal-week-day-header").nth(3).boundingBox();
+		expect(Math.abs((box?.x ?? 0) - (tuesday?.x ?? 0))).toBeLessThan(6);
+		expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) - (thursday?.x ?? 0) - (thursday?.width ?? 0))).toBeLessThan(6);
+
+		const top = async (locator: Locator) => Math.round((await locator.boundingBox())?.y ?? -1);
+		const lineUp = async () => {
+			const breakfast = page.locator(".pdcal-week-column").first().locator(".pdcal-item", { hasText: "Breakfast" }).first();
+			return Math.abs((await top(breakfast)) - (await top(page.locator(".pdcal-week-body .pdcal-week-row").nth(6).locator(".pdcal-slot").first())));
+		};
+		expect(await lineUp()).toBeLessThan(2);
+
+		// It stays where it is while the hours scroll under it.
+		const before = await top(bar);
+		await page.locator(".pdcal-week-scroll").first().evaluate((el) => el.scrollTo(0, 0));
+		expect(await top(bar)).toBe(before);
+		expect(await lineUp()).toBeLessThan(2);
+		await bar.click();
+		await expect(bar).toHaveClass(/pdcal-item-selected/);
+	});
+
+	test("the hours stay where they are as the strip comes and goes, and as the keyboard moves along it", async ({ page }) => {
+		await openPage(page);
+		const scrolled = () => page.locator(".pdcal-week-scroll").first().evaluate((el) => Math.round(el.scrollTop));
+		await expect.poll(scrolled).toBe(6 * 48);
+		const chosen = (await openGroup(page, "All Day")).getByLabel("AllDaySelector");
+
+		await chosen.selectOption("repeats");
+		const bars = page.locator(".pdcal-all-day .pdcal-item");
+		await expect(bars.nth(3)).toBeVisible();
+		expect(await scrolled()).toBe(6 * 48);
+
+		await bars.first().focus();
+		for (const next of [1, 2, 3]) {
+			await page.keyboard.press("Tab");
+			await expect(bars.nth(next)).toBeFocused();
+			expect(await scrolled()).toBe(6 * 48);
+		}
+
+		await chosen.selectOption("");
+		await expect(bars).toHaveCount(0);
+		expect(await scrolled()).toBe(6 * 48);
+	});
+
+	test("the highlighted hour is not hidden behind the all day strip", async ({ page }) => {
+		await openPage(page);
+		await (await openGroup(page, "All Day")).getByLabel("AllDaySelector").selectOption("repeats");
+		const strip = page.locator(".pdcal-all-day");
+		await expect(strip).toBeVisible();
+		const week = page.locator(".pdcal-week").first();
+		await week.focus();
+		for (let press = 0; press < 12; press++) {
+			await week.press("ArrowDown");
+		}
+
+		for (let hour = 11; hour >= 0; hour--) {
+			await week.press("ArrowUp");
+			const slot = page.locator(".pdcal-slot.pdcal-focused").first();
+			await expect(slot).toHaveAttribute("id", new RegExp(`-${hour}$`));
+			await expect
+				.poll(async () => {
+					const covered = await strip.boundingBox();
+					return Math.round(((await slot.boundingBox())?.y ?? 0) - (covered?.y ?? 0) - (covered?.height ?? 0));
+				})
+				.toBeGreaterThanOrEqual(-1);
+		}
 	});
 
 	test("shows past the limit are one block, outlined when it is clicked, and the rest stay beside it", async ({ page }) => {

@@ -313,6 +313,70 @@ public class CalendarLayoutEngineTests
 		}
 	}
 
+	/// <summary>An item is one bar across the days it covers, however its times fall within them.</summary>
+	[Fact]
+	public void ArrangeBars_AnItemOverSeveralDays_IsOneBar()
+	{
+		var bar = Bars(new Item("A", At(14, 18), At(16, 9))).Should().ContainSingle().Subject;
+
+		(bar.Item.Name, bar.FirstDate, bar.LastDate, bar.DayCount, bar.Row).Should().Be(("A", _oct14, _oct16, 3, 0));
+		(bar.ContinuesBefore, bar.ContinuesAfter).Should().Be((false, false));
+	}
+
+	/// <summary>An item that carries on past the days shown is cut at them, and says so.</summary>
+	[Fact]
+	public void ArrangeBars_AnItemPastTheDaysShown_IsCutAtThem()
+	{
+		var bar = Bars(new Item("A", At(1, 0), At(30, 0))).Should().ContainSingle().Subject;
+
+		(bar.FirstDate, bar.LastDate, bar.ContinuesBefore, bar.ContinuesAfter).Should().Be((_oct14, _oct16, true, true));
+	}
+
+	/// <summary>Bars that share a day are in different rows, the longer first, and a row is used again when it is free.</summary>
+	[Fact]
+	public void ArrangeBars_SharesRowsWhereItCan()
+	{
+		var bars = Bars(
+			new Item("Short", At(14, 9), At(14, 10)),
+			new Item("Long", At(14, 12), At(15, 12)),
+			new Item("Later", At(15, 9), At(15, 10)),
+			new Item("Last", At(16, 9), At(16, 10)));
+
+		bars.Select(bar => (bar.Item.Name, bar.Row)).Should().Equal(("Long", 0), ("Short", 1), ("Later", 1), ("Last", 0));
+	}
+
+	/// <summary>Two items that are equal are still two bars.</summary>
+	[Fact]
+	public void ArrangeBars_EqualItems_AreEachABar()
+	{
+		var item = new Item("A", At(14, 9), At(15, 10));
+
+		Bars(item, item with { }).Select(bar => (bar.DayCount, bar.Row)).Should().Equal((2, 0), (2, 1));
+	}
+
+	/// <summary>Whatever the days hold, every item is one bar and none is drawn over another.</summary>
+	[Fact]
+	public void ArrangeBars_AnyDays_KeepsEveryItemApart()
+	{
+		var random = new Random(7);
+		for (var week = 0; week < 200; week++)
+		{
+			var items = Enumerable.Range(0, random.Next(1, 30))
+				.Select(index => (Name: $"{index}", Start: At(12, 0).AddHours(random.Next(0, 168)), Hours: random.Next(1, 100)))
+				.Select(i => new Item(i.Name, i.Start, i.Start.AddHours(i.Hours)))
+				.ToArray();
+			var dates = Enumerable.Range(12, 7).Select(day => new DateOnly(2026, 10, day)).ToArray();
+
+			var bars = CalendarLayoutEngine.ArrangeBars(Split(items, dates));
+
+			bars.Select(bar => bar.Item).Should().BeEquivalentTo(items);
+			bars.SelectMany((a, i) => bars.Skip(i + 1).Where(b => a.Row == b.Row && a.FirstDate <= b.LastDate && b.FirstDate <= a.LastDate)).Should().BeEmpty();
+		}
+	}
+
+	private static IReadOnlyList<CalendarBar<Item>> Bars(params Item[] items)
+		=> CalendarLayoutEngine.ArrangeBars(Split(items, _oct14, _oct15, _oct16));
+
 	private static string Names(CalendarOverlap<Item> block) => string.Concat(block.Segments.Select(segment => segment.Item.Name));
 
 	private static CalendarDayLayout<Item> Fold(int limit, params (string Name, int StartHour, int StartMinute, int EndHour, int EndMinute)[] items)

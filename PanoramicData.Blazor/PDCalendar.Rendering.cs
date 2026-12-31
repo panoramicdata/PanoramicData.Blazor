@@ -63,15 +63,15 @@ public partial class PDCalendar<TItem>
 		return date == _today ? $"{label}, {Word(o => o.TodayLabel)}" : label;
 	}
 
-	private string GetItemClass(CalendarSegment<TItem> segment)
+	private string GetItemClass(TItem item, bool continuesBefore, bool continuesAfter)
 	{
 		return JoinClasses(
 			"pdcal-item",
-			(IsSelected(segment.Item), "pdcal-item-selected"),
-			(IsItemDisabled(segment.Item), "pdcal-item-disabled"),
-			(segment.ContinuesBefore, "pdcal-item-continues-before"),
-			(segment.ContinuesAfter, "pdcal-item-continues-after"),
-			(true, Ask(nameof(CssClassSelector), () => CssClassSelector?.Invoke(segment.Item), null)));
+			(IsSelected(item), "pdcal-item-selected"),
+			(IsItemDisabled(item), "pdcal-item-disabled"),
+			(continuesBefore, "pdcal-item-continues-before"),
+			(continuesAfter, "pdcal-item-continues-after"),
+			(true, Ask(nameof(CssClassSelector), () => CssClassSelector?.Invoke(item), null)));
 	}
 
 	private string GetItemTitle(TItem item)
@@ -100,28 +100,29 @@ public partial class PDCalendar<TItem>
 		};
 	}
 
-	private string GetItemLabel(CalendarSegment<TItem> segment)
+	private string GetItemLabel(TItem item, string when)
 	{
-		var label = $"{GetItemTitle(segment.Item)}, {LongDate(segment.Date)}, {GetTimeText(segment)}";
-		return IsItemDisabled(segment.Item) ? $"{label}, {Word(o => o.UnavailableLabel)}" : label;
+		var label = $"{GetItemTitle(item)}, {when}";
+		return IsItemDisabled(item) ? $"{label}, {Word(o => o.UnavailableLabel)}" : label;
 	}
 
 	/// <summary>
-	/// Gets the hover text for an item: the caller's tooltip, or the title with the item's whole time range.
+	/// Gets the hover text for an item: the caller's tooltip, or the title with when it is. That is its whole time range
+	/// for an item over several days, unless its times cannot be read, and otherwise the text given.
 	/// </summary>
-	private string GetTooltip(CalendarSegment<TItem> segment)
+	private string GetTooltip(TItem item, bool isMultiDay, string when)
 	{
-		var tooltip = Ask(nameof(TooltipSelector), () => TooltipSelector?.Invoke(segment.Item), null);
+		var tooltip = Ask(nameof(TooltipSelector), () => TooltipSelector?.Invoke(item), null);
 		if (!string.IsNullOrWhiteSpace(tooltip))
 		{
 			return tooltip;
 		}
 
-		var range = segment.IsMultiDay
-			? Ask(nameof(StartSelector), () => Word(o => o.RangeText, FormatDateAndTime(StartSelector!(segment.Item)), FormatDateAndTime(EndSelector!(segment.Item))), null)
+		var range = isMultiDay
+			? Ask(nameof(StartSelector), () => Word(o => o.RangeText, FormatDateAndTime(StartSelector!(item)), FormatDateAndTime(EndSelector!(item))), null)
 			: null;
 
-		return $"{GetItemTitle(segment.Item)}, {range ?? GetTimeText(segment)}";
+		return $"{GetItemTitle(item)}, {range ?? when}";
 	}
 
 	private string FormatDateAndTime(DateTimeOffset instant)

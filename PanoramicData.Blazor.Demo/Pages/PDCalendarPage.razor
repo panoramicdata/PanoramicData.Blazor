@@ -68,7 +68,7 @@
 				<button type="button"
 						class="btn btn-sm btn-secondary"
 						aria-expanded="@(isOpen ? "true" : "false")"
-						aria-controls="@($"calendar-settings-{group.ToLowerInvariant()}")"
+						aria-controls="@($"calendar-settings-{group.ToLowerInvariant().Replace(' ', '-')}")"
 						@onclick="() => ToggleGroup(group)">
 					<i class="fas fa-fw @(isOpen ? "fa-chevron-down" : "fa-chevron-right")" aria-hidden="true"></i>
 					@group
@@ -162,6 +162,27 @@
 					<label>
 						<span>Fail on Wednesdays, to see it cope</span>
 						<input type="checkbox" class="form-check-input" @bind="FailsOnWednesdays" />
+					</label>
+				</div>
+			</fieldset>
+
+			<fieldset class="demo-settings" id="calendar-settings-all-day" aria-label="All Day settings" hidden="@(!_openGroups.Contains("All Day"))">
+				<div class="calendar-settings-buttons">
+					<strong>All Day</strong>
+					<button type="button" class="btn btn-sm btn-secondary" @onclick="ShowFestival">Show the Harbour Festival</button>
+				</div>
+				<div class="calendar-settings-fields">
+					<label>
+						<span>AllDaySelector</span>
+						<select class="form-select form-select-sm" @bind="AllDay" @bind:after="() => _items = GenerateSchedule(_range.From, _range.To)">
+							<option value="">(none)</option>
+							<option value="long">A day or longer</option>
+							<option value="repeats">Those and repeats</option>
+						</select>
+					</label>
+					<label>
+						<span>AllDayTemplate: the number of days</span>
+						<input type="checkbox" class="form-check-input" @bind="HasOwnBars" />
 					</label>
 				</div>
 			</fieldset>
@@ -283,6 +304,8 @@
 						SegmentTemplate="@(HasOwnItems ? ItemPart : null)"
 						SlotTemplate="@(HasHourCounts ? HourCount : null)"
 						SlotCssClassSelector="@(HasBusyHours ? GetBusyCssClass : null)"
+						AllDaySelector="@(AllDay.Length == 0 ? null : IsAllDay)"
+						AllDayTemplate="@(HasOwnBars ? Bar : null)"
 						MaxItemsSideBySide="MaxItemsSideBySide"
 						OverlapTemplate="@(HasOwnBlocks ? Block : null)"
 						OnOverlapSelected="BlockSelected"
@@ -362,6 +385,13 @@
 			{
 				<span class="text-nowrap mt-auto"><i class="fas fa-arrow-down" aria-hidden="true"></i> @(part.View == CalendarView.Month ? "" : "into the next day")</span>
 			}
+		</text>;
+
+	private RenderFragment<CalendarBarContext<Broadcast>> Bar => bar =>
+		@<text>
+			<i class="fas fa-bullhorn" aria-hidden="true"></i>
+			<strong>@bar.Item.Title</strong>
+			<span class="ms-auto">@bar.Bar.DayCount @(bar.Bar.DayCount == 1 ? "day" : "days") this week</span>
 		</text>;
 
 	private RenderFragment<CalendarOverlapContext<Broadcast>> Block => block =>

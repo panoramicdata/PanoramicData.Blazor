@@ -22,6 +22,35 @@ public partial class PDCalendarPage
 	/// <summary>Gets or sets whether the examples fail on Wednesdays.</summary>
 	protected bool FailsOnWednesdays { get; set; }
 
+	/// <summary>Gets or sets which shows go in the all day strip: none, "long" or "repeats".</summary>
+	protected string AllDay { get; set; } = string.Empty;
+
+	/// <summary>Gets or sets whether the bars of the all day strip use the example's template.</summary>
+	protected bool HasOwnBars { get; set; }
+
+	private bool IsAllDay(Broadcast show) => show.End - show.Start >= TimeSpan.FromDays(1) || (AllDay == "repeats" && show.IsRepeat);
+
+	/// <summary>
+	/// Events that last for days, for the all day strip: every week has a few, one of them carrying on into the next.
+	/// </summary>
+	private static IEnumerable<Broadcast> GetLongEvents(DateOnly date)
+	{
+		if (date.DayOfWeek == DayOfWeek.Monday)
+		{
+			yield return Show("City FM", date, "Listener Poll", 9, 24 * 9);
+			yield return Show("Coast Radio", date, "Charity Appeal", 36, 24 * 3.5);
+			yield return Show("Specials", date, "Studio Open Days", 24 * 4, 24 * 6);
+		}
+	}
+
+	private void ShowFestival()
+	{
+		AllDay = "long";
+		Date = new DateOnly(2026, 10, 23);
+		View = CalendarView.Week;
+		_items = GenerateSchedule(_range.From, _range.To);
+	}
+
 	/// <summary>Gets or sets the most shows drawn side by side; 0 for any number.</summary>
 	protected int MaxItemsSideBySide { get; set; }
 

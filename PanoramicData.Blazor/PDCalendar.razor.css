@@ -256,13 +256,23 @@
 .pdcal-week-scroll {
 	--pdcal-axis-width: 4.75rem;
 	--pdcal-header-height: var(--pd-calendar-header-height, 3.25rem);
+	--pdcal-all-day-height: 0px;
+	--pdcal-top-height: calc(var(--pdcal-header-height) + var(--pdcal-all-day-height));
 
 	overflow-y: auto;
 
-	/* The headings stay at the top, so what is scrolled into view stops below them */
-	scroll-padding-top: var(--pdcal-header-height);
+	/* The headings and the all day strip stay at the top, so what is scrolled into view stops below them */
+	scroll-padding-top: var(--pdcal-top-height);
+
+	/* The hours in sight stay the same ones when the all day strip comes or goes */
+	overflow-anchor: none;
 	border: 1px solid var(--pd-calendar-border);
 	border-radius: 0.25rem;
+}
+
+/* Something focused in what stays at the top is in sight already, so the hours are not scrolled to show it */
+.pdcal-week-scroll:has(.pdcal-week-header :focus, .pdcal-all-day :focus) {
+	scroll-padding-top: 0;
 }
 
 .pdcal-week-canvas {
@@ -311,6 +321,57 @@
 
 .pdcal-day-length {
 	font-size: 0.6rem;
+}
+
+/* The all day strip: as tall as its rows, up to a limit past which it scrolls */
+.pdcal-has-all-day {
+	--pdcal-all-day-row: var(--pd-calendar-all-day-row-height, 1.6rem);
+	--pdcal-all-day-height: min(calc(var(--pdcal-all-day-rows) * var(--pdcal-all-day-row) + 0.3rem), var(--pd-calendar-all-day-max-height, 8.3rem));
+}
+
+.pdcal-all-day {
+	position: sticky;
+	top: var(--pdcal-header-height);
+	z-index: 3;
+	height: var(--pdcal-all-day-height);
+	border-bottom: 1px solid var(--pd-calendar-border);
+	background: var(--pd-calendar-bg);
+	-webkit-user-select: none; /* Safari */
+	user-select: none;
+}
+
+.pdcal-all-day-label {
+	padding: 0.35rem 0.35rem 0 0;
+	color: var(--pd-calendar-muted);
+	font-size: 0.7rem;
+	line-height: 1.2;
+	text-align: right;
+}
+
+.pdcal-all-day-bars {
+	grid-column: 2 / -1;
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	grid-auto-rows: var(--pdcal-all-day-row);
+	align-content: start;
+	min-height: 0;
+	height: 100%;
+	padding-top: 0.1rem;
+	overflow: hidden auto;
+	scrollbar-width: thin;
+	background-image: linear-gradient(to right, var(--pd-calendar-grid-line) 1px, transparent 1px);
+	background-size: calc(100% / 7) 100%;
+}
+
+.pdcal-all-day-bars .pdcal-item {
+	width: auto;
+	margin: 1px 2px 1px 3px;
+}
+
+.pdcal-all-day-bars .pdcal-item-selected {
+	box-shadow: none;
+	outline: 2px solid var(--pd-calendar-accent);
+	outline-offset: -2px;
 }
 
 .pdcal-week-body .pdcal-week-row {
@@ -370,7 +431,7 @@
 
 .pdcal-week-items {
 	position: absolute;
-	inset: var(--pdcal-header-height) 0 0 var(--pdcal-axis-width);
+	inset: var(--pdcal-top-height) 0 0 var(--pdcal-axis-width);
 	z-index: 1;
 	display: grid;
 	grid-template-columns: repeat(7, minmax(0, 1fr));

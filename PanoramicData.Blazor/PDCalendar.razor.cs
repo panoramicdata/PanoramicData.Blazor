@@ -100,6 +100,15 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	[Parameter] public Func<CalendarHourSlot, string?>? SlotCssClassSelector { get; set; }
 
 	/// <summary>
+	/// Gets or sets the function choosing the items drawn in a strip above the hours of the week view, each as a bar across
+	/// the days it covers, rather than in the hours. Without one, or with nothing to put in it, there is no strip.
+	/// </summary>
+	[Parameter] public Func<TItem, bool>? AllDaySelector { get; set; }
+
+	/// <summary>Gets or sets the template for the content of a bar in the strip above the hours (see <see cref="AllDaySelector"/>).</summary>
+	[Parameter] public RenderFragment<CalendarBarContext<TItem>>? AllDayTemplate { get; set; }
+
+	/// <summary>
 	/// Gets or sets the most items drawn side by side in the week view. Where more are under way at once, they are drawn as
 	/// one block that can be selected. The default, 0, sets no limit.
 	/// </summary>
@@ -579,7 +588,7 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 			var minimumDuration = HourHeight > 0
 				? TimeSpan.FromHours(Math.Min(LeastItemHeight / HourHeight, CalendarDefaults.StandardDay.TotalHours))
 				: TimeSpan.Zero;
-			var layouts = segments
+			var layouts = TakeBars(segments)
 				.GroupBy(segment => segment.Date)
 				.ToDictionary(group => group.Key, group => CalendarLayoutEngine.FoldOverlaps(group, minimumDuration, MaxItemsSideBySide));
 			_segmentsByDate = layouts.ToDictionary(day => day.Key, day => day.Value.Segments);
@@ -589,6 +598,7 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 		{
 			_axis = null;
 			_overlapsByDate = [];
+			_bars = [];
 			_segmentsByDate = segments
 				.GroupBy(segment => segment.Date)
 				.ToDictionary(group => group.Key, group => (IReadOnlyList<CalendarSegment<TItem>>)

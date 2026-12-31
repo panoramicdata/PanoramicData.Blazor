@@ -146,7 +146,7 @@
 		}
 	</div>;
 
-	private RenderFragment RenderWeek() => @<div class="pdcal-week-scroll" @ref="ScrollElement" style="@($"max-height:{ScrollHeight}")">
+	private RenderFragment RenderWeek() => @<div class="@WeekClass" @ref="ScrollElement" style="@WeekStyle">
 		<div class="pdcal-week-canvas">
 			<div class="pdcal-week"
 				 role="grid"
@@ -176,6 +176,19 @@
 						</div>
 					}
 				</div>
+
+				@if (_bars.Count > 0)
+				{
+					<div class="pdcal-week-row pdcal-all-day" role="row">
+						<div class="pdcal-all-day-label" role="rowheader">@Word(o => o.AllDayText)</div>
+						<div class="pdcal-all-day-bars" role="gridcell" aria-colspan="@_dates.Count">
+							@foreach (var bar in _bars)
+							{
+								@RenderBar(bar)
+							}
+						</div>
+					</div>
+				}
 
 				<div class="pdcal-week-body" role="rowgroup" style="@CanvasStyle">
 					@for (var r = 0; r < _axis!.Rows.Count; r++)
@@ -277,17 +290,37 @@
 		}
 	</div>;
 
-	private RenderFragment RenderItemButton(CalendarSegment<TItem> segment, string? style) => @<button type="button"
-		 class="@GetItemClass(segment)"
+	private RenderFragment RenderItemButton(CalendarSegment<TItem> segment, string? style) => RenderButton(
+		segment.Item,
+		GetItemClass(segment.Item, segment.ContinuesBefore, segment.ContinuesAfter),
+		style,
+		GetTooltip(segment.Item, segment.IsMultiDay, GetTimeText(segment)),
+		GetItemLabel(segment.Item, $"{LongDate(segment.Date)}, {GetTimeText(segment)}"),
+		RenderSegment(segment));
+
+	private RenderFragment RenderBar(CalendarBar<TItem> bar) => RenderButton(
+		bar.Item,
+		GetItemClass(bar.Item, bar.ContinuesBefore, bar.ContinuesAfter),
+		GetBarStyle(bar),
+		GetTooltip(bar.Item, true, GetBarDays(bar)),
+		GetItemLabel(bar.Item, GetBarDays(bar)),
+		RenderBarContent(bar));
+
+	private RenderFragment RenderButton(TItem item, string cssClass, string? style, string tooltip, string label, RenderFragment content) => @<button type="button"
+		 class="@cssClass"
 		 style="@style"
-		 title="@GetTooltip(segment)"
-		 aria-label="@GetItemLabel(segment)"
-		 aria-pressed="@(IsSelected(segment.Item) ? "true" : "false")"
-		 disabled="@IsItemDisabled(segment.Item)"
-		 @onclick="() => OnItemClickAsync(segment.Item)"
+		 title="@tooltip"
+		 aria-label="@label"
+		 aria-pressed="@(IsSelected(item) ? "true" : "false")"
+		 disabled="@IsItemDisabled(item)"
+		 @onclick="() => OnItemClickAsync(item)"
 		 @onclick:stopPropagation="true"
-		 @ondblclick="() => OnItemDoubleClickAsync(segment.Item)"
+		 @ondblclick="() => OnItemDoubleClickAsync(item)"
 		 @onkeydown:stopPropagation="true">
+		@content
+	</button>;
+
+	private RenderFragment RenderSegment(CalendarSegment<TItem> segment) => @<text>
 		@if (SegmentTemplate is not null)
 		{
 			@RenderTemplate(nameof(SegmentTemplate), SegmentTemplate, new(segment, _view, GetTimeText(segment), RenderItemText(segment)), RenderItemText(segment))
@@ -300,7 +333,13 @@
 		{
 			@RenderItemText(segment)
 		}
-	</button>;
+	</text>;
+
+	private RenderFragment RenderBarContent(CalendarBar<TItem> bar) => AllDayTemplate is null
+		? RenderBarText(bar)
+		: RenderTemplate(nameof(AllDayTemplate), AllDayTemplate, new(bar, RenderBarText(bar)), RenderBarText(bar));
+
+	private RenderFragment RenderBarText(CalendarBar<TItem> bar) => @<span class="pdcal-item-title">@GetItemTitle(bar.Item)</span>;
 
 	private RenderFragment RenderOverlap(CalendarOverlap<TItem> overlap, string style) => @<button type="button"
 		 class="@GetOverlapClass(overlap)"
