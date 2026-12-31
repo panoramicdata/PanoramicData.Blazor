@@ -50,4 +50,37 @@ internal static class CalendarDefaults
 	/// Gets the least height of an item in the week view, in pixels.
 	/// </summary>
 	public static double MinItemHeight { get; } = 22;
+
+	/// <summary>
+	/// Gets a height that can be drawn: the one given, or the fallback when it is negative or not a number.
+	/// </summary>
+	public static double GetUsableHeight(double height, double fallback)
+		=> double.IsFinite(height) && height >= 0 ? height : fallback;
+
+	/// <summary>
+	/// Gets a time format .NET accepts. It reads a single letter as a standard format, so "H" needs a % to mean the hour.
+	/// </summary>
+	public static string GetUsableTimeFormat(string? format)
+	{
+		if (string.IsNullOrWhiteSpace(format))
+		{
+			return TimeFormat;
+		}
+
+		string[] candidates = [format, $"%{format}"];
+		return Array.Find(candidates, IsUsableTimeFormat) ?? TimeFormat;
+	}
+
+	private static bool IsUsableTimeFormat(string format)
+	{
+		try
+		{
+			_ = DateTimeOffset.UnixEpoch.ToString(format, CultureInfo.CurrentCulture);
+			return true;
+		}
+		catch (FormatException)
+		{
+			return false;
+		}
+	}
 }

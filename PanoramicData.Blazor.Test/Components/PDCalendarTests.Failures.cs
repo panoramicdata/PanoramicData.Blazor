@@ -429,7 +429,10 @@ public partial class PDCalendarTests
 	private sealed class BrokenScriptRuntime(string failingCall) : FakeJsRuntime
 	{
 		public override object? Resolve(string identifier, object?[] args)
-			=> failingCall == identifier ? throw new JSException("Script failed") : new BrokenScriptModule(failingCall);
+		{
+			ArgumentNullException.ThrowIfNull(args);
+			return failingCall == identifier ? throw new JSException("Script failed") : new BrokenScriptModule(failingCall);
+		}
 	}
 
 	/// <summary>A module on which one call, or being disposed, fails.</summary>
@@ -437,7 +440,10 @@ public partial class PDCalendarTests
 	private sealed class BrokenScriptModule(string failingCall) : FakeJsObject
 	{
 		public override object? Resolve(string identifier, object?[] args)
-			=> failingCall == identifier ? throw new JSException("Script failed") : null;
+		{
+			ArgumentNullException.ThrowIfNull(args);
+			return failingCall == identifier ? throw new JSException("Script failed") : null;
+		}
 
 		public override ValueTask DisposeAsync() => failingCall switch
 		{

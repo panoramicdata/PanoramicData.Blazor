@@ -34,6 +34,8 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	private bool _preventDefaultKey;
 	private bool _scrollPending;
 	private DateOnly _today;
+	private string? _lastTimeFormat;
+	private string _timeFormat = CalendarDefaults.TimeFormat;
 
 	private IReadOnlyList<DateOnly> _dates = [];
 	private IReadOnlyList<IReadOnlyList<DateOnly>> _weeks = [];
@@ -218,6 +220,19 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 
 	private DateOnly Today => CalendarMath.GetDate(ActiveClock.GetUtcNow(), Zone);
 
+	// The settings as they are used: one the host leaves null, or cannot be drawn, gives the default.
+	private TimeZoneInfo Zone => TimeZone ?? TimeZoneInfo.Local;
+
+	private TimeProvider ActiveClock => Clock ?? TimeProvider.System;
+
+	private IReadOnlyCollection<DayOfWeek> ActiveWeekendDays => WeekendDays ?? CalendarDefaults.WeekendDays;
+
+	private IReadOnlyList<CalendarView> ActiveViews => AvailableViews ?? CalendarDefaults.AllViews;
+
+	private double HourHeight => CalendarDefaults.GetUsableHeight(SlotHeight, CalendarDefaults.SlotHeight);
+
+	private double LeastItemHeight => CalendarDefaults.GetUsableHeight(MinItemHeight, CalendarDefaults.MinItemHeight);
+
 	/// <inheritdoc />
 	protected override async Task OnParametersSetAsync()
 	{
@@ -231,6 +246,15 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 		BuildView();
 
 		await RaiseVisibleRangeChangedAsync().ConfigureAwait(true);
+	}
+
+	private void AdoptSettings()
+	{
+		if (TimeFormat != _lastTimeFormat)
+		{
+			_lastTimeFormat = TimeFormat;
+			_timeFormat = CalendarDefaults.GetUsableTimeFormat(TimeFormat);
+		}
 	}
 
 	/// <summary>
