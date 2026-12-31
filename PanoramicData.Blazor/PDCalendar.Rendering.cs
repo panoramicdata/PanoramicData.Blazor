@@ -100,12 +100,6 @@ public partial class PDCalendar<TItem>
 		};
 	}
 
-	private string GetItemLabel(TItem item, string when)
-	{
-		var label = $"{GetItemTitle(item)}, {when}";
-		return IsItemDisabled(item) ? $"{label}, {Word(o => o.UnavailableLabel)}" : label;
-	}
-
 	/// <summary>
 	/// Gets the hover text for an item: the caller's tooltip, or the title with when it is. That is its whole time range
 	/// for an item over several days, unless its times cannot be read, and otherwise the text given.

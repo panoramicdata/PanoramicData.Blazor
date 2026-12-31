@@ -292,12 +292,12 @@ public class CalendarLayoutEngineTests
 	[Fact]
 	public void FoldOverlaps_AnyDay_KeepsEveryItemWithinTheLimit()
 	{
-		var random = new Random(99);
+		var numbers = new Numbers(99);
 		for (var day = 0; day < 300; day++)
 		{
-			var limit = random.Next(1, 5);
-			var segments = Enumerable.Range(0, random.Next(1, 40))
-				.Select(index => (Name: $"{index}", Start: At(15, 0).AddMinutes(random.Next(0, 1300)), Minutes: random.Next(0, 20) == 0 ? 700 : random.Next(0, 120)))
+			var limit = numbers.Pick(1, 5);
+			var segments = Enumerable.Range(0, numbers.Pick(1, 40))
+				.Select(index => (Name: $"{index}", Start: At(15, 0).AddMinutes(numbers.Pick(0, 1300)), Minutes: numbers.Pick(0, 20) == 0 ? 700 : numbers.Pick(0, 120)))
 				.Select(i => new CalendarSegment<Item>(new Item(i.Name, i.Start, i.Start), _oct15, i.Start, i.Start.AddMinutes(i.Minutes), false, false))
 				.ToList();
 
@@ -358,11 +358,11 @@ public class CalendarLayoutEngineTests
 	[Fact]
 	public void ArrangeBars_AnyDays_KeepsEveryItemApart()
 	{
-		var random = new Random(7);
+		var numbers = new Numbers(7);
 		for (var week = 0; week < 200; week++)
 		{
-			var items = Enumerable.Range(0, random.Next(1, 30))
-				.Select(index => (Name: $"{index}", Start: At(12, 0).AddHours(random.Next(0, 168)), Hours: random.Next(1, 100)))
+			var items = Enumerable.Range(0, numbers.Pick(1, 30))
+				.Select(index => (Name: $"{index}", Start: At(12, 0).AddHours(numbers.Pick(0, 168)), Hours: numbers.Pick(1, 100)))
 				.Select(i => new Item(i.Name, i.Start, i.Start.AddHours(i.Hours)))
 				.ToArray();
 			var dates = Enumerable.Range(12, 7).Select(day => new DateOnly(2026, 10, day)).ToArray();
@@ -371,6 +371,18 @@ public class CalendarLayoutEngineTests
 
 			bars.Select(bar => bar.Item).Should().BeEquivalentTo(items);
 			bars.SelectMany((a, i) => bars.Skip(i + 1).Where(b => a.Row == b.Row && a.FirstDate <= b.LastDate && b.FirstDate <= a.LastDate)).Should().BeEmpty();
+		}
+	}
+
+	/// <summary>Picks numbers that look random and are the same on every run, for days made up by the tests.</summary>
+	private sealed class Numbers(uint seed)
+	{
+		private uint _state = seed;
+
+		public int Pick(int from, int before)
+		{
+			_state = unchecked((_state * 1664525) + 1013904223);
+			return from + (int)((_state >> 8) % (uint)(before - from));
 		}
 	}
 

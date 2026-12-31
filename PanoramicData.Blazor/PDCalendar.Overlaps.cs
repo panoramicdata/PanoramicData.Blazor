@@ -7,7 +7,6 @@ public partial class PDCalendar<TItem>
 {
 	private const int NamesInHoverText = 10;
 
-	private Dictionary<DateOnly, IReadOnlyList<CalendarOverlap<TItem>>> _overlapsByDate = [];
 	private (DateOnly Date, DateTimeOffset Start)? _selectedOverlap;
 
 	private IReadOnlyList<CalendarOverlap<TItem>> GetOverlaps(DateOnly date)

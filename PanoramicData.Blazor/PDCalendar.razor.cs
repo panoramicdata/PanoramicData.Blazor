@@ -41,6 +41,7 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	private IReadOnlyList<DateOnly> _dates = [];
 	private IReadOnlyList<IReadOnlyList<DateOnly>> _weeks = [];
 	private Dictionary<DateOnly, IReadOnlyList<CalendarSegment<TItem>>> _segmentsByDate = [];
+	private Dictionary<DateOnly, IReadOnlyList<CalendarOverlap<TItem>>> _overlapsByDate = [];
 	private CalendarTimeAxis? _axis;
 
 	private ITimer? _timer;

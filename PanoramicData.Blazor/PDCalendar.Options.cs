@@ -43,6 +43,12 @@ public partial class PDCalendar<TItem>
 	private string Word(Func<PDCalendarOptions, string> choose, params object[] values)
 		=> CalendarWording.Fill(choose(CurrentOptions), choose(CalendarDefaults.Options), values);
 
+	private string GetItemLabel(TItem item, string when)
+	{
+		var label = $"{GetItemTitle(item)}, {when}";
+		return IsItemDisabled(item) ? $"{label}, {Word(o => o.UnavailableLabel)}" : label;
+	}
+
 	private string GetPreviousText()
 	{
 		return _view switch

@@ -142,7 +142,7 @@ test.describe("PDCalendar: the demo page's settings", () => {
 		for (let hour = 11; hour >= 0; hour--) {
 			await week.press("ArrowUp");
 			const slot = page.locator(".pdcal-slot.pdcal-focused").first();
-			await expect(slot).toHaveAttribute("id", new RegExp(`-${hour}$`));
+			await expect.poll(async () => (await slot.getAttribute("id"))?.split("-").pop()).toBe(`${hour}`);
 			await expect
 				.poll(async () => {
 					const covered = await strip.boundingBox();
