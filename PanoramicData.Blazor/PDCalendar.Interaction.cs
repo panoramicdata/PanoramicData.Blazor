@@ -46,6 +46,35 @@ public partial class PDCalendar<TItem>
 	}
 
 	/// <summary>
+	/// Gives the host every item of a day, or opens the day's agenda for a host that does not ask for them.
+	/// </summary>
+	private async Task OnMoreClickAsync(DateOnly date)
+	{
+		if (!OnMoreSelected.HasDelegate)
+		{
+			await ShowDayAgendaAsync(date).ConfigureAwait(true);
+			return;
+		}
+
+		if (IsDateDisabled(date))
+		{
+			return;
+		}
+
+		await ClearSelectedItemAsync().ConfigureAwait(true);
+		await OnMoreSelected.InvokeAsync(new(date, GetSegments(date))).ConfigureAwait(true);
+	}
+
+	private async Task ClearSelectedItemAsync()
+	{
+		if (_selected is not null)
+		{
+			_selected = default;
+			await SelectedItemChanged.InvokeAsync(default).ConfigureAwait(true);
+		}
+	}
+
+	/// <summary>
 	/// Selects an hour. It is given the hour the browser showed, as a late click can arrive once another period is shown.
 	/// </summary>
 	private async Task OnSlotClickAsync(DateOnly date, CalendarHourSlot? slot, int rowIndex)

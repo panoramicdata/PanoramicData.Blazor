@@ -63,6 +63,15 @@ public partial class PDCalendarPage
 	/// <summary>Gets or sets whether the page handles a block being selected, rather than leaving the calendar to open the agenda.</summary>
 	protected bool HandlesBlocks { get; set; } = true;
 
+	/// <summary>Gets or sets whether the page handles "+n more" in the month view, rather than leaving the calendar to open the agenda.</summary>
+	protected bool HandlesMore { get; set; }
+
+	private EventCallback<CalendarDayItems<Broadcast>> MoreSelected
+		=> HandlesMore ? EventCallback.Factory.Create<CalendarDayItems<Broadcast>>(this, OnMoreSelected) : default;
+
+	private void OnMoreSelected(CalendarDayItems<Broadcast> day)
+		=> EventManager?.Add(new Event("OnMoreSelected", new EventArgument("Date", day.Date), new EventArgument("Items", day.Segments.Count)));
+
 	private CalendarOverlap<Broadcast>? _block;
 
 	private EventCallback<CalendarOverlap<Broadcast>> BlockSelected

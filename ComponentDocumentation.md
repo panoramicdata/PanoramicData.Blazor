@@ -188,6 +188,8 @@ This component has no public parameters.
 | ShadeWeekends | bool | Gets or sets a value indicating whether weekend days are shaded. |
 | WeekendDays | IReadOnlyCollection<DayOfWeek> | Gets or sets the days treated as the weekend. The default is Saturday and Sunday. |
 | MaxItemsPerDay | int | Gets or sets the most items listed in a day of the month view before a "+n more" button is shown, which opens that day's agenda. |
+| MonthOrderSelector | Func<TItem, int>? | Gets or sets where an item comes in a day of the month view, lowest first, so that what matters is not left behind "+n more". Items in the same place stay in time order, as every item does when this is null. The other views are always in time order. |
+| OnMoreSelected | EventCallback<CalendarDayItems<TItem>> | Gets or sets the callback raised when the user selects the "+n more" button of a day in the month view, giving every item of that day. Without one, that day's agenda is opened. |
 | AgendaDays | int | Gets or sets the number of days listed by the agenda view, starting at the focused date. |
 | FirstVisibleHour | int | Gets or sets the first local hour shown by the week view, from 0 to 23. |
 | LastVisibleHour | int | Gets or sets the local hour at which the week view stops, from 1 to 24. |

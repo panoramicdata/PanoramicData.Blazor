@@ -136,7 +136,7 @@
 										class="@CurrentOptions.MoreCssClass"
 										title="@GetHoverText(CurrentOptions.MoreIconCssClass, GetMoreLabel(date, segments.Count))"
 										aria-label="@GetMoreLabel(date, segments.Count)"
-										@onclick="() => ShowDayAgendaAsync(date)"
+										@onclick="() => OnMoreClickAsync(date)"
 										@onclick:stopPropagation="true"
 										@onkeydown:stopPropagation="true">
 									@RenderIconAndText(CurrentOptions.MoreIconCssClass, Word(o => o.MoreText, hidden))

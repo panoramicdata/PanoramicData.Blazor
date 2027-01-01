@@ -46,12 +46,7 @@ public partial class PDCalendar<TItem>
 		}
 
 		_selectedOverlap = (overlap.Date, overlap.Start);
-		if (_selected is not null)
-		{
-			_selected = default;
-			await SelectedItemChanged.InvokeAsync(default).ConfigureAwait(true);
-		}
-
+		await ClearSelectedItemAsync().ConfigureAwait(true);
 		await OnOverlapSelected.InvokeAsync(overlap).ConfigureAwait(true);
 	}
 }

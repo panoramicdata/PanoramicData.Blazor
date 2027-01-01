@@ -196,6 +196,15 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 	/// <summary>Gets or sets the most items listed in a day of the month view before a "+n more" button is shown, which opens that day's agenda.</summary>
 	[Parameter] public int MaxItemsPerDay { get; set; } = 3;
 
+	/// <summary>Gets or sets where an item comes in a day of the month view, lowest first, so that what matters is not left behind "+n more". Items in the same place stay in time order, as every item does when this is null. The other views are always in time order.</summary>
+	[Parameter] public Func<TItem, int>? MonthOrderSelector { get; set; }
+
+	/// <summary>
+	/// Gets or sets the callback raised when the user selects the "+n more" button of a day in the month view, giving
+	/// every item of that day. Without one, that day's agenda is opened.
+	/// </summary>
+	[Parameter] public EventCallback<CalendarDayItems<TItem>> OnMoreSelected { get; set; }
+
 	/// <summary>Gets or sets the number of days listed by the agenda view, starting at the focused date.</summary>
 	[Parameter] public int AgendaDays { get; set; } = 7;
 
@@ -609,12 +618,17 @@ public partial class PDCalendar<TItem> : IAsyncDisposable, IHandleEvent
 			_axis = null;
 			_overlapsByDate = [];
 			_bars = [];
-			_segmentsByDate = segments
-				.GroupBy(segment => segment.Date)
-				.ToDictionary(group => group.Key, group => (IReadOnlyList<CalendarSegment<TItem>>)
-					[.. group.OrderByDescending(segment => segment.IsMultiDay).ThenBy(segment => segment.Start)]);
+			_segmentsByDate = _view == CalendarView.Month && MonthOrderSelector is not null
+				? Ask(nameof(MonthOrderSelector), () => ListByDay(segments, MonthOrderSelector), null) ?? ListByDay(segments, _ => 0)
+				: ListByDay(segments, _ => 0);
 		}
 	}
+
+	private static Dictionary<DateOnly, IReadOnlyList<CalendarSegment<TItem>>> ListByDay(IEnumerable<CalendarSegment<TItem>> segments, Func<TItem, int> order)
+		=> segments
+			.GroupBy(segment => segment.Date)
+			.ToDictionary(group => group.Key, group => (IReadOnlyList<CalendarSegment<TItem>>)
+				[.. group.OrderBy(segment => order(segment.Item)).ThenByDescending(segment => segment.IsMultiDay).ThenBy(segment => segment.Start)]);
 
 	private IReadOnlyList<CalendarSegment<TItem>> GetSegments(DateOnly date)
 	{
