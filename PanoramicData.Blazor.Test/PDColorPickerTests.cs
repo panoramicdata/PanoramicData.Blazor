@@ -177,6 +177,39 @@ public partial class PDColorPickerTests : BunitContext
 	}
 
 	/// <summary>
+	/// Verifies that opening the picker asks the script to place its popup in the viewport, so a scrolling ancestor
+	/// cannot clip it (issue #455), and closing it releases the popup's placement with the outside-click handler.
+	/// </summary>
+	[Fact]
+	public async Task Opening_PlacesThePopupInTheViewport()
+	{
+		var module = JSInterop.SetupModule(ModulePath);
+		var (component, _) = RenderPicker("#112233");
+
+		module.Invocations["placePopup"].Should().BeEmpty("a closed picker has no popup to place");
+
+		await OpenAsync(component);
+		module.VerifyInvoke("placePopup").Arguments[0].Should().Be(component.Instance.Id);
+
+		await OpenAsync(component);
+		module.VerifyInvoke("dispose").Arguments[0].Should().Be(component.Instance.Id);
+	}
+
+	/// <summary>
+	/// Verifies that the popup is placed in the viewport even when the picker does not close on outside clicks.
+	/// </summary>
+	[Fact]
+	public async Task WithoutCloseOnOutsideClick_ThePopupIsStillPlaced()
+	{
+		var module = JSInterop.SetupModule(ModulePath);
+		var (component, _) = RenderPicker("#112233", new ColorPickerOptions { CloseOnOutsideClick = false });
+
+		await OpenAsync(component);
+
+		module.VerifyInvoke("placePopup").Arguments[0].Should().Be(component.Instance.Id);
+	}
+
+	/// <summary>
 	/// Verifies that disposing the picker releases its outside-click handler.
 	/// </summary>
 	[Fact]
