@@ -114,6 +114,18 @@
 						<input type="number" class="form-control form-control-sm" min="0" max="10" @bind="MaxItemsPerDay" />
 					</label>
 					<label>
+						<span>MonthOrderSelector</span>
+						<select class="form-select form-select-sm" @bind="MonthOrder">
+							<option value="">(none)</option>
+							<option value="coast">Coast Radio first</option>
+							<option value="repeats">Repeats last</option>
+						</select>
+					</label>
+					<label>
+						<span>OnMoreSelected (off opens the agenda)</span>
+						<input type="checkbox" class="form-check-input" @bind="HandlesMore" />
+					</label>
+					<label>
 						<span>NowIndicator</span>
 						<input type="checkbox" class="form-check-input" @bind="NowIndicator" />
 					</label>
@@ -341,6 +353,7 @@
 						FirstVisibleHour="FirstVisibleHour"
 						LastVisibleHour="LastVisibleHour"
 						MaxItemsPerDay="MaxItemsPerDay"
+						MonthOrderSelector="@(MonthOrder.Length == 0 ? null : GetMonthOrder)"
 						NowIndicator="NowIndicator"
 						ShadeWeekends="ShadeWeekends"
 						MinDate="MinDate"
@@ -366,6 +379,7 @@
 						MaxItemsSideBySide="MaxItemsSideBySide"
 						OverlapTemplate="@(HasOwnBlocks ? Block : null)"
 						OnOverlapSelected="BlockSelected"
+						OnMoreSelected="MoreSelected"
 						AriaLabel="Radio schedule" />
 		</div>
 

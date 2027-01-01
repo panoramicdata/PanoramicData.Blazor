@@ -108,6 +108,7 @@
 				<tr><td><code>ScrollHeight</code></td><td>36rem</td><td>The maximum height of the week view before it scrolls.</td></tr>
 				<tr><td><code>ScrollToHour</code></td><td>null</td><td>Scrolls the week view to an hour when shown.</td></tr>
 				<tr><td><code>MaxItemsPerDay</code></td><td>3</td><td>Items listed in a month day before a "+n more" button, which opens that day's agenda.</td></tr>
+				<tr><td><code>MonthOrderSelector</code></td><td>null</td><td>Where an item comes in a month day, lowest first, so that what matters is not left behind "+n more", for example <code>item =&gt; item.HasFailed ? 0 : 1</code>. Items in the same place stay in time order, as the other views always are.</td></tr>
 				<tr><td><code>AgendaDays</code></td><td>7</td><td>Days listed by the agenda, starting at the focused date.</td></tr>
 				<tr><td><code>NowIndicator</code></td><td>true</td><td>A line at the current time in the week view, moved every minute.</td></tr>
 				<tr><td><code>ShadeWeekends</code>, <code>WeekendDays</code></td><td>true, Sat and Sun</td><td>Weekend shading.</td></tr>
@@ -133,6 +134,7 @@
 			<li><code>OnVisibleRangeChanged</code>: <code>(DateTimeOffset From, DateTimeOffset To)</code>, raised on first show and on every change of range.</li>
 			<li><code>OnItemSelected</code>: an item was clicked or activated with Enter. <code>SelectedItemChanged</code> is raised only when the selection changes.</li>
 			<li><code>OnItemDoubleClick</code>: an item was double clicked.</li>
+			<li><code>OnMoreSelected</code>: the "+n more" button of a month day was selected, giving every item of that day in the order it lists them. Without a handler, that day's agenda is opened.</li>
 			<li><code>OnOverlapSelected</code>: a block that stands for several items was selected, giving the items in it. Without a handler, the day's agenda is opened when <code>AvailableViews</code> has it.</li>
 			<li><code>ExceptionHandler</code>: a selector, the item template or an event of yours failed. The rest of the calendar is still shown; without a handler the failure is thrown.</li>
 			<li><code>OnSlotSelected</code>: an empty hour slot (week view) or a day (month and agenda views) was chosen, giving the instant it starts.</li>

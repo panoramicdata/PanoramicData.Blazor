@@ -65,6 +65,44 @@ test.describe("PDCalendar: the demo page's settings", () => {
 		expect(await gap()).toBeLessThan(2);
 	});
 
+	test("a day of the month lists what the host puts first, at its real time", async ({ page }) => {
+		await openPage(page);
+		const settings = await openGroup(page, "Calendar");
+		await page.locator(".pdcal").first().getByRole("button", { name: "Month" }).click();
+		const day = page.locator(".pdcal").first().locator(".pdcal-month [role=gridcell]").nth(9);
+		const items = day.locator(".pdcal-item");
+		await expect(items).toHaveCount(3);
+		await expect(items.first()).toContainText("Late Night");
+		const more = (await day.locator(".pdcal-more").innerText()).trim();
+
+		await settings.getByLabel("MonthOrderSelector").selectOption("coast");
+
+		await expect(items.first()).toContainText("Coastal Breakfast");
+		await expect(items.first()).toHaveAttribute("aria-label", /07:00/);
+		await expect(items).toHaveCount(3);
+		expect((await day.locator(".pdcal-more").innerText()).trim()).toBe(more);
+
+		await settings.getByLabel("MonthOrderSelector").selectOption("");
+		await expect(items.first()).toContainText("Late Night");
+	});
+
+	test("the rest of a day goes to a host that asks for it, and otherwise to the agenda", async ({ page }) => {
+		await openPage(page);
+		const calendar = page.locator(".pdcal").first();
+		const settings = await openGroup(page, "Calendar");
+		await calendar.getByRole("button", { name: "Month" }).click();
+		const more = calendar.locator(".pdcal-month [role=gridcell]").nth(9).locator(".pdcal-more");
+
+		await settings.getByLabel("OnMoreSelected").check();
+		await more.click();
+		await expect(page.getByText("OnMoreSelected", { exact: true })).toBeVisible();
+		await expect(calendar).toHaveClass(/pdcal-view-month/);
+
+		await settings.getByLabel("OnMoreSelected").uncheck();
+		await more.click();
+		await expect(calendar).toHaveClass(/pdcal-view-agenda/);
+	});
+
 	test("an hour takes the host's colour, at the weekend too", async ({ page }) => {
 		await openPage(page);
 

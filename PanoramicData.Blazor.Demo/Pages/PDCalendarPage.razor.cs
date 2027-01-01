@@ -36,6 +36,9 @@ public partial class PDCalendarPage
 
 	protected int MaxItemsPerDay { get; set; } = 3;
 
+	/// <summary>Gets or sets what a day of the month view lists first: the earliest, "coast" for one station's shows, or "repeats" to list those last.</summary>
+	protected string MonthOrder { get; set; } = string.Empty;
+
 	protected bool NowIndicator { get; set; } = true;
 
 	protected bool ShadeWeekends { get; set; } = true;
@@ -113,6 +116,12 @@ public partial class PDCalendarPage
 	{
 		Date = _clockChangeDate;
 		View = CalendarView.Week;
+	}
+
+	private int GetMonthOrder(Broadcast broadcast)
+	{
+		var isLast = MonthOrder == "coast" ? broadcast.Station != "Coast Radio" : broadcast.IsRepeat;
+		return isLast ? 1 : 0;
 	}
 
 	private static string? GetDayCssClass(DateOnly date)
