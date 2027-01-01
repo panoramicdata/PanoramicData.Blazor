@@ -7,9 +7,20 @@ public abstract partial class PDAudioControl
 {
 	private bool _isDragging;
 	private double _dragOriginValue;
-	private double _dragOriginY;
+	private double _dragOrigin;
 	private DotNetObjectReference<PDAudioControl>? _dotNetRef;
 	private IJSObjectReference? _jsModule;
+
+	/// <summary>
+	/// Gets whether a drag follows the pointer horizontally (right increases the value) rather than vertically (up
+	/// increases it). False by default.
+	/// </summary>
+	protected virtual bool IsHorizontalDrag => false;
+
+	/// <summary>
+	/// Gets how far, in pixels, the pointer moves to take the value across its whole range. 150 by default.
+	/// </summary>
+	protected virtual double DragSensitivity => 150.0;
 
 	/// <summary>
 	/// Gets the reference JavaScript uses to call back into this control, disposed with the control.
@@ -47,14 +58,22 @@ public abstract partial class PDAudioControl
 		if (!string.IsNullOrEmpty(JsFileName))
 		{
 			_isDragging = true;
-			_dragOriginY = e.ClientY;
+			_dragOrigin = IsHorizontalDrag ? e.ClientX : e.ClientY;
 			_dragOriginValue = Value;
 
 			_dotNetRef ??= DotNetObjectReference.Create(this);
 			try
 			{
 				_jsModule ??= await JS.InvokeAsync<IJSObjectReference>("import", JsFileName);
-				await _jsModule.InvokeVoidAsync("registerAudioControlEvents", _dotNetRef);
+				if (IsHorizontalDrag)
+				{
+					// The script then reports the pointer's X position to OnPointerMove and OnPointerUp
+					await _jsModule.InvokeVoidAsync("registerAudioControlEvents", _dotNetRef, "x");
+				}
+				else
+				{
+					await _jsModule.InvokeVoidAsync("registerAudioControlEvents", _dotNetRef);
+				}
 			}
 			catch (JSDisconnectedException)
 			{
@@ -66,7 +85,7 @@ public abstract partial class PDAudioControl
 	/// <summary>
 	/// Handles pointer move updates from JavaScript while dragging.
 	/// </summary>
-	/// <param name="clientY">Current client Y position.</param>
+	/// <param name="clientY">Current client Y position, or the client X position when <see cref="IsHorizontalDrag"/> is set.</param>
 	/// <returns>An update task.</returns>
 	[JSInvokable]
 	public async Task OnPointerMove(double clientY)
@@ -76,9 +95,8 @@ public abstract partial class PDAudioControl
 			return;
 		}
 
-		var deltaY = _dragOriginY - clientY;
-		var sensitivity = 150.0;
-		var newValue = _dragOriginValue + (deltaY / sensitivity);
+		var delta = IsHorizontalDrag ? clientY - _dragOrigin : _dragOrigin - clientY;
+		var newValue = _dragOriginValue + (delta / DragSensitivity);
 		newValue = Math.Clamp(newValue, 0, 1);
 		
 		if (SnapIncrement > 0)
@@ -95,7 +113,7 @@ public abstract partial class PDAudioControl
 	/// <summary>
 	/// Handles pointer-up event from JavaScript and ends dragging.
 	/// </summary>
-	/// <param name="clientY">Current client Y position.</param>
+	/// <param name="clientY">Current client Y position, or the client X position when <see cref="IsHorizontalDrag"/> is set.</param>
 	[JSInvokable]
 	public void OnPointerUp(double clientY)
 	{

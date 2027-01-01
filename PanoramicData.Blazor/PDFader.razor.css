@@ -9,6 +9,16 @@
 	display: block;
 }
 
+/* Keyboard focus: an outline round the track, only when focus came from the keyboard */
+.pd-fader svg:focus {
+	outline: none;
+}
+
+.pd-fader svg:focus-visible {
+	outline: 2px solid var(--bs-primary);
+	outline-offset: 2px;
+}
+
 /* Background - lighter in light mode, darker in dark mode */
 .pd-fader svg rect[fill="#222"] {
 	fill: var(--bs-light);
